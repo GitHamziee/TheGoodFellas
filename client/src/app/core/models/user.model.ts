@@ -8,6 +8,7 @@ export type Role =
   | 'TEAM_LEAD'
   | 'QA_JUNIOR_CLOSER'
   | 'QA_CLOSER'
+  | 'QA_RETENTION'
   | 'RETENTION'
   | 'MANAGER'
   | 'RETENTION_MANAGER';

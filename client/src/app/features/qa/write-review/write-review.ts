@@ -1,11 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideCircleCheck, LucideFlag, LucideUserCheck } from '@lucide/angular';
+import { LucideCircleCheck, LucideUserCheck } from '@lucide/angular';
 import { AuthService } from '../../../core/services/auth.service';
+import { qaReviewLane } from '../qa-lane';
 import { UserService } from '../../../core/services/user.service';
 import { CallReviewService } from '../../../core/services/call-review.service';
-import { CallLeadRef, CallReview } from '../../../core/models/review.model';
-import { formatDate, formatDateTime, getAvatarTone, getInitials, timeAgo } from '../../../core/format-utils';
+import { CallLeadRef, QaReviewLane } from '../../../core/models/review.model';
+import { formatDate, getAvatarTone, getInitials } from '../../../core/format-utils';
 import { Select, SelectOption } from '../../../shared/ui/select';
 import { EmptyState, SearchBox, SkeletonRows } from '../../../shared/ui/ui';
 
@@ -18,30 +19,38 @@ interface Person {
 /**
  * Write a Review — the live-call QA flow: pick a person, optionally the lead the call was
  * about, and flag what went wrong. There's no "pass" side — a call with nothing wrong just doesn't
- * get logged, so this is an issue log, not a rating. Mounted at both /qa-junior and
- * /qa-closer; the person list and label swap based on the logged-in user's role, same
+ * get logged, so this is an issue log, not a rating. Mounted at /qa-junior, /qa-closer
+ * and /qa-retention; the person list and label swap based on the logged-in user's role, same
  * lane-by-role pattern as the Review Queue/History pages.
  */
 @Component({
   selector: 'app-qa-write-review',
-  imports: [FormsModule, Select, SearchBox, EmptyState, SkeletonRows, LucideUserCheck, LucideFlag, LucideCircleCheck],
+  imports: [FormsModule, Select, SearchBox, EmptyState, SkeletonRows, LucideUserCheck, LucideCircleCheck],
   templateUrl: './write-review.html',
-  styleUrl: '../review-queue/review-queue.css',
+  styleUrls: ['../review-queue/review-queue.css', './write-review.css'],
 })
 export class QaWriteReview implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly callReviewService = inject(CallReviewService);
 
-  readonly lane = computed(() => (this.auth.role() === 'QA_JUNIOR_CLOSER' ? 'JUNIOR_CLOSER' : 'CLOSER'));
-  readonly personLabel = computed(() => (this.lane() === 'JUNIOR_CLOSER' ? 'junior closer' : 'closer'));
+  readonly lane = computed<QaReviewLane>(() => qaReviewLane(this.auth.role()));
+  readonly personTitle = computed(() => {
+    switch (this.lane()) {
+      case 'JUNIOR_CLOSER':
+        return 'Junior Closer';
+      case 'RETENTION':
+        return 'Retention';
+      default:
+        return 'Closer';
+    }
+  });
 
   readonly people = signal<Person[]>([]);
   readonly loadingPeople = signal(true);
   readonly personSearch = signal('');
 
-  readonly mine = signal<CallReview[]>([]);
-  readonly loadingMine = signal(true);
+  readonly saved = signal(false);
 
   readonly chosenPersonId = signal<string | null>(null);
   readonly personLeads = signal<CallLeadRef[]>([]);
@@ -60,8 +69,6 @@ export class QaWriteReview implements OnInit {
 
   readonly getInitials = getInitials;
   readonly getAvatarTone = getAvatarTone;
-  readonly timeAgo = timeAgo;
-  readonly formatDateTime = formatDateTime;
 
   readonly filteredPeople = computed(() => {
     const term = this.personSearch().trim().toLowerCase();
@@ -72,22 +79,27 @@ export class QaWriteReview implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.loadingPeople.set(true);
-    this.loadingMine.set(true);
     try {
-      const [people, mine] = await Promise.all([
-        this.lane() === 'JUNIOR_CLOSER' ? this.userService.listJuniorClosers() : this.userService.listClosers(),
-        this.callReviewService.mine(),
-      ]);
-      this.people.set(people);
-      this.mine.set(mine);
+      this.people.set(await this.loadPeople());
     } finally {
       this.loadingPeople.set(false);
-      this.loadingMine.set(false);
+    }
+  }
+
+  private loadPeople(): Promise<Person[]> {
+    switch (this.lane()) {
+      case 'JUNIOR_CLOSER':
+        return this.userService.listJuniorClosers();
+      case 'RETENTION':
+        return this.userService.listRetention();
+      default:
+        return this.userService.listClosers();
     }
   }
 
   /** Picking a person loads the leads they worked so the call can be tied to one. */
   async choosePerson(id: string): Promise<void> {
+    this.saved.set(false);
     this.chosenPersonId.set(id);
     this.chosenLeadId.set('');
     this.personLeads.set([]);
@@ -114,9 +126,10 @@ export class QaWriteReview implements OnInit {
 
     this.submitting.set(true);
     this.error.set(null);
+    this.saved.set(false);
     try {
-      const review = await this.callReviewService.submit(personId, this.comment(), this.chosenLeadId());
-      this.mine.update((rows) => [review, ...rows]);
+      await this.callReviewService.submit(personId, this.comment(), this.chosenLeadId());
+      this.saved.set(true);
       this.chosenPersonId.set(null);
       this.personLeads.set([]);
       this.chosenLeadId.set('');

@@ -1,21 +1,42 @@
 <div class="page">
   <div class="page-head">
     <div>
-      <p class="sub">Leads you and the rest of QA have already reviewed.</p>
+      <h2>Lead reviews <span class="count-chip">{{ reviews().length }}</span></h2>
     </div>
   </div>
 
-  <div class="stats-row">
-    <app-stat-tile [value]="reviews().length" label="Reviewed" tone="tone-gold">
-      <svg lucideClock></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="passCount()" label="Pass" tone="tone-success">
-      <svg lucideCircleCheck></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="failCount()" label="Fail" tone="tone-danger">
-      <svg lucideCircleCheck></svg>
-    </app-stat-tile>
-  </div>
+  <section class="hs">
+    <div class="hs-rate">
+      <span class="hs-num">{{ passRate() === null ? '—' : passRate() + '%' }}</span>
+      <span class="hs-cap">pass rate · {{ reviews().length }} reviewed</span>
+    </div>
+
+    <div class="hs-split">
+      <div class="hs-bar" role="img" [attr.aria-label]="passCount() + ' passed, ' + failCount() + ' failed'">
+        @if (reviews().length) {
+          <span class="hs-bar-pass" [style.flex-grow]="passCount()"></span>
+          <span class="hs-bar-fail" [style.flex-grow]="failCount()"></span>
+        }
+      </div>
+      <div class="hs-legend">
+        <span><i class="hs-dot hs-dot--pass"></i>{{ passCount() }} passed</span>
+        <span><i class="hs-dot hs-dot--fail"></i>{{ failCount() }} failed</span>
+      </div>
+    </div>
+
+    <div class="hs-fails">
+      <span class="hs-cap">Most failed checks</span>
+      @for (f of topFails(); track f.label) {
+        <div class="hs-fail">
+          <span class="hs-fail-label">{{ f.label }}</span>
+          <span class="hs-fail-track"><span class="hs-fail-fill" [style.width.%]="f.pct"></span></span>
+          <span class="hs-fail-n">{{ f.count }}</span>
+        </div>
+      } @empty {
+        <span class="hs-none">None</span>
+      }
+    </div>
+  </section>
 
   <div class="toolbar">
     <app-search-box [value]="view.search()" placeholder="Search by name or phone…" (valueChange)="view.setSearch($event)" />
@@ -32,7 +53,7 @@
     @if (loading()) {
       <app-skeleton-rows [count]="5" />
     } @else if (view.rows().length === 0) {
-      <app-empty-state title="No reviews yet" hint="Leads you review will show up here.">
+      <app-empty-state title="No reviews yet">
         <svg lucideClock></svg>
       </app-empty-state>
     } @else {
@@ -71,20 +92,68 @@
       />
     }
   </div>
+
+  <div class="page-head">
+    <div>
+      <h2>Call issues <span class="count-chip">{{ callIssues().length }}</span></h2>
+    </div>
+  </div>
+
+  <div class="card card--flush">
+    @if (loading()) {
+      <app-skeleton-rows [count]="3" />
+    } @else if (callIssues().length === 0) {
+      <app-empty-state title="No call issues yet">
+        <svg lucideFlag></svg>
+      </app-empty-state>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Person</th>
+              <th>Lead</th>
+              <th>What went wrong</th>
+              <th>When</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of callIssues(); track r.id) {
+              <tr>
+                <td class="cell-main">{{ r.reviewee.name }}</td>
+                <td>{{ r.lead?.customerName || '—' }}</td>
+                <td>{{ r.comment }}</td>
+                <td [title]="formatDateTime(r.createdAt)">{{ timeAgo(r.createdAt) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
 </div>
 
 @if (selected(); as r) {
-  <app-modal title="Review details" [subtitle]="r.lead.customerName" [wide]="true" (close)="selected.set(null)">
-    <div class="detail-grid">
-      <app-detail label="Outcome" [value]="outcomeText(r.outcome)" />
-      <app-detail label="Reviewed" [value]="formatDateTime(r.createdAt)" />
+  <app-modal title="Review details" [subtitle]="r.lead.customerName" [xl]="true" (close)="selected.set(null)">
+    <div class="rv">
+      <div class="rv-lead">
+        <app-lead-detail [lead]="$any(r.lead)" [hideRouting]="true" />
+      </div>
+
+      <aside class="rv-panel">
+        <div class="rv-head">
+          <h4>Scorecard</h4>
+          <span [class]="outcomeClass(r.outcome)">{{ outcomeText(r.outcome) }}</span>
+        </div>
+        <p class="rv-count">{{ formatDateTime(r.createdAt) }}</p>
+
+        @if (r.checks) {
+          <app-score-summary [checks]="r.checks" />
+        }
+        @if (r.comment) {
+          <p class="review-comment">{{ r.comment }}</p>
+        }
+      </aside>
     </div>
-    @if (r.comment) {
-      <p class="review-comment">{{ r.comment }}</p>
-    }
-
-    <hr />
-
-    <app-lead-detail [lead]="$any(r.lead)" />
   </app-modal>
 }

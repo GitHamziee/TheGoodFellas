@@ -238,6 +238,16 @@ export const routes: Routes = [
           import('./features/qa-reports/live-call-closer/live-call-closer').then((m) => m.QaLiveCallCloser),
       },
       {
+        path: 'qa-reports/transfer-retention',
+        loadComponent: () =>
+          import('./features/qa-reports/transfer-retention/transfer-retention').then((m) => m.QaTransferRetention),
+      },
+      {
+        path: 'qa-reports/live-call-retention',
+        loadComponent: () =>
+          import('./features/qa-reports/live-call-retention/live-call-retention').then((m) => m.QaLiveCallRetention),
+      },
+      {
         path: 'chat',
         loadComponent: () => import('./features/chat/chat').then((m) => m.Chat),
       },
@@ -361,6 +371,16 @@ export const routes: Routes = [
           import('./features/qa-reports/live-call-closer/live-call-closer').then((m) => m.QaLiveCallCloser),
       },
       {
+        path: 'qa-reports/transfer-retention',
+        loadComponent: () =>
+          import('./features/qa-reports/transfer-retention/transfer-retention').then((m) => m.QaTransferRetention),
+      },
+      {
+        path: 'qa-reports/live-call-retention',
+        loadComponent: () =>
+          import('./features/qa-reports/live-call-retention/live-call-retention').then((m) => m.QaLiveCallRetention),
+      },
+      {
         path: 'chat',
         loadComponent: () => import('./features/chat/chat').then((m) => m.Chat),
       },
@@ -452,6 +472,8 @@ export const routes: Routes = [
       { path: 'analytics/closers', redirectTo: 'dashboard' },
       { path: 'qa-reports/transfer-closers', redirectTo: 'dashboard' },
       { path: 'qa-reports/live-call-closers', redirectTo: 'dashboard' },
+      { path: 'qa-reports/transfer-retention', redirectTo: 'dashboard' },
+      { path: 'qa-reports/live-call-retention', redirectTo: 'dashboard' },
       { path: 'settings', redirectTo: 'dashboard' },
     ],
   },
@@ -512,6 +534,32 @@ export const routes: Routes = [
       },
       // Settings removed from this portal's nav — redirect stray bookmarks/links rather
       // than letting them 404 all the way out to the public marketing site.
+      { path: 'settings', redirectTo: 'review-queue' },
+    ],
+  },
+
+  {
+    path: 'qa-retention',
+    canMatch: [authGuard, roleGuard('QA_RETENTION')],
+    loadComponent: () => import('./layout/portal-shell/portal-shell').then((m) => m.PortalShell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'review-queue' },
+      {
+        path: 'chat',
+        loadComponent: () => import('./features/chat/chat').then((m) => m.Chat),
+      },
+      {
+        path: 'review-queue',
+        loadComponent: () => import('./features/qa/review-queue/review-queue').then((m) => m.QaReviewQueue),
+      },
+      {
+        path: 'review-history',
+        loadComponent: () => import('./features/qa/review-history/review-history').then((m) => m.QaReviewHistory),
+      },
+      {
+        path: 'write-review',
+        loadComponent: () => import('./features/qa/write-review/write-review').then((m) => m.QaWriteReview),
+      },
       { path: 'settings', redirectTo: 'review-queue' },
     ],
   },

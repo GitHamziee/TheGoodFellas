@@ -17,6 +17,8 @@ enum Role {
   TEAM_LEAD
   QA_JUNIOR_CLOSER
   QA_CLOSER
+  // Reviews Retention staff: pass/fail on the leads they submit, plus live-call issues.
+  QA_RETENTION
   RETENTION
   // Everything an Admin can do except manage Client accounts, Team accounts, External
   // Clients, and Expenses — see nav-config.ts's MANAGER entry for the exact page list.
@@ -473,7 +475,7 @@ model Lead {
 // A QA reviewer's pass/fail verdict on the data a Junior Closer or Closer submitted on
 // one lead — internal metrics only, never gates the lead's own status. `role` records
 // which QA lane produced it (QA_JUNIOR_CLOSER reviews intake, QA_CLOSER reviews
-// enrichment) — denormalized off reviewer.role at write time, same pattern as
+// enrichment, QA_RETENTION reviews a Retention lead) — denormalized off reviewer.role at write time, same pattern as
 // ChargeBack.clientId, so history survives even if the reviewer's role later changes.
 // One review per lead per lane: once written it's locked (@@unique below).
 model LeadReview {
@@ -483,6 +485,11 @@ model LeadReview {
   role       Role
   outcome    ReviewOutcome
   comment    String?
+  // Scorecard behind the verdict: [{ key, label, result: PASS | FAIL | NA, note? }]. The
+  // label is stored with the result so old reviews still read correctly if a check is
+  // renamed. Null on reviews written before scorecards existed. `outcome` is derived from
+  // it (any FAIL -> FAIL).
+  checks     Json?
   createdAt  DateTime      @default(now())
 
   lead     Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)

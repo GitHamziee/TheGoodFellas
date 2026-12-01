@@ -605,13 +605,31 @@ router.get(
   })
 );
 
+router.get(
+  '/qa/retention-queue',
+  requireRole('QA_RETENTION'),
+  asyncHandler(async (_req, res) => {
+    const leads = await leadService.listQaRetentionQueue();
+    return apiSuccess(res, { leads });
+  })
+);
+
+router.get(
+  '/qa/retention-history',
+  requireRole('QA_RETENTION'),
+  asyncHandler(async (req, res) => {
+    const reviews = await leadService.listQaRetentionHistory(req.user!.id);
+    return apiSuccess(res, { reviews });
+  })
+);
+
 router.patch(
   '/:id/qa-review',
-  requireRole('QA_JUNIOR_CLOSER', 'QA_CLOSER'),
+  requireRole('QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION'),
   asyncHandler(async (req, res) => {
     const result = await leadService.submitQaReview(
       req.params.id,
-      req.user! as { id: string; role: 'QA_JUNIOR_CLOSER' | 'QA_CLOSER' },
+      req.user! as { id: string; role: 'QA_JUNIOR_CLOSER' | 'QA_CLOSER' | 'QA_RETENTION' },
       req.body ?? {}
     );
     return sendResult(res, result, 'Review recorded', 201);

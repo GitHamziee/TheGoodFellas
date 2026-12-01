@@ -162,7 +162,8 @@ export class QaTransferReport implements OnInit {
 
   /** The person a review/lead is attributed to in this lane. */
   personOf(lead: QaLeadSummary): QaPerson | null {
-    return this.lane() === 'junior' ? lead.juniorCloser : lead.closer;
+    const lane = this.lane();
+    return lane === 'junior' ? lead.juniorCloser : lane === 'retention' ? lead.retention : lead.closer;
   }
 
   readonly personOptions = computed<SelectOption[]>(() => [

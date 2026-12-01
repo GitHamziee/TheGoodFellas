@@ -22,6 +22,7 @@ const PAGE_PATHS = {
     TEAM_LEAD: "/team-lead/chat",
     QA_JUNIOR_CLOSER: "/qa-junior/chat",
     QA_CLOSER: "/qa-closer/chat",
+    QA_RETENTION: "/qa-retention/chat",
     RETENTION: "/retention/chat",
     RETENTION_MANAGER: "/retention-manager/chat",
   },

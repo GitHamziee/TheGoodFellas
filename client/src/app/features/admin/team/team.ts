@@ -31,6 +31,7 @@ const ROLE_TONE: Record<Role, string> = {
   TEAM_LEAD: 'tone-e',
   QA_JUNIOR_CLOSER: 'tone-info',
   QA_CLOSER: 'tone-neutral',
+  QA_RETENTION: 'tone-info',
   RETENTION: 'tone-a',
   MANAGER: 'tone-gold',
   RETENTION_MANAGER: 'tone-gold',
@@ -87,7 +88,7 @@ export class AdminTeam implements OnInit {
 
   /** The internal-staff roles this page manages — CLIENT is deliberately excluded, it lives
    * on the Clients page. */
-  readonly roles: Role[] = ['JUNIOR_CLOSER', 'CLOSER', 'TEAM_LEAD', 'RETENTION', 'QA_JUNIOR_CLOSER', 'QA_CLOSER', 'MANAGER', 'RETENTION_MANAGER', 'ADMIN'];
+  readonly roles: Role[] = ['JUNIOR_CLOSER', 'CLOSER', 'TEAM_LEAD', 'RETENTION', 'QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION', 'MANAGER', 'RETENTION_MANAGER', 'ADMIN'];
   readonly roleLabel = ROLE_LABEL;
   readonly roleTone = ROLE_TONE;
   readonly roleOptions = this.roles.map((r) => ({ value: r, label: ROLE_LABEL[r] }));
@@ -102,6 +103,7 @@ export class AdminTeam implements OnInit {
     { label: 'Retention', value: 'RETENTION' },
     { label: 'QA — Junior Closer', value: 'QA_JUNIOR_CLOSER' },
     { label: 'QA — Closer', value: 'QA_CLOSER' },
+    { label: 'QA — Retention', value: 'QA_RETENTION' },
     { label: 'Managers', value: 'MANAGER' },
     { label: 'Retention Managers', value: 'RETENTION_MANAGER' },
     { label: 'Admins', value: 'ADMIN' },

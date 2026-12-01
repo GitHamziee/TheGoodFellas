@@ -24,7 +24,7 @@ export type RoomKey = ChatRoom | `g_${string}`;
  *   MANAGER       → all four, same as ADMIN (everything but Clients/Team/External
  *                   Clients/Expenses — chat isn't part of that exclusion)
  *   CLIENT        → none (clients are outside the org, no chat access at all)
- *   QA_JUNIOR_CLOSER, QA_CLOSER → none (internal metrics roles, not part of team chat)
+ *   QA_JUNIOR_CLOSER, QA_CLOSER, QA_RETENTION → none (internal metrics roles, not part of team chat)
  */
 export function roomsFor(role: Role): ChatRoom[] {
   switch (role) {
@@ -43,6 +43,7 @@ export function roomsFor(role: Role): ChatRoom[] {
     case "CLIENT":
     case "QA_JUNIOR_CLOSER":
     case "QA_CLOSER":
+    case "QA_RETENTION":
       return [];
   }
 }
@@ -64,6 +65,7 @@ export const GROUP_EXCLUDED_ROLES: readonly Role[] = [
   "CLOSER",
   "QA_JUNIOR_CLOSER",
   "QA_CLOSER",
+  "QA_RETENTION",
   "RETENTION",
   "RETENTION_MANAGER",
 ];
@@ -76,6 +78,7 @@ const ALL_ROLES: Role[] = [
   "TEAM_LEAD",
   "QA_JUNIOR_CLOSER",
   "QA_CLOSER",
+  "QA_RETENTION",
   "RETENTION",
   "MANAGER",
   "RETENTION_MANAGER",

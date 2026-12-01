@@ -17,6 +17,7 @@ async function upsertUser(
     | "TEAM_LEAD"
     | "QA_JUNIOR_CLOSER"
     | "QA_CLOSER"
+    | "QA_RETENTION"
     | "RETENTION"
     | "MANAGER"
     | "RETENTION_MANAGER",
@@ -130,12 +131,13 @@ async function main() {
   await upsertUser("retention-manager@thegoodfellas.dev", "Remy Retention-Manager", "RETENTION_MANAGER");
   const qaJunior = await upsertUser("qa.junior@thegoodfellas.dev", "Quinn Abara", "QA_JUNIOR_CLOSER");
   const qaCloser = await upsertUser("qa.closer@thegoodfellas.dev", "Quentin Ashby", "QA_CLOSER");
+  await upsertUser("qa.retention@thegoodfellas.dev", "Quincy Reyes", "QA_RETENTION");
   // Two accounts (not one) so the cross-edit "filter to a teammate and work their lead"
   // behavior is actually testable without first creating a second account by hand.
   await upsertUser("retention@thegoodfellas.dev", "Riley Retention", "RETENTION");
   await upsertUser("retention2@thegoodfellas.dev", "Rowan Retention", "RETENTION");
 
-  console.log(`Seeded ${14} users — password for all: Password1`);
+  console.log(`Seeded ${15} users — password for all: Password1`);
   console.log(`  admin: ${admin.email}`);
 
   const juniors = [junior, junior2];

@@ -74,7 +74,7 @@ const TEAM: { label: string; roles: Role[] }[] = [
   { label: 'Closers', roles: ['CLOSER'] },
   { label: 'Team Leads', roles: ['TEAM_LEAD'] },
   { label: 'Retention', roles: ['RETENTION'] },
-  { label: 'QA', roles: ['QA_JUNIOR_CLOSER', 'QA_CLOSER'] },
+  { label: 'QA', roles: ['QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION'] },
   { label: 'Admin & Manager', roles: ['ADMIN', 'MANAGER'] },
   { label: 'Clients', roles: ['CLIENT'] },
 ];

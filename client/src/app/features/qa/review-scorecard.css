@@ -1,0 +1,122 @@
+.score {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.score-row {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--gray-100);
+}
+
+.score-row:last-child {
+  border-bottom: none;
+}
+
+.score-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.score-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.score-label {
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.score-hint {
+  margin-top: 0.1rem;
+  font-size: 0.74rem;
+  color: var(--gray-500);
+  line-height: 1.35;
+}
+
+.score-seg {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--gray-50);
+}
+
+.score-opt {
+  padding: 0.28rem 0.65rem;
+  border: none;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: var(--gray-600);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.score-opt:hover:not(.on) {
+  background: var(--gray-100);
+}
+
+.score-opt.on {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.score-opt.on-pass {
+  background: var(--success-600);
+  color: #fff;
+}
+
+.score-opt.on-fail {
+  background: var(--danger-600);
+  color: #fff;
+}
+
+.score-note {
+  width: 100%;
+  margin-top: 0.55rem;
+  resize: vertical;
+  border-color: var(--danger-600);
+  background: var(--danger-50);
+}
+
+.score-note-read {
+  margin: 0.4rem 0 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--danger-50);
+  color: var(--danger-700);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.score-tag {
+  flex-shrink: 0;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--gray-100);
+  color: var(--gray-600);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.score-tag--pass {
+  background: var(--success-50);
+  color: var(--success-700);
+}
+
+.score-tag--fail {
+  background: var(--danger-50);
+  color: var(--danger-700);
+}

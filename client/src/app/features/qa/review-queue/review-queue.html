@@ -1,60 +1,73 @@
 <div class="page">
-  <div class="page-head">
-    <div>
-      <p class="sub">{{ subtitle() }}</p>
+  <section class="qq-hero">
+    <div class="qq-hero-main">
+      <span class="qq-eyebrow">Review queue</span>
+      <div class="qq-count">
+        <span class="qq-big">{{ leads().length }}</span>
+        <span class="qq-count-label">{{ lane() === 'RETENTION' ? 'retention leads' : lane() === 'JUNIOR_CLOSER' ? 'intakes' : 'enriched leads' }} waiting for review</span>
+      </div>
+      <div class="qq-metrics">
+        <div><strong>{{ overdueCount() }}</strong><span>waiting over 3 days</span></div>
+        <div><strong>{{ todayCount() }}</strong><span>submitted today</span></div>
+        <div><strong>{{ oldestDays() }} {{ oldestDays() === 1 ? 'day' : 'days' }}</strong><span>oldest in the queue</span></div>
+      </div>
     </div>
-  </div>
+    <div class="qq-hero-cta">
+      <button type="button" class="qq-start" [disabled]="view.total() === 0" (click)="startReviewing()">
+        Start reviewing <svg lucideArrowRight></svg>
+      </button>
+      <span>Opens the oldest lead first</span>
+    </div>
+  </section>
 
-  <div class="stats-row">
-    <app-stat-tile [value]="leads().length" label="Pending review" tone="tone-gold">
-      <svg lucideClipboardCheck></svg>
-    </app-stat-tile>
-  </div>
-
-  <div class="toolbar">
+  <div class="qq-toolbar">
     <app-search-box
       [value]="view.search()"
-      placeholder="Search by name, phone or state…"
+      placeholder="Search leads"
       (valueChange)="view.setSearch($event)"
     />
+    <div class="qq-chips">
+      <button type="button" class="qq-chip" [class.on]="view.status() === ''" (click)="view.setStatus('')">All {{ leads().length }}</button>
+      <button type="button" class="qq-chip" [class.on]="view.status() === 'today'" (click)="view.setStatus('today')">Today {{ todayCount() }}</button>
+      <button type="button" class="qq-chip" [class.on]="view.status() === 'late'" (click)="view.setStatus('late')">Over 3 days {{ overdueCount() }}</button>
+    </div>
+    <button type="button" class="qq-sort" (click)="view.toggleSort('waiting')">
+      {{ view.sortDir() === 'asc' ? 'Oldest first' : 'Newest first' }}
+    </button>
   </div>
 
-  <div class="card card--flush">
+  <div class="qq-list">
     @if (loading()) {
       <app-skeleton-rows [count]="5" />
     } @else if (view.rows().length === 0) {
-      <app-empty-state title="Nothing to review" hint="Every submitted lead has already been reviewed.">
+      <app-empty-state title="Nothing to review">
         <svg lucideClipboardCheck></svg>
       </app-empty-state>
     } @else {
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Customer</th>
-              <th class="hide-sm">Phone</th>
-              <th class="hide-sm">State</th>
-              <th>Status</th>
-              <th>Submitted</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of view.rows(); track row.id) {
-              <tr>
-                <td class="cell-main">{{ row.customerName }}</td>
-                <td class="hide-sm">{{ formatPhone(row.phone) }}</td>
-                <td class="hide-sm">{{ row.state }}</td>
-                <td><app-status-badge [status]="row.status" /></td>
-                <td>{{ timeAgo(row.createdAt) }}</td>
-                <td class="right">
-                  <button type="button" class="btn btn--sm" (click)="openReview(row)">Review</button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+      <div class="qq-head">
+        <span></span><span>Lead</span><span>State · Submitted by</span><span>Waiting</span><span></span>
       </div>
+      @for (row of view.rows(); track row.id) {
+        <div class="qq-row">
+          <span class="qq-avatar" [class]="getAvatarTone(row.id)">{{ getInitials(row.customerName) }}</span>
+          <div class="qq-who">
+            <span class="qq-name">{{ row.customerName }}</span>
+            <span class="qq-sub">
+              {{ row.carrierName || 'No carrier' }}
+              @if (row.planType) { · {{ humanizeEnum(row.planType) }} }
+              @if (row.coverageAmount) { · {{ formatMoney(row.coverageAmount) }} coverage }
+            </span>
+          </div>
+          <div class="qq-by">
+            @if (row.state) { <span class="qq-state">{{ row.state }}</span> }
+            @if (row.retention?.name || row.closer?.name) {
+              <span class="qq-by-name">by {{ row.retention?.name || row.closer?.name }}</span>
+            }
+          </div>
+          <span class="qq-wait" [class]="'qq-wait qq-wait--' + waitingTone(row)"><i></i>{{ waitingText(row) }}</span>
+          <button type="button" class="qq-review" (click)="openReview(row)">Review</button>
+        </div>
+      }
 
       <app-pagination
         [page]="view.page()"
@@ -67,52 +80,50 @@
 </div>
 
 @if (selected(); as row) {
-  <app-modal title="Review lead" [subtitle]="row.customerName" [wide]="true" (close)="selected.set(null)">
-    <app-lead-detail [lead]="$any(row)" />
+  <app-modal title="Review lead" [subtitle]="row.customerName" [xl]="true" (close)="closeReview()">
+    <div class="rv">
+      <div class="rv-lead">
+        <app-lead-detail [lead]="$any(row)" [hideRouting]="true" />
+      </div>
 
-    <div class="pick-list qa-outcome">
-      <button type="button" class="pick-row" [class.chosen]="outcome() === 'PASS'" (click)="outcome.set('PASS')">
-        <svg lucideCircleCheck class="qa-outcome-ico qa-outcome-ico--pass"></svg>
-        <span class="who">
-          <span class="cell-main">Pass</span>
-          <span class="cell-sub">Information looks accurate and complete</span>
-        </span>
-        @if (outcome() === 'PASS') {
-          <svg lucideCircleCheck class="tick"></svg>
+      <aside class="rv-panel">
+        <div class="rv-head">
+          <h4>Scorecard</h4>
+          <span class="rv-count">{{ scored() }} of {{ rows().length }} scored</span>
+        </div>
+
+        <app-score-rows [(rows)]="rows" />
+
+        <label class="rv-summary">
+          Summary
+          <textarea
+            rows="2"
+            [value]="comment()"
+            (input)="comment.set($any($event.target).value)"
+            placeholder="Optional"
+          ></textarea>
+        </label>
+
+        @if (error()) {
+          <div class="error">{{ error() }}</div>
         }
-      </button>
-      <button type="button" class="pick-row" [class.chosen]="outcome() === 'FAIL'" (click)="outcome.set('FAIL')">
-        <svg lucideCircleX class="qa-outcome-ico qa-outcome-ico--fail"></svg>
-        <span class="who">
-          <span class="cell-main">Fail</span>
-          <span class="cell-sub">Something is missing, wrong, or needs a second look</span>
-        </span>
-        @if (outcome() === 'FAIL') {
-          <svg lucideCircleCheck class="tick"></svg>
+
+        <div class="rv-foot">
+          <span
+            class="rv-result"
+            [class.rv-result--pass]="verdict() === 'PASS'"
+            [class.rv-result--fail]="verdict() === 'FAIL'"
+          >
+            {{ verdict() === 'PASS' ? 'Pass' : verdict() === 'FAIL' ? 'Fail' : 'No result yet' }}
+          </span>
+          <button type="button" class="btn" [disabled]="submitting() || !!problem()" (click)="submit()">
+            {{ submitting() ? 'Saving…' : 'Submit review' }}
+          </button>
+        </div>
+        @if (problem(); as p) {
+          <p class="rv-problem">{{ p }}</p>
         }
-      </button>
-    </div>
-
-    <div class="form-grid">
-      <label class="full">
-        Notes (optional)
-        <textarea
-          rows="3"
-          [value]="comment()"
-          (input)="comment.set($any($event.target).value)"
-          placeholder="What did you check? Anything QA should flag to the admin?"
-        ></textarea>
-      </label>
-    </div>
-
-    @if (error()) {
-      <div class="error">{{ error() }}</div>
-    }
-
-    <div footer>
-      <button type="button" class="btn" [disabled]="submitting()" (click)="submit()">
-        {{ submitting() ? 'Saving…' : 'Submit review' }}
-      </button>
+      </aside>
     </div>
   </app-modal>
 }

@@ -11,22 +11,25 @@ const REVIEWER_SELECT = { id: true, name: true, email: true } as const;
 const EXPECTED_REVIEWEE_ROLE = {
   QA_JUNIOR_CLOSER: 'JUNIOR_CLOSER',
   QA_CLOSER: 'CLOSER',
+  QA_RETENTION: 'RETENTION',
 } as const;
 
 const LEAD_REF_SELECT = { id: true, customerName: true, state: true, createdAt: true } as const;
 
 /** Which Lead column ties a lead to the person a QA lane reviews. */
-const WORKED_BY_FIELD = { QA_JUNIOR_CLOSER: 'juniorCloserId', QA_CLOSER: 'closerId' } as const;
+const WORKED_BY_FIELD = { QA_JUNIOR_CLOSER: 'juniorCloserId', QA_CLOSER: 'closerId', QA_RETENTION: 'retentionId' } as const;
+
+export type QaReviewerRole = keyof typeof WORKED_BY_FIELD;
 
 /**
- * Records a QA reviewer flagging something wrong on a live call with a Closer or Junior
- * Closer, unlimited per person. There is no "pass" — a call with nothing wrong just never
+ * Records a QA reviewer flagging something wrong on a live call with a Closer, Junior
+ * Closer or Retention person, unlimited per person. There is no "pass" — a call with nothing wrong just never
  * gets a row here, so a description of the issue is required. A lead may optionally be
  * attached (the lead the call was about); it must be one the reviewee actually worked.
  * Never touches any Lead or its status.
  */
 export async function submitCallReview(
-  reviewer: { id: string; role: 'QA_JUNIOR_CLOSER' | 'QA_CLOSER' },
+  reviewer: { id: string; role: QaReviewerRole },
   input: { revieweeId?: unknown; comment?: unknown; leadId?: unknown }
 ): Promise<ServiceResult<{ review: unknown }>> {
   if (!isNonEmptyString(input.revieweeId)) return { error: 'Select who this review is about', status: 400 };
@@ -77,7 +80,7 @@ export async function listMineForReviewer(reviewerId: string) {
  * QA reviewer can only look up people in their own lane.
  */
 export async function listLeadsForReviewee(
-  reviewer: { role: 'QA_JUNIOR_CLOSER' | 'QA_CLOSER' },
+  reviewer: { role: QaReviewerRole },
   revieweeId: unknown
 ): Promise<ServiceResult<{ leads: unknown[] }>> {
   if (!isNonEmptyString(revieweeId)) return { error: 'revieweeId is required', status: 400 };

@@ -67,6 +67,7 @@ export interface QaVerdict {
         <app-detail label="State" [value]="lead().state" />
         <app-detail label="Junior Closer" [value]="lead().juniorCloser?.name" />
         <app-detail label="Closer" [value]="lead().closer?.name" />
+        <app-detail label="Retention" [value]="lead().retention?.name" />
         <app-detail label="Created" [value]="formatDateTime(lead().createdAt)" />
       </div>
     </ng-template>

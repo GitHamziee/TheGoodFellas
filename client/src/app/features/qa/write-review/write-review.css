@@ -1,0 +1,49 @@
+.wr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 1.75rem;
+}
+
+.wr-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wr-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gray-500);
+}
+
+.wr-people {
+  max-height: 340px;
+}
+
+.wr-form {
+  margin-top: 0;
+}
+
+.wr-form textarea {
+  resize: vertical;
+}
+
+.wr-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+@media (max-width: 880px) {
+  .wr {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wr-col ::ng-deep .search-box {
+  max-width: none;
+}

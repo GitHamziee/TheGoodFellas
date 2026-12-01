@@ -2,6 +2,25 @@ import { DCode, Lead, LeadStatus, LeadType } from './lead.model';
 
 export type ReviewOutcome = 'PASS' | 'FAIL';
 
+export type CheckResult = 'PASS' | 'FAIL' | 'NA';
+
+/** One line of a QA scorecard as stored on a review. */
+export interface ReviewCheck {
+  key: string;
+  label: string;
+  result: CheckResult;
+  note: string | null;
+}
+
+/** A scorecard line while it is being filled in — `result` is null until QA marks it. */
+export interface ScoreRow {
+  key: string;
+  label: string;
+  hint: string;
+  result: CheckResult | null;
+  note: string;
+}
+
 interface ReviewParty {
   id: string;
   name: string;
@@ -14,6 +33,8 @@ interface ReviewParty {
 export interface LeadReviewRow<TLead> {
   id: string;
   outcome: ReviewOutcome;
+  /** Null on reviews written before scorecards existed. */
+  checks: ReviewCheck[] | null;
   comment: string | null;
   createdAt: string;
   mine: boolean;
@@ -66,6 +87,7 @@ export interface QaLeadSummary {
   juniorCloserId: string | null;
   juniorCloser: QaPerson | null;
   closer: QaPerson | null;
+  retention: QaPerson | null;
 }
 
 /** One QA verdict on a lead, as the Transfer Report sees it. */
@@ -101,4 +123,7 @@ export interface CallReviewDetail {
   issues: CallReviewIssue[];
 }
 
-export type QaLane = 'junior' | 'closer';
+export type QaLane = 'junior' | 'closer' | 'retention';
+
+/** Which people a QA reviewer's lane covers, from the reviewer's own role. */
+export type QaReviewLane = 'JUNIOR_CLOSER' | 'CLOSER' | 'RETENTION';

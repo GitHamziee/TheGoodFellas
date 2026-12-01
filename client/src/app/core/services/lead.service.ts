@@ -12,7 +12,7 @@ import {
   ManagerHistoryRow,
   TeamLeadLeadRow,
 } from '../models/lead.model';
-import { LeadReviewRow, QaCloserLeadRow, QaJuniorLeadRow, ReviewOutcome } from '../models/review.model';
+import { LeadReviewRow, QaCloserLeadRow, QaJuniorLeadRow, ReviewCheck } from '../models/review.model';
 import type { ApiSuccess } from '../api';
 import type { RetentionHistoryRow, RetentionTimelineEntry } from '../models/retention-history.model';
 
@@ -529,9 +529,22 @@ export class LeadService {
     return res.data.reviews;
   }
 
+  /** Retention leads QA_RETENTION hasn't reviewed yet — full detail. */
+  async qaRetentionQueue(): Promise<Lead[]> {
+    const res = await firstValueFrom(this.http.get<ApiSuccess<{ leads: Lead[] }>>(`${BASE}/qa/retention-queue`));
+    return res.data.leads;
+  }
+
+  async qaRetentionHistory(): Promise<LeadReviewRow<Lead>[]> {
+    const res = await firstValueFrom(
+      this.http.get<ApiSuccess<{ reviews: LeadReviewRow<Lead>[] }>>(`${BASE}/qa/retention-history`)
+    );
+    return res.data.reviews;
+  }
+
   /** Records this QA reviewer's pass/fail verdict — locked to one per lead per QA lane. */
-  async submitQaReview(id: string, outcome: ReviewOutcome, comment?: string): Promise<void> {
-    await firstValueFrom(this.http.patch<ApiSuccess<unknown>>(`${BASE}/${id}/qa-review`, { outcome, comment }));
+  async submitQaReview(id: string, checks: ReviewCheck[], comment?: string): Promise<void> {
+    await firstValueFrom(this.http.patch<ApiSuccess<unknown>>(`${BASE}/${id}/qa-review`, { checks, comment }));
   }
 
   // ─── Shared ─────────────────────────────────────────────────

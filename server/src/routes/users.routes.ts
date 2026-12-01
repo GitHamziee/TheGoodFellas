@@ -52,10 +52,11 @@ router.get(
 );
 
 // Admin/Manager need it for the "assign to retention person" dropdown; Retention needs it
-// for the Retention queue's "filter by teammate" dropdown.
+// for the Retention queue's "filter by teammate" dropdown; QA_RETENTION for its "who is
+// this call review about" picker.
 router.get(
   "/retention",
-  requireRole("ADMIN", "MANAGER", "RETENTION"),
+  requireRole("ADMIN", "MANAGER", "RETENTION", "QA_RETENTION"),
   asyncHandler(async (_req, res) => {
     const retention = await userService.listRetention();
     return apiSuccess(res, { retention });

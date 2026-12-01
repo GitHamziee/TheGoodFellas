@@ -21,6 +21,7 @@ const JUNIOR_EDIT_FIELDS = Array.from(new Set<string>([...JUNIOR_INTAKE_FIELDS, 
 
 import { notifyRoles, notifyUsers } from './notification.service';
 import { recordRetentionEvents } from './lead-event.service';
+import { parseQaChecks } from '../lib/qa-checks';
 import type { ServiceResult } from '../lib/service-result';
 
 const ADMIN_TEAM = ['ADMIN', 'MANAGER'] as ('ADMIN' | 'MANAGER')[];
@@ -1796,6 +1797,15 @@ export async function listRetentionManagerHistory(managerId: string) {
 // — the anti-data-theft masking that hides those from a Junior Closer's own views exists
 // to stop a junior harvesting customer data, which doesn't apply to a QA reviewer.
 
+/** A Retention lead a Retention person has actually submitted and QA_RETENTION hasn't
+ *  reviewed — shared by the queue and the admin Transfer report's pending list. */
+export const QA_RETENTION_REVIEWABLE = {
+  leadType: 'RETENTION',
+  retentionId: { not: null },
+  status: { notIn: ['NEW', 'DRAFT'] },
+  qaReviews: { none: { role: 'QA_RETENTION' } },
+} satisfies Prisma.LeadWhereInput;
+
 /** Leads with intake QA hasn't reviewed yet — any status, as soon as a junior closer submits. */
 export async function listQaJuniorQueue() {
   return prisma.lead.findMany({
@@ -1813,6 +1823,7 @@ export async function listQaJuniorHistory(reviewerId: string) {
     select: {
       id: true,
       outcome: true,
+      checks: true,
       comment: true,
       createdAt: true,
       reviewerId: true,
@@ -1843,6 +1854,34 @@ export async function listQaCloserHistory(reviewerId: string) {
     select: {
       id: true,
       outcome: true,
+      checks: true,
+      comment: true,
+      createdAt: true,
+      reviewerId: true,
+      lead: { include: FULL_INCLUDE },
+    },
+  });
+  return reviews.map((r) => ({ ...r, mine: r.reviewerId === reviewerId }));
+}
+
+/** Retention leads QA hasn't reviewed yet — once a Retention person has submitted them. */
+export async function listQaRetentionQueue() {
+  return prisma.lead.findMany({
+    where: QA_RETENTION_REVIEWABLE,
+    include: FULL_INCLUDE,
+    orderBy: { updatedAt: 'desc' },
+  });
+}
+
+/** Retention leads QA has already reviewed, most recent first. */
+export async function listQaRetentionHistory(reviewerId: string) {
+  const reviews = await prisma.leadReview.findMany({
+    where: { role: 'QA_RETENTION' },
+    orderBy: { createdAt: 'desc' },
+    select: {
+      id: true,
+      outcome: true,
+      checks: true,
       comment: true,
       createdAt: true,
       reviewerId: true,
@@ -1860,11 +1899,12 @@ export async function listQaCloserHistory(reviewerId: string) {
  */
 export async function submitQaReview(
   leadId: string,
-  reviewer: { id: string; role: 'QA_JUNIOR_CLOSER' | 'QA_CLOSER' },
-  input: { outcome?: unknown; comment?: unknown }
+  reviewer: { id: string; role: 'QA_JUNIOR_CLOSER' | 'QA_CLOSER' | 'QA_RETENTION' },
+  input: { checks?: unknown; comment?: unknown }
 ): Promise<ServiceResult<{ review: unknown }>> {
-  const outcome = input.outcome;
-  if (outcome !== 'PASS' && outcome !== 'FAIL') return { error: 'outcome must be PASS or FAIL', status: 400 };
+  const scored = parseQaChecks(input.checks);
+  if ('error' in scored) return { error: scored.error, status: 400 };
+  const { outcome, checks } = scored;
   if (input.comment !== undefined && input.comment !== null && typeof input.comment !== 'string') {
     return { error: 'Invalid comment', status: 400 };
   }
@@ -1874,6 +1914,11 @@ export async function submitQaReview(
 
   if (reviewer.role === 'QA_JUNIOR_CLOSER') {
     if (!lead.juniorCloserId) return { error: 'This lead has no junior closer intake to review', status: 400 };
+  } else if (reviewer.role === 'QA_RETENTION') {
+    if (lead.leadType !== 'RETENTION' || !lead.retentionId) return { error: 'This is not a retention lead', status: 400 };
+    if (lead.status === 'NEW' || lead.status === 'DRAFT') {
+      return { error: 'This lead has not been submitted by retention yet', status: 400 };
+    }
   } else {
     if (!lead.closerId) return { error: 'This lead has no closer enrichment to review', status: 400 };
     if (lead.status === 'NEW' || lead.status === 'DRAFT') {
@@ -1888,6 +1933,7 @@ export async function submitQaReview(
         reviewerId: reviewer.id,
         role: reviewer.role,
         outcome,
+        checks,
         comment: isNonEmptyString(input.comment as string | undefined) ? (input.comment as string).trim() : null,
       },
     });
@@ -2207,6 +2253,7 @@ type Requester = {
     | 'TEAM_LEAD'
     | 'QA_JUNIOR_CLOSER'
     | 'QA_CLOSER'
+    | 'QA_RETENTION'
     | 'RETENTION'
     | 'MANAGER'
     | 'RETENTION_MANAGER';
@@ -2267,6 +2314,11 @@ export async function getLeadById(leadId: string, requester: Requester): Promise
 
   if (requester.role === 'QA_CLOSER') {
     if (!lead.closerId) return { error: 'Forbidden', status: 403 };
+    return { data: { lead } };
+  }
+
+  if (requester.role === 'QA_RETENTION') {
+    if (lead.leadType !== 'RETENTION') return { error: 'Forbidden', status: 403 };
     return { data: { lead } };
   }
 

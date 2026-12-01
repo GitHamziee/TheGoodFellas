@@ -1,5 +1,6 @@
 import type { Prisma, PlanType, Role } from '@prisma/client';
 import prisma from '../lib/prisma';
+import { QA_RETENTION_REVIEWABLE } from './lead.service';
 
 const PLAN_TYPES: PlanType[] = ['LEVEL', 'GRADED', 'MODIFIED', 'GI'];
 const PLAN_COST_FIELD: Record<PlanType, 'levelCost' | 'gradedCost' | 'modifiedCost' | 'giCost'> = {
@@ -150,7 +151,14 @@ export function retentionAnalytics() {
 // "client-side over a loaded array" convention as the list pages. Internal metrics only,
 // derived from LeadReview/CallReview — never from Lead.status.
 
-export type QaLane = 'junior' | 'closer';
+export type QaLane = 'junior' | 'closer' | 'retention';
+
+/** Per lane: the role being reviewed and the QA role doing the reviewing. */
+const LANE_ROLES: Record<QaLane, { role: Role; qaRole: Role }> = {
+  junior: { role: 'JUNIOR_CLOSER', qaRole: 'QA_JUNIOR_CLOSER' },
+  closer: { role: 'CLOSER', qaRole: 'QA_CLOSER' },
+  retention: { role: 'RETENTION', qaRole: 'QA_RETENTION' },
+};
 
 const personSelect = { id: true, name: true, email: true } as const;
 
@@ -165,6 +173,7 @@ const leadSelect = {
   juniorCloserId: true,
   juniorCloser: { select: personSelect },
   closer: { select: personSelect },
+  retention: { select: personSelect },
 } as const;
 
 /**
@@ -174,13 +183,14 @@ const leadSelect = {
  * with no activity still appear. Lead summary is masked — no phone/SSN/bank fields.
  */
 export async function qaTransferDetail(lane: QaLane) {
-  const role: Role = lane === 'junior' ? 'JUNIOR_CLOSER' : 'CLOSER';
-  const qaRole: Role = lane === 'junior' ? 'QA_JUNIOR_CLOSER' : 'QA_CLOSER';
+  const { role, qaRole } = LANE_ROLES[lane];
 
   const pendingWhere: Prisma.LeadWhereInput =
     lane === 'junior'
       ? { juniorCloserId: { not: null }, qaReviews: { none: { role: qaRole } } }
-      : { closerId: { not: null }, status: { notIn: ['NEW', 'DRAFT'] }, qaReviews: { none: { role: qaRole } } };
+      : lane === 'retention'
+        ? QA_RETENTION_REVIEWABLE
+        : { closerId: { not: null }, status: { notIn: ['NEW', 'DRAFT'] }, qaReviews: { none: { role: qaRole } } };
 
   const [people, reviews, pending] = await Promise.all([
     prisma.user.findMany({ where: { role }, select: personSelect, orderBy: { name: 'asc' } }),
@@ -208,7 +218,7 @@ export async function qaTransferDetail(lane: QaLane) {
  * problem), so the metric is an issue count over time, not a rate.
  */
 export async function callReviewDetail(lane: QaLane) {
-  const role: Role = lane === 'junior' ? 'JUNIOR_CLOSER' : 'CLOSER';
+  const { role } = LANE_ROLES[lane];
   const [people, issues] = await Promise.all([
     prisma.user.findMany({ where: { role }, select: personSelect, orderBy: { name: 'asc' } }),
     prisma.callReview.findMany({

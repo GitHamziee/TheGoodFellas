@@ -249,6 +249,8 @@ export interface LeadHistoryRow {
   leadType?: LeadType;
   closer?: LeadParty;
   client?: LeadParty | null;
+  /** The Retention person who submitted a RETENTION lead — carried on full reads. */
+  retention?: LeadParty | null;
   /** Junior view only: the QA intake verdict, if QA has reviewed this lead yet. */
   qaReviews?: { outcome: 'PASS' | 'FAIL' }[];
 }

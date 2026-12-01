@@ -35,6 +35,7 @@ const ROLE_TONE: Record<Role, string> = {
   TEAM_LEAD: 'tone-e',
   QA_JUNIOR_CLOSER: 'tone-info',
   QA_CLOSER: 'tone-neutral',
+  QA_RETENTION: 'tone-info',
   RETENTION: 'tone-a',
   MANAGER: 'tone-gold',
   RETENTION_MANAGER: 'tone-gold',

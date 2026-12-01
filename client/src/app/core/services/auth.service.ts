@@ -75,6 +75,8 @@ export class AuthService {
         return '/qa-junior/review-queue';
       case 'QA_CLOSER':
         return '/qa-closer/review-queue';
+      case 'QA_RETENTION':
+        return '/qa-retention/review-queue';
       case 'RETENTION':
         return '/retention/leads';
       case 'MANAGER':

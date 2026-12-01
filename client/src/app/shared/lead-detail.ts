@@ -153,7 +153,7 @@ export function leadCopyText(l: Lead, show: boolean): string {
         </button>
       }
 
-      @for (section of sections(); track section.title) {
+      @for (section of visibleSections(); track section.title) {
         @if (section.rows.length) {
           <div class="ld-section">
             <h4>
@@ -256,6 +256,9 @@ export class LeadDetail {
    * this false to hide the button entirely on a page where copying lead data out is meant
    * to be blocked, not just discouraged. */
   readonly allowCopy = input(true);
+  /** Hides the "Notes & routing" section (notes, decline reason, client, charge-backs…) —
+   * for reviewers who only judge the lead's own data, not where it went afterwards. */
+  readonly hideRouting = input(false);
   readonly revealed = signal(false);
   readonly copied = signal(false);
 
@@ -266,6 +269,10 @@ export class LeadDetail {
     const l = this.lead();
     return !!(l.ssn || l.routingNumber || l.accountNumber || l.payerSocial || l.cardNumber);
   });
+
+  readonly visibleSections = computed(() =>
+    this.hideRouting() ? this.sections().filter((s) => s.title !== 'Notes & routing') : this.sections(),
+  );
 
   readonly sections = computed(() => {
     const l = this.lead();

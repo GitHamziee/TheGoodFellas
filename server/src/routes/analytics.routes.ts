@@ -93,15 +93,15 @@ router.get(
 );
 
 // ─── QA Reports — detail rows behind the Transfer / Live Call reports. Shared with Team Lead
-// for the junior lane only (no revenue/expense data in these either); the closer lane is
+// for the junior lane only (no revenue/expense data in these either); the other lanes are
 // enforced here, not just hidden in the client nav.
 function parseLane(req: Request, res: Response): QaLane | null {
   const lane = req.params.lane;
-  if (lane !== 'junior' && lane !== 'closer') {
-    apiError(res, "lane must be 'junior' or 'closer'", 400);
+  if (lane !== 'junior' && lane !== 'closer' && lane !== 'retention') {
+    apiError(res, "lane must be 'junior', 'closer' or 'retention'", 400);
     return null;
   }
-  if (lane === 'closer' && req.user!.role === 'TEAM_LEAD') {
+  if (lane !== 'junior' && req.user!.role === 'TEAM_LEAD') {
     apiError(res, 'Forbidden', 403);
     return null;
   }

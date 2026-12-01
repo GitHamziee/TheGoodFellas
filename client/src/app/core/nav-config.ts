@@ -77,6 +77,8 @@ const qaTabs = (p: string) =>
     { label: 'Closer Transfer', path: `${p}/qa-reports/transfer-closers` },
     { label: 'Junior Live Call', path: `${p}/qa-reports/live-call-junior-closers` },
     { label: 'Closer Live Call', path: `${p}/qa-reports/live-call-closers` },
+    { label: 'Retention Transfer', path: `${p}/qa-reports/transfer-retention` },
+    { label: 'Retention Live Call', path: `${p}/qa-reports/live-call-retention` },
   ]);
 
 const resources = (p: string) =>
@@ -187,6 +189,12 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'Toolkit', path: '/qa-closer/toolkit', icon: 'toolkit' },
     { label: 'Chat', path: '/qa-closer/chat', icon: 'chat', badge: 'chat' },
   ],
+  QA_RETENTION: [
+    { label: 'Review Queue', path: '/qa-retention/review-queue', icon: 'review' },
+    { label: 'Review History', path: '/qa-retention/review-history', icon: 'history' },
+    { label: 'Write a Review', path: '/qa-retention/write-review', icon: 'call' },
+    { label: 'Chat', path: '/qa-retention/chat', icon: 'chat', badge: 'chat' },
+  ],
   // Read-only view of every lead plus per-lead follow-up notes — no pipeline actions.
   RETENTION_MANAGER: [
     { label: 'My Queue', path: '/retention-manager/queue', icon: 'queue' },
@@ -216,6 +224,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   TEAM_LEAD: 'Team Lead',
   QA_JUNIOR_CLOSER: 'QA — Junior Closer',
   QA_CLOSER: 'QA — Closer',
+  QA_RETENTION: 'QA — Retention',
   RETENTION: 'Retention',
   MANAGER: 'Manager',
   RETENTION_MANAGER: 'Retention Manager',

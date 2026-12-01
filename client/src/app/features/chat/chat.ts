@@ -79,6 +79,7 @@ const GROUP_SECTIONS: { role: GroupCandidate['role']; title: string }[] = [
   { role: 'RETENTION', title: 'Retention' },
   { role: 'RETENTION_MANAGER', title: 'Retention Managers' },
   { role: 'QA_CLOSER', title: 'QA — Closer' },
+  { role: 'QA_RETENTION', title: 'QA — Retention' },
   { role: 'QA_JUNIOR_CLOSER', title: 'QA — Junior Closer' },
 ];
 
