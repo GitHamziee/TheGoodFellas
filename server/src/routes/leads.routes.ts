@@ -24,10 +24,10 @@ router.post(
 
 router.use(authenticate);
 
-// A RETENTION_MANAGER is limited to RETENTION leads (see below). A MANAGER may only act on Closer/Retention leads — Junior-Closer-originated leads are Team
-// Lead's. Two hooks between them cover every mutation: router.param for any route with an
-// :id segment (req.params is only populated once a route has matched, so a plain
-// router.use can't see it), and the body check for batch routes that take leadIds.
+// A RETENTION_MANAGER is limited to RETENTION leads (see below); MANAGER has the same lead scope as ADMIN.
+// Two hooks cover every route: router.param for any route with an :id segment
+// (req.params is only populated once a route has matched, so a plain router.use can't see
+// it), and the body check for batch routes that take leadIds.
 async function rejectOutOfManagerScope(
   req: Request,
   res: Response,
@@ -41,11 +41,6 @@ async function rejectOutOfManagerScope(
       return;
     }
     return next();
-  }
-  if (req.user!.role !== 'MANAGER' || req.method === 'GET' || ids.length === 0) return next();
-  if (!(await leadService.leadsInManagerScope(ids))) {
-    apiError(res, 'Forbidden', 403);
-    return;
   }
   next();
 }

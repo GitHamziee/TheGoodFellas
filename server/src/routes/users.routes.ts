@@ -12,23 +12,6 @@ import * as userService from "../services/user.service";
 const router = Router();
 router.use(authenticate);
 
-// Manager runs People but must not be able to promote themselves or take over a privileged
-// account: ADMIN and MANAGER accounts are off limits as targets, and neither role can be granted.
-const MANAGER_FORBIDDEN_ROLES: Role[] = ["ADMIN", "MANAGER"];
-
-router.param("id", (req, res, next, id) => {
-  if (req.user!.role !== "MANAGER" || req.method === "GET") return next();
-  userService
-    .getUserById(id)
-    .then((target) => {
-      if (target && MANAGER_FORBIDDEN_ROLES.includes(target.role)) {
-        return apiError(res, "Managers cannot modify Admin or Manager accounts", 403);
-      }
-      return next();
-    })
-    .catch(next);
-});
-
 // Junior closers need the closer list for the "select a closer" field at submission.
 // QA_CLOSER needs it for the "who is this call review about" picker on their Write a
 // Review page.
@@ -143,9 +126,6 @@ router.post(
       statePlans,
     } = req.body ?? {};
     if (!role) return apiError(res, "Role is required", 400);
-    if (req.user!.role === "MANAGER" && MANAGER_FORBIDDEN_ROLES.includes(role)) {
-      return apiError(res, "Managers cannot create Admin or Manager accounts", 403);
-    }
 
     const result = await authService.createStaffUser({
       name,
@@ -177,9 +157,6 @@ router.patch(
     const { role } = req.body ?? {};
     if (!role) return apiError(res, "Role is required", 400);
     if (!isRole(role)) return apiError(res, "Invalid role", 400);
-    if (req.user!.role === "MANAGER" && MANAGER_FORBIDDEN_ROLES.includes(role)) {
-      return apiError(res, "Managers cannot grant Admin or Manager roles", 403);
-    }
     if (!(await userService.getUserById(req.params.id))) return apiError(res, "User not found", 404);
 
     const user = await userService.updateUserRole(req.params.id, role);

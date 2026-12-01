@@ -258,7 +258,7 @@ export const routes: Routes = [
     ],
   },
 
-  // Reuses the same admin-page components as /admin above, minus Expenses and IP Whitelist —
+  // Reuses the same admin-page components as /admin above, minus Expenses —
   // see nav-config.ts's MANAGER entry for the exact list this mirrors.
   {
     path: 'manager',
@@ -388,9 +388,12 @@ export const routes: Routes = [
         path: 'settings',
         loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
       },
+      {
+        path: 'ip-whitelist',
+        loadComponent: () => import('./features/admin/ip-whitelist/ip-whitelist').then((m) => m.AdminIpWhitelist),
+      },
       // Excluded from this role — redirect stray bookmarks/links rather than 404ing.
       { path: 'expenses', redirectTo: 'dashboard' },
-      { path: 'ip-whitelist', redirectTo: 'dashboard' },
     ],
   },
 

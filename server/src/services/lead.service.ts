@@ -168,18 +168,12 @@ const TEAM_LEAD_SELECT = {
   closer: { select: { id: true, name: true } },
 } as const;
 
-// Manager oversees Closer + Retention leads only; Junior-Closer-originated leads belong to
-// Team Lead. The split is by origin: a lead a Junior Closer started always has juniorCloserId
-// set, while a Closer's self-/AI-sourced lead and every Retention lead never does.
+// MANAGER sees every lead, same as ADMIN (only PKR amounts differ).
 // RETENTION_MANAGER is scoped to RETENTION leads only (never CPA/CPL) and, like MANAGER, gets no
 // PKR amounts — adminInclude only hands those to ADMIN.
 type AdminViewer = 'ADMIN' | 'MANAGER' | 'RETENTION_MANAGER';
 const managerScope = (viewer?: AdminViewer) =>
-  viewer === 'MANAGER'
-    ? { juniorCloserId: null }
-    : viewer === 'RETENTION_MANAGER'
-      ? { leadType: 'RETENTION' as const }
-      : {};
+  viewer === 'RETENTION_MANAGER' ? { leadType: 'RETENTION' as const } : {};
 // Newest note + total count, so the admin-style lists can show "latest note" at a glance.
 // Internal to ADMIN/MANAGER/RETENTION_MANAGER lists only — never part of FULL_INCLUDE, which
 // CLIENT reads use.
@@ -231,10 +225,6 @@ export async function leadsAllRetention(leadIds: string[]): Promise<boolean> {
 }
 
 /** True when every given lead is one a MANAGER may act on (non-existent ids pass; the action 404s). */
-export async function leadsInManagerScope(leadIds: string[]): Promise<boolean> {
-  const outOfScope = await prisma.lead.count({ where: { id: { in: leadIds }, juniorCloserId: { not: null } } });
-  return outOfScope === 0;
-}
 
 // Retention team's shared history list — same anti-data-theft shape as CLOSER_HISTORY_SELECT:
 // name, outcome, dates and who worked it. No phone/state/carrier once a lead has left the

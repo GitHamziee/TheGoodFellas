@@ -30,7 +30,7 @@ npm run build         # prisma generate && tsc
 npm run db:push        # push schema.prisma to DATABASE_URL, no migrations
 npm run db:seed         # seeds one user per role (password: Password1)
 npm run db:studio        # Prisma Studio GUI
-npm test                 # vitest — test/*.test.ts (field sanitizing, getLeadById masking, payment guards, Manager scope)
+npm test                 # vitest — test/*.test.ts (field sanitizing, getLeadById masking, payment guards)
 npm run lint             # eslint src test
 
 # Client
@@ -266,7 +266,7 @@ Per-page stat tiles are likewise `computed()` over the same loaded array, not a 
 - API responses: `{ data, message? }` on success, `{ error }` on failure — checked via `'error' in result` in routes
 - Every route handler wrapped in `asyncHandler`; global error middleware in `app.ts` is the last-resort net
 - Money-recording writes (`batchMarkPaid`, `markLeadChargedBack`, `batchChargeBack`) run the status-guarded `updateMany` **first** inside an interactive transaction (`runGuardedTransaction`) and abort with 409 if it moved fewer leads than expected — only then create the `IncomePayment` / `ChargeBack` rows. Keep that order for any new write that records money
-- Manager lead scope (`leads.routes.ts`) is enforced by `router.param('id')` for `:id` routes plus a body check for `leadIds` batches — `req.params` is empty inside a plain `router.use`, so don't move the check back there
+- `rejectOutOfManagerScope` (`leads.routes.ts`, via `router.param('id')` + a `leadIds` body check) now only scopes RETENTION_MANAGER. MANAGER has the same lead and account access as ADMIN; the only difference is that stored PKR amounts are hidden from MANAGER
 - Client: `core/api.ts` has the shared `ApiSuccess<T>` and `apiErrorMessage(err, fallback)` — use it in `catch` blocks instead of `err?.error?.error ?? ...`
 - Request body fields are untrusted (`unknown`) until passed through a validator — do not assume `req.body.x` is a string
 - Prisma lead transitions use `updateMany` with the expected current status in the `where` clause to prevent double-transition races, then a follow-up `findUnique` to return the full record with relations

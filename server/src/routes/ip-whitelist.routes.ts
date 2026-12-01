@@ -8,7 +8,7 @@ import * as ipWhitelistService from '../services/ip-whitelist.service';
 
 const router = Router();
 router.use(authenticate);
-router.use(requireRole('ADMIN'));
+router.use(requireRole('ADMIN', 'MANAGER'));
 
 router.get(
   '/',

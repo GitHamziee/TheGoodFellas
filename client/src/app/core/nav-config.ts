@@ -135,7 +135,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
       { label: 'IP Whitelist', path: '/admin/ip-whitelist' },
     ]),
   ],
-  // Everything ADMIN has except Expenses and IP Whitelist.
+  // Everything ADMIN has except Expenses.
   MANAGER: [
     { label: 'Dashboard', path: '/manager/dashboard', icon: 'dashboard' },
     group('Leads', 'leads', [
@@ -156,7 +156,10 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     qaTabs('/manager'),
     resources('/manager'),
     { label: 'Team Chat', path: '/manager/chat', icon: 'chat', badge: 'chat' },
-    { label: 'Settings', path: '/manager/settings', icon: 'settings' },
+    group('System', 'settings', [
+      { label: 'Settings', path: '/manager/settings' },
+      { label: 'IP Whitelist', path: '/manager/ip-whitelist' },
+    ]),
   ],
   CLIENT: [
     { label: 'Dashboard', path: '/client/dashboard', icon: 'dashboard' },
