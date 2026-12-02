@@ -669,6 +669,41 @@
   box-shadow: var(--shadow-lg);
 }
 
+.wa-audio {
+  display: block;
+  width: 16rem;
+  max-width: 100%;
+  height: 2.5rem;
+}
+
+.wa-recording {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 1.4rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.87rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wa-recording-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 999px;
+  background: var(--danger-600);
+  animation: wa-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes wa-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
 .wa-info-row {
   display: flex;
   align-items: center;

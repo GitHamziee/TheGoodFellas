@@ -17,6 +17,7 @@ import {
   LucideCheck,
   LucideCheckCheck,
   LucideInfo,
+  LucideMic,
   LucideChevronDown,
   LucideCircleAlert,
   LucideDownload,
@@ -59,6 +60,7 @@ import {
   pacificStartOfDay,
 } from '../../core/format-utils';
 import { apiErrorMessage } from '../../core/api';
+import { VOICE_NOTE_PREFIX, VoiceRecorder } from '../../core/voice-recorder';
 
 /** Generous — matches the server's MAX_ATTACHMENT_BYTES (see chat.service.ts on the server). */
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
@@ -112,6 +114,7 @@ const GROUP_SECTIONS: { role: GroupCandidate['role']; title: string }[] = [
     LucideCheck,
     LucideCheckCheck,
     LucideInfo,
+    LucideMic,
     LucideArrowLeft,
     LucideBell,
     LucideBellOff,
@@ -171,10 +174,10 @@ export class Chat implements OnDestroy {
   readonly uploading = signal(false);
   readonly maxAttachmentBytes = MAX_ATTACHMENT_BYTES;
 
-  /** Object URLs for image attachments, fetched lazily (see the effect in the constructor)
+  /** Object URLs for image and audio attachments, fetched lazily (see the effect in the constructor)
    * since <img> can't carry the Bearer token an attachment download needs. Revoked in
    * ngOnDestroy — nothing else ever clears one once a room has been opened this session. */
-  private readonly imagePreviews = signal<Map<string, string>>(new Map());
+  private readonly mediaUrls = signal<Map<string, string>>(new Map());
 
   readonly roomLabel = (room: ChatRoomKey) => this.chat.labelFor(room);
 
@@ -268,7 +271,7 @@ export class Chat implements OnDestroy {
     effect(() => {
       for (const message of this.chat.messages()) {
         const attachment = message.attachment;
-        if (attachment && isImageAttachment(attachment) && !this.imagePreviews().has(message.id)) {
+        if (attachment && (isImageAttachment(attachment) || this.isAudio(attachment)) && !this.mediaUrls().has(message.id)) {
           void this.loadPreview(message.id, attachment);
         }
       }
@@ -278,15 +281,16 @@ export class Chat implements OnDestroy {
   private async loadPreview(messageId: string, attachment: ChatAttachment): Promise<void> {
     try {
       const blob = await this.chat.fetchAttachmentBlob(attachment);
-      const url = URL.createObjectURL(blob);
-      this.imagePreviews.update((map) => new Map(map).set(messageId, url));
+      // Typed from the message: the download route guesses from the extension (.webm -> video).
+      const url = URL.createObjectURL(new Blob([blob], { type: attachment.type ?? blob.type }));
+      this.mediaUrls.update((map) => new Map(map).set(messageId, url));
     } catch {
       // Leave it uncached — the file chip + "Save" button below still works as a fallback.
     }
   }
 
   previewUrlFor(message: ChatMessage): string | null {
-    return this.imagePreviews().get(message.id) ?? null;
+    return this.mediaUrls().get(message.id) ?? null;
   }
 
   isImage(attachment: ChatAttachment): boolean {
@@ -309,7 +313,8 @@ export class Chat implements OnDestroy {
     clearTimeout(this.searchTimer);
     clearTimeout(this.highlightTimer);
     this.chat.closeRoom();
-    for (const url of this.imagePreviews().values()) URL.revokeObjectURL(url);
+    this.recorder.cancel();
+    for (const url of this.mediaUrls().values()) URL.revokeObjectURL(url);
   }
 
   // ─── New group (admin) ───
@@ -442,7 +447,9 @@ export class Chat implements OnDestroy {
     if (last.deleted) return 'This message was deleted';
 
     const who = last.sender.id === this.user()?.id ? 'You' : last.sender.name.split(' ')[0];
-    const what = last.body || (last.attachment ? `📎 ${last.attachment.name}` : '');
+    const file = last.attachment;
+    const what =
+      last.body || (!file ? '' : file.name.startsWith(VOICE_NOTE_PREFIX) ? '🎤 Voice note' : `📎 ${file.name}`);
     return `${who}: ${what}`;
   }
 
@@ -462,6 +469,8 @@ export class Chat implements OnDestroy {
     this.closeSearch();
     this.closeMentions();
     this.closeInfo();
+    // A recording belongs to the chat it was started in.
+    this.recorder.cancel();
     await this.chat.openRoom(room);
   }
 
@@ -764,6 +773,52 @@ export class Chat implements OnDestroy {
     } catch {
       this.error.set('Could not download this file.');
     }
+  }
+
+  // ─── Voice notes ───
+
+  readonly recorder = new VoiceRecorder();
+  private recordingRoom: ChatRoomKey | null = null;
+
+  isAudio(attachment: ChatAttachment): boolean {
+    return !!attachment.type?.startsWith('audio/');
+  }
+
+  recordingTime(): string {
+    const total = this.recorder.seconds();
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  }
+
+  async startRecording(): Promise<void> {
+    this.error.set(null);
+    this.recordingRoom = this.activeRoom();
+    try {
+      await this.recorder.start(() => void this.sendRecording());
+    } catch {
+      this.error.set('Microphone unavailable. Allow microphone access and try again.');
+    }
+  }
+
+  async sendRecording(): Promise<void> {
+    const file = await this.recorder.stop();
+    if (!file || this.activeRoom() !== this.recordingRoom) return;
+
+    this.uploading.set(true);
+    this.pinnedToBottom = true;
+    try {
+      await this.chat.sendFile(file);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err, 'Voice note could not be sent.'));
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  /** Recorded webm carries no duration; seeking far past the end makes the browser work it out. */
+  fixDuration(audio: HTMLAudioElement): void {
+    if (audio.duration !== Infinity) return;
+    audio.addEventListener('timeupdate', () => (audio.currentTime = 0), { once: true });
+    audio.currentTime = 1e101;
   }
 
   // ─── Per-message menu ───

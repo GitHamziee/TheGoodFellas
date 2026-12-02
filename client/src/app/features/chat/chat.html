@@ -204,6 +204,18 @@
                           <span class="wa-image-loading"><svg lucideLoaderCircle></svg></span>
                         }
                       </button>
+                    } @else if (isAudio(attachment)) {
+                      @if (previewUrlFor(item.message); as src) {
+                        <audio
+                          #player
+                          class="wa-audio"
+                          controls
+                          [src]="src"
+                          (loadedmetadata)="fixDuration(player)"
+                        ></audio>
+                      } @else {
+                        <span class="wa-image-loading wa-audio"><svg lucideLoaderCircle></svg></span>
+                      }
                     } @else {
                       <button type="button" class="wa-file" (click)="downloadAttachment(attachment)">
                         <span class="wa-file-icon"><svg lucideFile></svg></span>
@@ -306,42 +318,68 @@
           }
         </div>
       }
-      <input
-        #fileInput
-        type="file"
-        hidden
-        (change)="onFileSelected($event)"
-      />
-      <button
-        type="button"
-        class="wa-attach"
-        [disabled]="!activeRoom() || uploading()"
-        (click)="triggerFilePick()"
-        aria-label="Attach a file"
-        title="Attach a file"
-      >
-        @if (uploading()) {
-          <svg class="wa-spin" lucideLoaderCircle></svg>
+      @if (recorder.recording()) {
+        <button type="button" class="wa-attach" aria-label="Discard recording" title="Discard" (click)="recorder.cancel()">
+          <svg lucideTrash2></svg>
+        </button>
+        <div class="wa-recording" role="status">
+          <span class="wa-recording-dot"></span>
+          {{ recordingTime() }}
+        </div>
+        <button type="button" class="wa-send" aria-label="Send voice note" title="Send" (click)="sendRecording()">
+          <svg lucideSendHorizontal></svg>
+        </button>
+      } @else {
+        <input
+          #fileInput
+          type="file"
+          hidden
+          (change)="onFileSelected($event)"
+        />
+        <button
+          type="button"
+          class="wa-attach"
+          [disabled]="!activeRoom() || uploading()"
+          (click)="triggerFilePick()"
+          aria-label="Attach a file"
+          title="Attach a file"
+        >
+          @if (uploading()) {
+            <svg class="wa-spin" lucideLoaderCircle></svg>
+          } @else {
+            <svg lucidePaperclip></svg>
+          }
+        </button>
+        <textarea
+          #composer
+          (click)="trackMention()"
+          (keyup.arrowleft)="trackMention()"
+          (keyup.arrowright)="trackMention()"
+          (blur)="closeMentions()"
+          rows="1"
+          placeholder="Type a message"
+          [ngModel]="draft()"
+          (ngModelChange)="onDraftInput($event)"
+          (keydown)="onComposerKeydown($event)"
+          [disabled]="!activeRoom()"
+        ></textarea>
+        @if (draft().trim()) {
+          <button type="button" class="wa-send" [disabled]="!canSend()" (click)="send()" aria-label="Send">
+            <svg lucideSendHorizontal></svg>
+          </button>
         } @else {
-          <svg lucidePaperclip></svg>
+          <button
+            type="button"
+            class="wa-send"
+            aria-label="Record a voice note"
+            title="Record a voice note"
+            [disabled]="!activeRoom() || uploading()"
+            (click)="startRecording()"
+          >
+            <svg lucideMic></svg>
+          </button>
         }
-      </button>
-      <textarea
-        #composer
-        (click)="trackMention()"
-        (keyup.arrowleft)="trackMention()"
-        (keyup.arrowright)="trackMention()"
-        (blur)="closeMentions()"
-        rows="1"
-        placeholder="Type a message"
-        [ngModel]="draft()"
-        (ngModelChange)="onDraftInput($event)"
-        (keydown)="onComposerKeydown($event)"
-        [disabled]="!activeRoom()"
-      ></textarea>
-      <button type="button" class="wa-send" [disabled]="!canSend()" (click)="send()" aria-label="Send">
-        <svg lucideSendHorizontal></svg>
-      </button>
+      }
     </footer>
   </section>
 

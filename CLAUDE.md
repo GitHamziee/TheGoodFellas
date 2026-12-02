@@ -207,6 +207,9 @@ Own messages show sent (one tick) / delivered (two) / read (two, blue); the mess
 ### @mentions
 Typing `@` in the composer picks a room member; the text is stored as plain `@Full Name`. The server matches it against the room roster (`lib/mentions.ts`, mirrored by `mentionSegments` for highlighting) and sends each mentioned person a notification — new messages and file captions only, not edits.
 
+### Voice notes
+Recorded in the browser (`core/voice-recorder.ts`, 10 min cap) and sent through the ordinary file upload, so the server treats them as any attachment. Any `audio/*` attachment renders as a player; the `voice-note-` filename prefix only changes preview/toast wording. The mic needs HTTPS.
+
 ### Scaling caveat
 Broadcast is in-process (single Socket.IO server, in-memory adapter). Running more than one Node instance would need the Redis adapter or Postgres `LISTEN/NOTIFY` — same category of caveat as the in-memory list filtering.
 

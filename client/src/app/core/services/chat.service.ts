@@ -19,6 +19,7 @@ import {
 import { AuthService } from './auth.service';
 import { NotificationService } from './notification.service';
 import type { ApiSuccess } from '../api';
+import { VOICE_NOTE_PREFIX } from '../voice-recorder';
 
 const BASE = `${API_BASE_URL}/chat`;
 /** The socket connects to the server origin, not the /api path — also used to resolve an
@@ -30,6 +31,11 @@ interface ReceiptEvent {
   userId: string;
   lastReadAt?: string;
   lastDeliveredAt?: string;
+}
+
+function attachmentSummary(attachment: ChatAttachment | null): string {
+  if (!attachment) return 'New message';
+  return attachment.name.startsWith(VOICE_NOTE_PREFIX) ? 'Sent a voice note' : `Sent a file: ${attachment.name}`;
 }
 
 /** How long a "typing" flag survives without a refresh, in case the stop event is lost. */
@@ -282,7 +288,7 @@ export class ChatService {
       id: `chat:${message.id}`,
       kind: 'info',
       title: `${message.sender.name} · ${this.labelFor(message.room)}`,
-      message: message.body || (message.attachment ? `Sent a file: ${message.attachment.name}` : 'New message'),
+      message: message.body || attachmentSummary(message.attachment),
       link,
       createdAt: message.createdAt,
     });
