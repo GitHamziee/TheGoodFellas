@@ -1,7 +1,11 @@
 import type { ChatRoom, Role } from "@prisma/client";
 import prisma from "../lib/prisma";
+import { reportError } from "../lib/rollbar";
 import { canAccessRoom, groupIdOf, isGroupRoom, roomsForUser, roomLabel, type RoomKey } from "../lib/chat-rooms";
 import type { ServiceResult } from "../lib/service-result";
+import { roomRoster } from "../lib/chat-roster";
+import { mentionedIds } from "../lib/mentions";
+import { notifyUsers } from "./notification.service";
 
 
 export interface Requester {
@@ -281,8 +285,29 @@ export async function sendMessage(
 
   // Sending is an implicit read — otherwise your own message leaves the room "unread".
   await touchRead(room, requester.id, created.createdAt);
+  void notifyMentioned(room, requester, created.sender.name, trimmed);
 
   return { data: { message: publicMessage(created) } };
+}
+
+/** Best-effort, like every notification. The message text itself is not copied into it. */
+async function notifyMentioned(room: RoomKey, sender: Requester, senderName: string, body: string) {
+  if (!body.includes("@")) return;
+  try {
+    const members = await roomRoster(room);
+    const ids = mentionedIds(body, members).filter((id) => id !== sender.id);
+    // One call per role: the room's name can differ by who is looking.
+    for (const member of members.filter((m) => ids.includes(m.id))) {
+      await notifyUsers([member.id], {
+        kind: "info",
+        title: "You were mentioned",
+        message: `${senderName} mentioned you in "${await labelFor(room, member.role)}"`,
+        page: "CHAT",
+      });
+    }
+  } catch (err) {
+    reportError(err);
+  }
 }
 
 /**
@@ -319,6 +344,7 @@ export async function sendFileMessage(
   });
 
   await touchRead(room, requester.id, created.createdAt);
+  void notifyMentioned(room, requester, created.sender.name, trimmedCaption);
 
   return { data: { message: publicMessage(created) } };
 }

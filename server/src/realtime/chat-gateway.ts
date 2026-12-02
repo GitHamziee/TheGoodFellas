@@ -7,6 +7,7 @@ import { reportError } from "../lib/rollbar";
 import prisma from "../lib/prisma";
 import { canAccessRoom, parseRoom, roomsForUser, socketRoom, type RoomKey } from "../lib/chat-rooms";
 import type { PublicMessage } from "../services/chat.service";
+import { markDelivered } from "../services/chat-receipt.service";
 
 interface SocketUser {
   id: string;
@@ -67,9 +68,13 @@ export function initChatGateway(httpServer: HttpServer): IOServer {
     void socket.join(`user:${user.id}`);
 
     // Membership is assigned here, from the role and group rows — never from anything the client sends.
-    void roomsForUser(user).then((rooms) => {
-      for (const room of rooms) void socket.join(socketRoom(room));
-    });
+    void roomsForUser(user)
+      .then(async (rooms) => {
+        for (const room of rooms) void socket.join(socketRoom(room));
+        // Coming online delivers everything that was waiting.
+        for (const room of rooms) await deliver(room, [user.id]);
+      })
+      .catch(reportError);
 
     socket.on("chat:typing", async (payload: unknown) => {
       const raw = payload as { room?: unknown; isTyping?: unknown } | null;
@@ -92,6 +97,30 @@ export function initChatGateway(httpServer: HttpServer): IOServer {
 /** Broadcast a newly created message to everyone currently in that room. */
 export function emitMessageCreated(room: RoomKey, message: PublicMessage): void {
   io?.to(socketRoom(room)).emit("chat:message", message);
+  void deliverToOnline(room, message.sender.id).catch(reportError);
+}
+
+/** Tells a room how far one member has got, so senders' ticks update live. */
+export function emitReceipt(
+  room: RoomKey,
+  userId: string,
+  cursor: { lastReadAt?: Date; lastDeliveredAt?: Date }
+): void {
+  io?.to(socketRoom(room)).emit("chat:receipt", { room, userId, ...cursor });
+}
+
+async function deliver(room: RoomKey, userIds: string[]): Promise<void> {
+  const at = new Date();
+  await markDelivered(room, userIds, at);
+  for (const userId of userIds) emitReceipt(room, userId, { lastDeliveredAt: at });
+}
+
+async function deliverToOnline(room: RoomKey, senderId: string): Promise<void> {
+  if (!io) return;
+  const sockets = await io.in(socketRoom(room)).fetchSockets();
+  const ids = new Set(sockets.map((s) => (s.data as { user: SocketUser }).user.id));
+  ids.delete(senderId);
+  await deliver(room, [...ids]);
 }
 
 /** Broadcast an edit or soft-delete — clients replace the message with the same id in place. */

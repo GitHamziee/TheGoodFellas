@@ -201,6 +201,12 @@ Rooms are joined server-side from `roomsFor(user.role)` on connect. A Junior Clo
 ### Deletion is soft
 `ChatMessage.deletedAt` tombstones the row; the body is dropped server-side in `publicMessage()` and the client renders "This message was deleted". Authors delete their own; ADMIN can delete anyone's in a channel they belong to. **Editing is author-only even for admins** — an admin can remove a message but never rewrite someone's words.
 
+### Ticks and message info
+Own messages show sent (one tick) / delivered (two) / read (two, blue); the message menu's "Info" lists who. Both come from per-member cursors on `ChatRead` (`lastReadAt`, `lastDeliveredAt`), not per-message rows — so there are no per-message read times. Two ticks show once any other member has the message; blue only once every other member has read it (`tickStatus` in `core/models/chat.model.ts`). Delivered is set server-side from live sockets (on connect and on each new message); read is the existing `POST /:room/read`, which the client skips while the tab is hidden. `GET /api/chat/:room/receipts` (room members) loads the cursors and the `chat:receipt` socket event keeps them current. Room rosters come from `lib/chat-roster.ts`.
+
+### @mentions
+Typing `@` in the composer picks a room member; the text is stored as plain `@Full Name`. The server matches it against the room roster (`lib/mentions.ts`, mirrored by `mentionSegments` for highlighting) and sends each mentioned person a notification — new messages and file captions only, not edits.
+
 ### Scaling caveat
 Broadcast is in-process (single Socket.IO server, in-memory adapter). Running more than one Node instance would need the Redis adapter or Postgres `LISTEN/NOTIFY` — same category of caveat as the in-memory list filtering.
 

@@ -744,6 +744,9 @@ model ChatRead {
   userId     String
   room       String
   lastReadAt DateTime @default(now())
+  // Last time this person's app was reachable for the room — drives the "delivered" ticks.
+  // A delivery-only row keeps lastReadAt at the epoch, so nothing counts as read.
+  lastDeliveredAt DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

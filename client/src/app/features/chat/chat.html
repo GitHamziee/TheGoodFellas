@@ -216,7 +216,7 @@
                     }
                   }
                   @if (item.message.body) {
-                    <span class="wa-text">{{ item.message.body }}</span>
+                    <span class="wa-text">@for (part of segments(item.message.body); track $index) {@if (part.mention) {<span class="wa-mention" [class.wa-mention--me]="isMe(part.mention)">{{ part.text }}</span>} @else {<ng-container>{{ part.text }}</ng-container>}}</span>
                   }
                 }
 
@@ -225,6 +225,16 @@
                     <span class="wa-edited">edited</span>
                   }
                   <span class="wa-time">{{ time(item.message.createdAt) }}</span>
+                  @if (item.own && !item.message.deleted) {
+                    @let status = tick(item.message);
+                    <span class="wa-tick" [class.wa-tick--read]="status === 'read'" [title]="tickLabel[status]">
+                      @if (status === 'sent') {
+                        <svg lucideCheck></svg>
+                      } @else {
+                        <svg lucideCheckCheck></svg>
+                      }
+                    </span>
+                  }
                 </span>
 
                 @if (hasMenu(item.message)) {
@@ -239,6 +249,11 @@
 
                   @if (openMenuId() === item.message.id) {
                     <div class="wa-menu">
+                      @if (canInspect(item.message)) {
+                        <button type="button" (click)="openInfo(item.message)">
+                          <svg lucideInfo></svg> Info
+                        </button>
+                      }
                       @if (canEdit(item.message)) {
                         <button type="button" (click)="startEdit(item.message)">
                           <svg lucidePencil></svg> Edit
@@ -272,6 +287,25 @@
     }
 
     <footer class="wa-composer">
+      @if (mentionOptions().length) {
+        <div class="wa-mentions" role="listbox" aria-label="Mention a member">
+          @for (member of mentionOptions(); track member.userId; let i = $index) {
+            <button
+              type="button"
+              role="option"
+              class="ng-row"
+              [class.ng-row--on]="i === mentionIndex()"
+              [attr.aria-selected]="i === mentionIndex()"
+              (mousedown)="$event.preventDefault()"
+              (click)="pickMention(member)"
+            >
+              <span class="ng-av {{ avatarTone(member.userId) }}">{{ getInitials(member.name) }}</span>
+              <span class="ng-row-name">{{ member.name }}</span>
+              <span class="wa-sender-role">{{ roleLabel[member.role] }}</span>
+            </button>
+          }
+        </div>
+      }
       <input
         #fileInput
         type="file"
@@ -293,6 +327,11 @@
         }
       </button>
       <textarea
+        #composer
+        (click)="trackMention()"
+        (keyup.arrowleft)="trackMention()"
+        (keyup.arrowright)="trackMention()"
+        (blur)="closeMentions()"
         rows="1"
         placeholder="Type a message"
         [ngModel]="draft()"
@@ -309,6 +348,27 @@
   <!-- Click-away target for the open message menu. -->
   @if (openMenuId()) {
     <div class="wa-scrim" (click)="closeMenu()"></div>
+  }
+
+  @if (info(); as sections) {
+    <app-modal title="Message info" (close)="closeInfo()">
+      <div class="ng-list">
+        @for (section of sections; track section.title) {
+          <div class="ng-section">
+            <span>{{ section.title }} <em>{{ section.people.length }}</em></span>
+          </div>
+          @for (person of section.people; track person.userId) {
+            <div class="wa-info-row">
+              <span class="ng-av {{ avatarTone(person.userId) }}">{{ getInitials(person.name) }}</span>
+              <span class="ng-row-name">{{ person.name }}</span>
+              <span class="wa-sender-role">{{ roleLabel[person.role] }}</span>
+            </div>
+          }
+        } @empty {
+          <div class="ng-empty">No other members</div>
+        }
+      </div>
+    </app-modal>
   }
 
   @if (groupOpen()) {

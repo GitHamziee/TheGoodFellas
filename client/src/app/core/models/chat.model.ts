@@ -41,6 +41,72 @@ export interface ChatRoomSummary {
   lastMessage: ChatMessage | null;
 }
 
+/** How far one room member has got. */
+export interface ChatReceipt {
+  userId: string;
+  name: string;
+  role: Role;
+  lastReadAt: string | null;
+  lastDeliveredAt: string | null;
+}
+
+export type TickStatus = 'sent' | 'delivered' | 'read';
+
+const reached = (cursor: string | null, message: ChatMessage) =>
+  cursor !== null && Date.parse(cursor) >= Date.parse(message.createdAt);
+
+/** Splits everyone but the sender by how far this message has got with them. */
+export function receiptsFor(message: ChatMessage, receipts: ChatReceipt[]) {
+  const others = receipts.filter((r) => r.userId !== message.sender.id);
+  const read = others.filter((r) => reached(r.lastReadAt, message));
+  const delivered = others.filter((r) => !read.includes(r) && reached(r.lastDeliveredAt, message));
+  const pending = others.filter((r) => !read.includes(r) && !delivered.includes(r));
+  return { read, delivered, pending };
+}
+
+/** Two ticks once anyone else has the message; blue only once *every* other member has read it. */
+export function tickStatus(message: ChatMessage, receipts: ChatReceipt[]): TickStatus {
+  const { read, delivered, pending } = receiptsFor(message, receipts);
+  if (read.length + delivered.length === 0) return 'sent';
+  return delivered.length + pending.length > 0 ? 'delivered' : 'read';
+}
+
+export interface MentionSegment {
+  text: string;
+  /** Set when this segment is an @mention — the mentioned member's name. */
+  mention: string | null;
+}
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Splits a body around "@Name" for members of the room — mirrors server/src/lib/mentions.ts. */
+export function mentionSegments(body: string, names: string[]): MentionSegment[] {
+  if (!body.includes('@') || names.length === 0) return [{ text: body, mention: null }];
+
+  // Longest first, so "@Ali Khan" wins over "@Ali".
+  const alternatives = [...names].sort((a, b) => b.length - a.length).map(escapeRegex).join('|');
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])@(${alternatives})(?![\\p{L}\\p{N}])`, 'giu');
+
+  const segments: MentionSegment[] = [];
+  let end = 0;
+  for (const match of body.matchAll(pattern)) {
+    if (match.index > end) segments.push({ text: body.slice(end, match.index), mention: null });
+    segments.push({ text: match[0], mention: match[1] });
+    end = match.index + match[0].length;
+  }
+  if (end < body.length) segments.push({ text: body.slice(end), mention: null });
+  return segments;
+}
+
+/** The "@…" being typed right before the caret, or null if there isn't one. */
+export function mentionQuery(text: string, caret: number): { start: number; query: string } | null {
+  const before = text.slice(0, caret);
+  const start = before.lastIndexOf('@');
+  if (start === -1 || (start > 0 && !/\s/.test(before[start - 1]))) return null;
+  const query = before.slice(start + 1);
+  return query.includes('\n') || query.length > 40 ? null : { start, query };
+}
+
 export interface TypingUser {
   userId: string;
   name: string;

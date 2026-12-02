@@ -15,6 +15,8 @@ import {
   LucideBell,
   LucideBellOff,
   LucideCheck,
+  LucideCheckCheck,
+  LucideInfo,
   LucideChevronDown,
   LucideCircleAlert,
   LucideDownload,
@@ -33,7 +35,17 @@ import {
 } from '@lucide/angular';
 import { ChatService } from '../../core/services/chat.service';
 import { AuthService } from '../../core/services/auth.service';
-import { ChatAttachment, ChatMessage, ChatRoomKey, GroupCandidate } from '../../core/models/chat.model';
+import {
+  ChatAttachment,
+  ChatMessage,
+  ChatRoomKey,
+  ChatReceipt,
+  GroupCandidate,
+  mentionQuery,
+  mentionSegments,
+  receiptsFor,
+  tickStatus,
+} from '../../core/models/chat.model';
 import { Modal } from '../../shared/ui/modal';
 import { ROLE_LABEL } from '../../core/nav-config';
 import {
@@ -98,6 +110,8 @@ const GROUP_SECTIONS: { role: GroupCandidate['role']; title: string }[] = [
     LucideCircleAlert,
     LucideChevronDown,
     LucideCheck,
+    LucideCheckCheck,
+    LucideInfo,
     LucideArrowLeft,
     LucideBell,
     LucideBellOff,
@@ -117,6 +131,7 @@ export class Chat implements OnDestroy {
 
   private readonly scroller = viewChild<ElementRef<HTMLDivElement>>('scroller');
   private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly composer = viewChild<ElementRef<HTMLTextAreaElement>>('composer');
 
   readonly user = this.auth.user;
   readonly canMute = this.chat.canMute;
@@ -445,6 +460,8 @@ export class Chat implements OnDestroy {
     this.openMenuId.set(null);
     this.pinnedToBottom = true;
     this.closeSearch();
+    this.closeMentions();
+    this.closeInfo();
     await this.chat.openRoom(room);
   }
 
@@ -598,10 +615,82 @@ export class Chat implements OnDestroy {
   onDraftInput(value: string): void {
     this.draft.set(value);
     this.chat.notifyTyping(value.trim() !== '');
+    this.trackMention();
+  }
+
+  // ─── @mentions ───
+
+  private readonly mention = signal<{ start: number; query: string } | null>(null);
+  readonly mentionIndex = signal(0);
+
+  /** Members matching the "@…" being typed; empty means the picker is closed. */
+  readonly mentionOptions = computed(() => {
+    const mention = this.mention();
+    if (!mention) return [];
+    const query = mention.query.toLowerCase();
+    return this.chat
+      .receipts()
+      .filter((m) => m.userId !== this.user()?.id)
+      .filter((m) => ` ${m.name.toLowerCase()}`.includes(` ${query}`));
+  });
+
+  private readonly memberNames = computed(() => this.chat.receipts().map((r) => r.name));
+
+  segments(body: string) {
+    return mentionSegments(body, this.memberNames());
+  }
+
+  isMe(name: string): boolean {
+    return name.toLowerCase() === this.user()?.name.toLowerCase();
+  }
+
+  /** Re-reads the caret, after typing or moving around the composer. */
+  trackMention(): void {
+    const el = this.composer()?.nativeElement;
+    const next = el ? mentionQuery(el.value, el.selectionStart) : null;
+    if (next?.start !== this.mention()?.start || next?.query !== this.mention()?.query) this.mentionIndex.set(0);
+    this.mention.set(next);
+  }
+
+  closeMentions(): void {
+    this.mention.set(null);
+  }
+
+  pickMention(member: ChatReceipt): void {
+    const mention = this.mention();
+    const el = this.composer()?.nativeElement;
+    if (!mention || !el) return;
+
+    const head = `${this.draft().slice(0, mention.start)}@${member.name} `;
+    const value = head + this.draft().slice(el.selectionStart);
+    this.draft.set(value);
+    this.closeMentions();
+    // Written to the element too, so the caret can be placed right away.
+    el.value = value;
+    el.focus();
+    el.setSelectionRange(head.length, head.length);
+  }
+
+  /** Arrow keys, Enter, Tab and Escape drive the picker while it is open. */
+  private handleMentionKey(event: KeyboardEvent): boolean {
+    const options = this.mentionOptions();
+    if (options.length === 0) return false;
+
+    const move = (step: number) =>
+      this.mentionIndex.update((i) => (i + step + options.length) % options.length);
+    if (event.key === 'ArrowDown') move(1);
+    else if (event.key === 'ArrowUp') move(-1);
+    else if (event.key === 'Enter' || event.key === 'Tab') this.pickMention(options[this.mentionIndex()] ?? options[0]);
+    else if (event.key === 'Escape') this.closeMentions();
+    else return false;
+
+    event.preventDefault();
+    return true;
   }
 
   /** Enter sends; Shift+Enter drops a newline. */
   onComposerKeydown(event: KeyboardEvent): void {
+    if (this.handleMentionKey(event)) return;
     if (event.key !== 'Enter' || event.shiftKey) return;
     event.preventDefault();
     void this.send();
@@ -734,6 +823,42 @@ export class Chat implements OnDestroy {
 
   hasMenu(message: ChatMessage): boolean {
     return this.canEdit(message) || this.canDelete(message);
+  }
+
+  // ─── Ticks and message info ───
+
+  readonly tickLabel = { sent: 'Sent', delivered: 'Delivered', read: 'Read' } as const;
+
+  tick(message: ChatMessage) {
+    return tickStatus(message, this.chat.receipts());
+  }
+
+  /** Only offered on your own messages. */
+  canInspect(message: ChatMessage): boolean {
+    return !message.deleted && message.sender.id === this.user()?.id;
+  }
+
+  private readonly infoMessage = signal<ChatMessage | null>(null);
+
+  /** Recomputed from the live cursors, so the open panel updates as people read. */
+  readonly info = computed(() => {
+    const message = this.infoMessage();
+    if (!message) return null;
+    const { read, delivered, pending } = receiptsFor(message, this.chat.receipts());
+    return [
+      { title: 'Read by', people: read },
+      { title: 'Delivered to', people: delivered },
+      { title: 'Not delivered', people: pending },
+    ].filter((section) => section.people.length > 0);
+  });
+
+  openInfo(message: ChatMessage): void {
+    this.closeMenu();
+    this.infoMessage.set(message);
+  }
+
+  closeInfo(): void {
+    this.infoMessage.set(null);
   }
 
   async remove(message: ChatMessage): Promise<void> {

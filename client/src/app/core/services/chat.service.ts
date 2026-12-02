@@ -9,9 +9,11 @@ import {
   CHAT_ROOM_LABEL,
   ChatAttachment,
   ChatMessage,
+  ChatReceipt,
   ChatRoomKey,
   ChatRoomSummary,
   GroupCandidate,
+  mentionSegments,
   TypingUser,
 } from '../models/chat.model';
 import { AuthService } from './auth.service';
@@ -22,6 +24,13 @@ const BASE = `${API_BASE_URL}/chat`;
 /** The socket connects to the server origin, not the /api path — also used to resolve an
  * attachment's server-relative `url` (which already starts with /api/chat/...). */
 const SOCKET_URL = API_BASE_URL.replace(/\/api\/?$/, '');
+
+interface ReceiptEvent {
+  room: ChatRoomKey;
+  userId: string;
+  lastReadAt?: string;
+  lastDeliveredAt?: string;
+}
 
 /** How long a "typing" flag survives without a refresh, in case the stop event is lost. */
 const TYPING_TTL_MS = 4000;
@@ -50,6 +59,10 @@ export class ChatService {
   private readonly _connected = signal(false);
   private readonly _loading = signal(false);
   private readonly _hasMore = signal(false);
+
+  /** Member cursors for the open room — what the ticks and "Message info" are drawn from. */
+  private readonly _receipts = signal<ChatReceipt[]>([]);
+  readonly receipts = this._receipts.asReadonly();
 
   readonly rooms = this._rooms.asReadonly();
   readonly messages = this._messages.asReadonly();
@@ -114,6 +127,12 @@ export class ChatService {
   readonly totalUnread = computed(() => this._rooms().reduce((sum, r) => sum + r.unread, 0));
 
   constructor() {
+    // Messages that arrived while the tab was hidden are only read once someone looks.
+    document.addEventListener('visibilitychange', () => {
+      const room = this._activeRoom();
+      if (!document.hidden && room && !this._hasNewer()) void this.markRead(room).catch(() => undefined);
+    });
+
     // One place that ties the socket's lifetime to the session — covers login, logout,
     // and the interceptor's forced logout on 401 without each caller remembering to clean up.
     effect(() => {
@@ -145,14 +164,24 @@ export class ChatService {
       transports: ['websocket', 'polling'],
     });
 
-    socket.on('connect', () => this._connected.set(true));
+    socket.on('connect', () => {
+      this._connected.set(true);
+      // Receipts missed while disconnected.
+      const room = this._activeRoom();
+      if (room) void this.loadReceipts(room);
+    });
     socket.on('disconnect', () => this._connected.set(false));
     socket.on('connect_error', () => this._connected.set(false));
 
     socket.on('chat:message', (message: ChatMessage) => this.onIncoming(message));
     socket.on('chat:message-updated', (message: ChatMessage) => this.onUpdated(message));
     // Added to a new group: refresh the channel list so it appears without a reload.
-    socket.on('chat:rooms-changed', () => void this.loadRooms().catch(() => undefined));
+    socket.on('chat:rooms-changed', () => {
+      void this.loadRooms().catch(() => undefined);
+      const room = this._activeRoom();
+      if (room) void this.loadReceipts(room);
+    });
+    socket.on('chat:receipt', (payload: ReceiptEvent) => this.onReceipt(payload));
     socket.on('chat:typing', (payload: { room: ChatRoomKey; userId: string; name: string; isTyping: boolean }) =>
       this.onTyping(payload)
     );
@@ -169,7 +198,34 @@ export class ChatService {
     this._rooms.set([]);
     this._messages.set([]);
     this._typing.set([]);
+    this._receipts.set([]);
     this._activeRoom.set(null);
+  }
+
+  private onReceipt({ room, userId, lastReadAt, lastDeliveredAt }: ReceiptEvent): void {
+    if (room !== this._activeRoom()) return;
+    this._receipts.update((list) =>
+      list.map((r) =>
+        r.userId === userId
+          ? {
+              ...r,
+              lastReadAt: lastReadAt ?? r.lastReadAt,
+              lastDeliveredAt: lastDeliveredAt ?? r.lastDeliveredAt,
+            }
+          : r
+      )
+    );
+  }
+
+  private async loadReceipts(room: ChatRoomKey): Promise<void> {
+    try {
+      const res = await firstValueFrom(
+        this.http.get<ApiSuccess<{ receipts: ChatReceipt[] }>>(`${BASE}/${room}/receipts`)
+      );
+      if (this._activeRoom() === room) this._receipts.set(res.data.receipts);
+    } catch {
+      // Ticks stay at "sent" until the next room open or reconnect.
+    }
   }
 
   private onIncoming(message: ChatMessage): void {
@@ -178,7 +234,8 @@ export class ChatService {
       this.upsert(message);
       this.setPreview(message);
       // Reading it as it arrives keeps the badge from flashing for a room you're staring at.
-      void this.markRead(message.room);
+      if (document.hidden) this.bumpUnread(message);
+      else void this.markRead(message.room);
     } else {
       this._rooms.update((rooms) => {
         const known = rooms.some((r) => r.room === message.room);
@@ -191,6 +248,11 @@ export class ChatService {
     }
     this.clearTyping(message.sender.id);
     this.toastIncoming(message);
+  }
+
+  private bumpUnread(message: ChatMessage): void {
+    if (message.sender.id === this.auth.user()?.id) return;
+    this._rooms.update((rooms) => rooms.map((r) => (r.room === message.room ? { ...r, unread: r.unread + 1 } : r)));
   }
 
   /** Keeps the conversation list's preview current for the open room (own messages included). */
@@ -210,6 +272,8 @@ export class ChatService {
     const user = this.auth.user();
     if (!user || message.sender.id === user.id || message.deleted) return;
     if (this.isMuted(message.room)) return;
+    // A mention raises its own notification, so don't pop a second toast for it.
+    if (mentionSegments(message.body, [user.name]).some((s) => s.mention)) return;
     // Anywhere inside the chat section the message list / room switcher is already on screen.
     if (/\/chat(\/|$|\?)/.test(this.router.url)) return;
 
@@ -366,6 +430,8 @@ export class ChatService {
     this._messages.set([]);
     this._hasNewer.set(false);
     this._jumpTarget.set(null);
+    this._receipts.set([]);
+    void this.loadReceipts(room);
 
     try {
       const res = await firstValueFrom(
@@ -467,6 +533,8 @@ export class ChatService {
   }
 
   async markRead(room: ChatRoomKey): Promise<void> {
+    // A hidden tab hasn't been seen — the visibility listener catches up.
+    if (document.hidden) return;
     await firstValueFrom(this.http.post<ApiSuccess<unknown>>(`${BASE}/${room}/read`, {}));
     this._rooms.update((rooms) => rooms.map((r) => (r.room === room ? { ...r, unread: 0 } : r)));
   }

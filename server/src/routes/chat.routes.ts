@@ -9,8 +9,9 @@ import prisma from "../lib/prisma";
 import { asyncHandler } from "../lib/async-handler";
 import { authenticate, requireRole } from "../middleware/auth";
 import { canAccessRoom, parseRoom } from "../lib/chat-rooms";
-import { emitGroupChanged, emitGroupCreated, emitGroupDeleted, emitMessageCreated, emitMessageUpdated } from "../realtime/chat-gateway";
+import { emitGroupChanged, emitGroupCreated, emitGroupDeleted, emitMessageCreated, emitMessageUpdated, emitReceipt } from "../realtime/chat-gateway";
 import * as chatService from "../services/chat.service";
+import * as chatReceiptService from "../services/chat-receipt.service";
 import * as chatGroupService from "../services/chat-group.service";
 import * as chatBuiltinService from "../services/chat-builtin.service";
 
@@ -92,6 +93,7 @@ router.post(
     if ("error" in result) return apiError(res, result.error, result.status);
 
     emitMessageCreated(room, result.data.message);
+    emitReceipt(room, req.user!.id, { lastReadAt: result.data.message.createdAt });
     return apiSuccess(res, result.data, undefined, 201);
   })
 );
@@ -235,6 +237,16 @@ router.get(
   })
 );
 
+router.get(
+  "/:room/receipts",
+  asyncHandler(async (req, res) => {
+    const room = parseRoom(req.params.room);
+    if (!room) return apiError(res, "Unknown channel", 404);
+
+    return sendResult(res, await chatReceiptService.listReceipts(room, req.user!));
+  })
+);
+
 router.post(
   "/:room/messages",
   asyncHandler(async (req, res) => {
@@ -245,6 +257,7 @@ router.post(
     if ("error" in result) return apiError(res, result.error, result.status);
 
     emitMessageCreated(room, result.data.message);
+    emitReceipt(room, req.user!.id, { lastReadAt: result.data.message.createdAt });
     return apiSuccess(res, result.data, undefined, 201);
   })
 );
@@ -278,6 +291,7 @@ router.post(
     if (!room) return apiError(res, "Unknown channel", 404);
 
     const result = await chatService.markRead(room, req.user!);
+    if (!("error" in result)) emitReceipt(room, req.user!.id, { lastReadAt: result.data.lastReadAt });
     return sendResult(res, result);
   })
 );

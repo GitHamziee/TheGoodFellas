@@ -1,6 +1,7 @@
 import type { ChatRoom, Prisma } from "@prisma/client";
 import prisma from "../lib/prisma";
-import { ROOM_LABEL, parseRoom, rolesWithRoom, roomsFor, type RoomKey } from "../lib/chat-rooms";
+import { ROOM_LABEL, parseRoom, roomsFor, type RoomKey } from "../lib/chat-rooms";
+import { roomRoster } from "../lib/chat-roster";
 import { notifyUsers } from "./notification.service";
 import type { ServiceResult } from "../lib/service-result";
 
@@ -18,27 +19,13 @@ function builtinRoom(value: unknown): ChatRoom | null {
   return room && !room.startsWith("g_") ? (room as ChatRoom) : null;
 }
 
-/** Everyone who can currently open a built-in channel: role rule, adjusted by overrides. */
-async function builtinRoster(room: ChatRoom) {
-  const overrides = await prisma.chatRoomOverride.findMany({ where: { room } });
-  const denied = overrides.filter((o) => !o.allowed).map((o) => o.userId);
-  const added = overrides.filter((o) => o.allowed).map((o) => o.userId);
-  return prisma.user.findMany({
-    where: {
-      OR: [{ role: { in: rolesWithRoom(room) }, id: { notIn: denied } }, { id: { in: added } }],
-    },
-    select: { id: true, name: true, role: true },
-    orderBy: { name: "asc" },
-  });
-}
-
 export async function getBuiltinRoster(
   roomParam: unknown
-): Promise<ServiceResult<{ room: ChatRoom; label: string; members: Awaited<ReturnType<typeof builtinRoster>> }>> {
+): Promise<ServiceResult<{ room: ChatRoom; label: string; members: Awaited<ReturnType<typeof roomRoster>> }>> {
   const room = builtinRoom(roomParam);
   if (!room) return { error: "Unknown channel", status: 404 };
   const custom = await prisma.chatRoomLabel.findUnique({ where: { room } });
-  return { data: { room, label: custom?.label ?? ROOM_LABEL[room], members: await builtinRoster(room) } };
+  return { data: { room, label: custom?.label ?? ROOM_LABEL[room], members: await roomRoster(room) } };
 }
 
 export async function updateBuiltin(
@@ -58,7 +45,7 @@ export async function updateBuiltin(
     }
   }
 
-  const roster = await builtinRoster(room);
+  const roster = await roomRoster(room);
   const current = new Set(roster.map((u) => u.id));
   let desired = current;
   if (input.memberIds !== undefined) {
