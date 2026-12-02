@@ -238,7 +238,7 @@
                           <div class="cell-sub">Junior: {{ jc.name }}</div>
                         }
                       } @else {
-                        <span class="chip">CPL</span>
+                        <span class="chip">{{ row.leadType === 'RETENTION' ? 'Retention' : row.leadType }}</span>
                       }
                     </td>
                     }

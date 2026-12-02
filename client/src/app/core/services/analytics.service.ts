@@ -114,8 +114,9 @@ export interface ChargeBackRecent {
   /** Who the lead went to after the chargeback; null while it is still waiting for a new client. */
   reassignedTo: string | null;
   juniorCloser: LeadParty | null;
+  leadType: LeadType;
   client: LeadParty;
-  /** Null for a charged-back CPL lead — CPL has no closer to attribute it to. */
+  /** Null for CPL and some retention leads — no closer to attribute it to. */
   closer: LeadParty | null;
   /** ADMIN only — omitted for MANAGER. */
   pkrAmount?: number;

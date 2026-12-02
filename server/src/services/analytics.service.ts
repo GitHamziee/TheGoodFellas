@@ -407,6 +407,7 @@ export async function chargeBackAnalytics(viewer: 'ADMIN' | 'MANAGER' | 'RETENTI
           phone: true,
           state: true,
           planType: true,
+          leadType: true,
           status: true,
           closer: { select: { id: true, name: true, email: true } },
           juniorCloser: { select: { id: true, name: true, email: true } },
@@ -458,6 +459,7 @@ export async function chargeBackAnalytics(viewer: 'ADMIN' | 'MANAGER' | 'RETENTI
       phone: cb.lead.phone,
       state: cb.lead.state,
       planType: cb.lead.planType,
+      leadType: cb.lead.leadType,
       juniorCloser: cb.lead.juniorCloser,
       // Null while the lead is still waiting for a new client.
       reassignedTo: cb.lead.client?.name ?? cb.lead.externalClient?.name ?? null,

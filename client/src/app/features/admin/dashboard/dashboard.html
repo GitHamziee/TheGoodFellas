@@ -221,7 +221,7 @@
                 <span class="who">
                   <span class="nm">{{ lead.customerName }}</span>
                   <span class="mt">
-                    @if (lead.closer) { {{ lead.closer.name }} } @else if (lead.retention) { {{ lead.retention.name }} } @else { CPL }
+                    @if (lead.closer) { {{ lead.closer.name }} } @else if (lead.retention) { {{ lead.retention.name }} } @else if (lead.leadType === 'RETENTION') { Retention } @else { {{ lead.leadType }} }
                     @if (lead.client) { → {{ lead.client.name }} }
                     · {{ timeAgo(lead.updatedAt) }}
                   </span>
