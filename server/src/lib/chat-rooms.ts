@@ -155,9 +155,9 @@ export const ROOM_LABEL: Record<ChatRoom, string> = {
   JUNIOR_CLOSERS: "Junior Closers",
   TEAM_LEADS: "Management",
   RETENTION: "Retention Department",
-  QA_RETENTION_STAFF: "QA & Retention",
-  QA_RETENTION_MANAGERS: "QA Retention & Managers",
-  QA_RETENTION_ADMINS: "QA Retention & Admin",
+  QA_RETENTION_STAFF: "Retention",
+  QA_RETENTION_MANAGERS: "Managers",
+  QA_RETENTION_ADMINS: "Admin",
 };
 
 /** Socket.IO room name — namespaced so it can't collide with any future per-user room. */
