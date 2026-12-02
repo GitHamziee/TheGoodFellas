@@ -1,6 +1,6 @@
-import type { Role } from "@prisma/client";
+import type { ChatRoom, Role } from "@prisma/client";
 import prisma from "../lib/prisma";
-import { canAccessRoom, groupIdOf, isGroupRoom, roomsForUser, ROOM_LABEL, type RoomKey } from "../lib/chat-rooms";
+import { canAccessRoom, groupIdOf, isGroupRoom, roomsForUser, roomLabel, type RoomKey } from "../lib/chat-rooms";
 import type { ServiceResult } from "../lib/service-result";
 
 
@@ -130,7 +130,7 @@ export async function listRooms(requester: Requester) {
       const group = isGroupRoom(room) ? groupById.get(groupIdOf(room)) : undefined;
       return {
         room,
-        label: group ? group.name : (customLabel.get(room) ?? ROOM_LABEL[room as keyof typeof ROOM_LABEL]),
+        label: group ? group.name : (customLabel.get(room) ?? roomLabel(room as ChatRoom, requester.role)),
         // Only custom groups carry an explicit roster; built-in channels derive theirs from role.
         members: group ? group.members.map((m) => m.user) : null,
         unread,
@@ -143,13 +143,13 @@ export async function listRooms(requester: Requester) {
 }
 
 /** Display name for a room, used in message-list responses. */
-export async function labelFor(room: RoomKey): Promise<string> {
+export async function labelFor(room: RoomKey, viewer: Role): Promise<string> {
   if (isGroupRoom(room)) {
     const group = await prisma.chatGroup.findUnique({ where: { id: groupIdOf(room) }, select: { name: true } });
     return group?.name ?? "Group";
   }
   const custom = await prisma.chatRoomLabel.findUnique({ where: { room } });
-  return custom?.label ?? ROOM_LABEL[room as keyof typeof ROOM_LABEL];
+  return custom?.label ?? roomLabel(room as ChatRoom, viewer);
 }
 
 /**

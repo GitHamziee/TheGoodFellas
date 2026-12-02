@@ -155,10 +155,21 @@ export const ROOM_LABEL: Record<ChatRoom, string> = {
   JUNIOR_CLOSERS: "Junior Closers",
   TEAM_LEADS: "Management",
   RETENTION: "Retention Department",
+  QA_RETENTION_STAFF: "QA Retention",
+  QA_RETENTION_MANAGERS: "QA Retention",
+  QA_RETENTION_ADMINS: "QA Retention",
+};
+
+/** QA Retention is in all three of its channels, so it sees who is on the other side instead. */
+const QA_VIEW_LABEL: Partial<Record<ChatRoom, string>> = {
   QA_RETENTION_STAFF: "Retention",
   QA_RETENTION_MANAGERS: "Managers",
   QA_RETENTION_ADMINS: "Admin",
 };
+
+export function roomLabel(room: ChatRoom, viewer: Role): string {
+  return (viewer === "QA_RETENTION" ? QA_VIEW_LABEL[room] : undefined) ?? ROOM_LABEL[room];
+}
 
 /** Socket.IO room name — namespaced so it can't collide with any future per-user room. */
 export function socketRoom(room: RoomKey): string {

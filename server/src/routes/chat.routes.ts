@@ -231,7 +231,7 @@ router.get(
       around: req.query.around,
     });
     if ("error" in result) return apiError(res, result.error, result.status);
-    return apiSuccess(res, { ...result.data, room, label: await chatService.labelFor(room) });
+    return apiSuccess(res, { ...result.data, room, label: await chatService.labelFor(room, req.user!.role) });
   })
 );
 
