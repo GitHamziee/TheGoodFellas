@@ -133,8 +133,25 @@ export class RetentionHistory implements OnInit {
     return counts;
   });
 
+  /** Tile counts ignore the Charge-backs toggle, so selecting a tile doesn't change them. */
+  private readonly periodRows = computed(() =>
+    inPeriod(this.allPast(), this.period(), this.anchor(), (l) => l.updatedAt ?? l.createdAt),
+  );
+
+  /** A stat tile is a shortcut to one of the filters below; clicking it again shows everything. */
+  selectTile(key: '' | 'ACCEPTED' | 'REJECTED' | 'CHARGE_BACKS'): void {
+    const off = this.isTileActive(key);
+    this.chargeBacksOnly.set(!off && key === 'CHARGE_BACKS');
+    this.view.setStatus(off || key === 'CHARGE_BACKS' ? '' : key);
+  }
+
+  isTileActive(key: '' | 'ACCEPTED' | 'REJECTED' | 'CHARGE_BACKS'): boolean {
+    if (key === 'CHARGE_BACKS') return this.chargeBacksOnly();
+    return !this.chargeBacksOnly() && this.view.status() === key;
+  }
+
   readonly stats = computed(() => {
-    const past = this.past();
+    const past = this.periodRows();
     const accepted = past.filter((l) => l.status === 'ACCEPTED').length;
     const rejected = past.filter(isRejected).length;
     const decided = accepted + rejected;
@@ -143,7 +160,7 @@ export class RetentionHistory implements OnInit {
       accepted,
       rejected,
       acceptRate: decided ? Math.round((accepted / decided) * 100) : null,
-      chargedBack: past.filter((l) => l.chargeBacks?.length).length,
+      chargedBack: this.chargeBackCount(),
     };
   });
 

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -61,9 +62,13 @@ const STATUS_FILTERS = [
   { label: 'Assigned (External)', value: 'ASSIGNED_EXTERNAL' },
 ];
 
+/** The stat tiles, which double as filters. */
+type TileKey = 'logged' | 'todo' | 'rejected' | 'approved' | 'unpaid';
+
 @Component({
   selector: 'app-admin-cpl-leads',
   imports: [
+    NgTemplateOutlet,
     RowMenu,
     FormsModule,
     Modal,
@@ -273,8 +278,40 @@ export class AdminCplLeads implements OnInit {
     return counts;
   });
 
+  /** Stat tile currently acting as a filter. Cleared when the tab or a status filter changes. */
+  readonly activeTile = signal<TileKey | null>(null);
+
+  private readonly historySource = computed(() => {
+    const rows = this.byDay();
+    return this.activeTile() === 'unpaid' ? rows.filter((l) => this.isEligibleForBatchPaid(l)) : rows;
+  });
+
+  setTab(tab: 'todo' | 'history'): void {
+    this.tab.set(tab);
+    this.activeTile.set(null);
+  }
+
+  setPendingKind(kind: '' | 'SUBMITTED' | 'REJECTED' | 'CHARGED_BACK'): void {
+    this.pendingKind.set(kind);
+    this.activeTile.set(null);
+  }
+
+  setStatusFilter(status: string): void {
+    this.view.setStatus(status);
+    this.activeTile.set(null);
+  }
+
+  /** Click a tile to show just those leads; click it again to clear. */
+  selectTile(key: TileKey): void {
+    const off = this.activeTile() === key;
+    this.activeTile.set(off ? null : key);
+    this.pendingKind.set(!off && key === 'rejected' ? 'REJECTED' : '');
+    this.view.setStatus(!off && key === 'approved' ? 'ACCEPTED' : '');
+    if (!off) this.tab.set(key === 'todo' || key === 'rejected' ? 'todo' : 'history');
+  }
+
   readonly view = createListView<Lead>({
-    source: this.byDay,
+    source: this.historySource,
     searchFields: this.searchFields,
     statusOf: (l) => l.status,
     sorters: {
@@ -321,20 +358,21 @@ export class AdminCplLeads implements OnInit {
   });
 
   /** The tile row under the title — one number per question the admin asks of the period. */
-  readonly tiles = computed<{ label: string; value: number; sub: string; tone: '' | 'bad' | 'good' | 'warn' }[]>(() => {
+  readonly tiles = computed<{ key: TileKey; label: string; value: number; sub: string; tone: '' | 'bad' | 'good' | 'warn' }[]>(() => {
     const s = this.summary();
-    const pending = this.pendingLeads();
+    // Counted off the whole queue, so a selected tile doesn't change its neighbours' numbers.
+    const pending = this.leads().filter((l) => this.isPending(l));
     const stale = pending.filter((l) => this.waitDays(l) >= 5).length;
     const rejected = pending.filter((l) => l.status === 'REJECTED').length;
     const iso = this.day();
     const prev = this.singleDay() ? (this.dayCounts()[shiftIsoDay(iso, -1)] ?? 0) : null;
     const prevLabel = iso === pacificIsoDate() ? 'yesterday' : 'the day before';
     return [
-      { label: this.periodLabel(), value: s.total, sub: prev === null ? 'in this period' : `${prev} ${prevLabel}`, tone: '' },
-      { label: 'Needs action', value: pending.length, sub: stale ? `${stale} waiting 5+ days` : 'none waiting long', tone: stale ? 'warn' : '' },
-      { label: 'Rejected', value: rejected, sub: 'to reassign', tone: rejected ? 'bad' : '' },
-      { label: 'Approved', value: s.accepted, sub: `with client: ${s.withClients}`, tone: 'good' },
-      { label: 'Unpaid', value: s.unpaid, sub: s.unpaid ? 'to collect' : 'all settled', tone: s.unpaid ? 'warn' : '' },
+      { key: 'logged', label: this.periodLabel(), value: s.total, sub: prev === null ? 'in this period' : `${prev} ${prevLabel}`, tone: '' },
+      { key: 'todo', label: 'Needs action', value: pending.length, sub: stale ? `${stale} waiting 5+ days` : 'none waiting long', tone: stale ? 'warn' : '' },
+      { key: 'rejected', label: 'Rejected', value: rejected, sub: 'to reassign', tone: rejected ? 'bad' : '' },
+      { key: 'approved', label: 'Approved', value: s.accepted, sub: `with client: ${s.withClients}`, tone: 'good' },
+      { key: 'unpaid', label: 'Unpaid', value: s.unpaid, sub: s.unpaid ? 'to collect' : 'all settled', tone: s.unpaid ? 'warn' : '' },
     ];
   });
 

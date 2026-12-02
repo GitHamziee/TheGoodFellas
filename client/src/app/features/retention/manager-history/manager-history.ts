@@ -68,8 +68,35 @@ export class RetentionManagerHistory implements OnInit {
     { label: 'Charged back', value: 'CHARGED_BACK' },
   ];
 
+  /** Stat tile currently selected; it and the status pills replace each other. */
+  readonly tile = signal<'all' | 'sent' | 'accepted' | 'chargedBack' | null>(null);
+
+  private readonly shown = computed(() => {
+    const rows = this.worked();
+    switch (this.tile()) {
+      case 'sent':
+        return rows.filter((l) => l.managerActions.includes('SUBMITTED'));
+      case 'accepted':
+        return rows.filter((l) => l.status === 'ACCEPTED');
+      case 'chargedBack':
+        return rows.filter((l) => l.status === 'CHARGED_BACK');
+      default:
+        return rows;
+    }
+  });
+
+  selectTile(key: 'all' | 'sent' | 'accepted' | 'chargedBack'): void {
+    this.tile.update((t) => (t === key ? null : key));
+    this.view.setStatus('');
+  }
+
+  setStatusFilter(status: string): void {
+    this.tile.set(null);
+    this.view.setStatus(status);
+  }
+
   readonly view = createListView<ManagerHistoryRow>({
-    source: this.worked,
+    source: this.shown,
     searchFields: (l) => [l.customerName, l.retention?.name, l.client?.name],
     statusOf: (l) => l.status,
     sorters: {

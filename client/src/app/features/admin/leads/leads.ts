@@ -72,7 +72,7 @@ interface LookupUser {
 }
 
 /** The stat tiles that act as filters when clicked. */
-type TileKey = 'logged' | 'todo' | 'chargedBack' | 'approved' | 'unpaid';
+type TileKey = 'logged' | 'todo' | 'chargedBack' | 'approved' | 'unpaid' | 'all' | 'noNotes' | 'wonBack';
 
 @Component({
   selector: 'app-admin-leads',
@@ -329,6 +329,12 @@ export class AdminLeads implements OnInit {
 
   private readonly historySource = computed(() => {
     const rows = this.byDay();
+    if (this.readOnly()) {
+      const tile = this.activeTile();
+      if (tile === 'chargedBack') return rows.filter((l) => l.status === 'CHARGED_BACK');
+      if (tile === 'noNotes') return rows.filter((l) => this.isUnworked(l));
+      if (tile === 'wonBack') return rows.filter((l) => this.isWonBack(l));
+    }
     return this.unpaidOnly() ? rows.filter((l) => this.isEligibleForBatchPaid(l)) : rows;
   });
 
@@ -375,18 +381,23 @@ export class AdminLeads implements OnInit {
     };
   });
 
+  private isUnworked(l: Lead): boolean {
+    return l.status === 'CHARGED_BACK' && !(l._count?.notes ?? 0);
+  }
+
+  /** Charged back at some point, since reassigned or re-approved. */
+  private isWonBack(l: Lead): boolean {
+    return (l.chargeBacks?.length ?? 0) > 0 && ['ASSIGNED', 'ACCEPTED', 'ASSIGNED_EXTERNAL'].includes(l.status);
+  }
+
   /** Retention Manager's at-a-glance numbers over the loaded (Retention-only) leads. */
   readonly rmStats = computed(() => {
     const rows = this.leads();
-    const chargedBack = rows.filter((l) => l.status === 'CHARGED_BACK');
     return {
       total: rows.length,
-      chargedBack: chargedBack.length,
-      unworked: chargedBack.filter((l) => !(l._count?.notes ?? 0)).length,
-      // Charged back at some point, since reassigned or re-approved.
-      wonBack: rows.filter(
-        (l) => (l.chargeBacks?.length ?? 0) > 0 && ['ASSIGNED', 'ACCEPTED', 'ASSIGNED_EXTERNAL'].includes(l.status),
-      ).length,
+      chargedBack: rows.filter((l) => l.status === 'CHARGED_BACK').length,
+      unworked: rows.filter((l) => this.isUnworked(l)).length,
+      wonBack: rows.filter((l) => this.isWonBack(l)).length,
     };
   });
 
@@ -419,10 +430,10 @@ export class AdminLeads implements OnInit {
     if (this.readOnly()) {
       const r = this.rmStats();
       return [
-        { label: 'Retention leads', value: r.total, sub: 'on record', tone: '' },
-        { label: 'Charged back', value: r.chargedBack, sub: 'in play', tone: r.chargedBack ? 'bad' : '' },
-        { label: 'No notes yet', value: r.unworked, sub: 'charged back, untouched', tone: r.unworked ? 'warn' : '' },
-        { label: 'Won back', value: r.wonBack, sub: 'back with a client', tone: 'good' },
+        { key: 'all', label: 'Retention leads', value: r.total, sub: 'on record', tone: '' },
+        { key: 'chargedBack', label: 'Charged back', value: r.chargedBack, sub: 'in play', tone: r.chargedBack ? 'bad' : '' },
+        { key: 'noNotes', label: 'No notes yet', value: r.unworked, sub: 'charged back, untouched', tone: r.unworked ? 'warn' : '' },
+        { key: 'wonBack', label: 'Won back', value: r.wonBack, sub: 'back with a client', tone: 'good' },
       ];
     }
     const s = this.summary();
@@ -493,6 +504,13 @@ export class AdminLeads implements OnInit {
     }
     this.resetTileFilters();
     this.activeTile.set(key);
+    if (this.readOnly()) {
+      // His tiles count every lead, so drop the filters and day that would hide some of them.
+      this.clearFilters();
+      this.day.set('');
+      this.dayTo.set('');
+      return;
+    }
     this.view.setStatus(key === 'approved' ? 'ACCEPTED' : '');
     this.view.page.set(1);
     if (key === 'todo' || key === 'chargedBack') this.tab.set('todo');

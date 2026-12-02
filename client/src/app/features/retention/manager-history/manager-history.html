@@ -8,18 +8,26 @@
   }
 
   <div class="stats-row">
-    <app-stat-tile [value]="stats().worked" label="Worked" tone="tone-d">
-      <svg lucideSquarePen></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().sent" label="Sent to admin" tone="tone-a">
-      <svg lucideSend></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().accepted" label="Approved" tone="tone-success">
-      <svg lucideCircleCheck></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().chargedBack" label="Charged back" tone="tone-warning">
-      <svg lucideBanknoteX></svg>
-    </app-stat-tile>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="tile() === 'all'" (click)="selectTile('all')">
+      <app-stat-tile [value]="stats().worked" label="Worked" tone="tone-d">
+        <svg lucideSquarePen></svg>
+      </app-stat-tile>
+    </button>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="tile() === 'sent'" (click)="selectTile('sent')">
+      <app-stat-tile [value]="stats().sent" label="Sent to admin" tone="tone-a">
+        <svg lucideSend></svg>
+      </app-stat-tile>
+    </button>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="tile() === 'accepted'" (click)="selectTile('accepted')">
+      <app-stat-tile [value]="stats().accepted" label="Approved" tone="tone-success">
+        <svg lucideCircleCheck></svg>
+      </app-stat-tile>
+    </button>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="tile() === 'chargedBack'" (click)="selectTile('chargedBack')">
+      <app-stat-tile [value]="stats().chargedBack" label="Charged back" tone="tone-warning">
+        <svg lucideBanknoteX></svg>
+      </app-stat-tile>
+    </button>
   </div>
 
   <div class="toolbar">
@@ -34,7 +42,7 @@
             type="button"
             class="pill"
             [class.active]="view.status() === filter.value"
-            (click)="view.setStatus(filter.value)"
+            (click)="setStatusFilter(filter.value)"
           >
             {{ filter.label }}
             <span class="n">{{ statusCounts()[filter.value] }}</span>

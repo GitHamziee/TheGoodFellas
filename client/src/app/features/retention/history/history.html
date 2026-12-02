@@ -19,15 +19,21 @@
 
   @if (tab() === 'mine') {
   <div class="stats-row">
-    <app-stat-tile [value]="stats().submitted" label="Submitted" tone="tone-d">
-      <svg lucideSend></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().accepted" label="Approved" tone="tone-success">
-      <svg lucideCircleCheck></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().rejected" label="Declined" tone="tone-danger">
-      <svg lucideCircleX></svg>
-    </app-stat-tile>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="isTileActive('')" (click)="selectTile('')">
+      <app-stat-tile [value]="stats().submitted" label="Submitted" tone="tone-d">
+        <svg lucideSend></svg>
+      </app-stat-tile>
+    </button>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="isTileActive('ACCEPTED')" (click)="selectTile('ACCEPTED')">
+      <app-stat-tile [value]="stats().accepted" label="Approved" tone="tone-success">
+        <svg lucideCircleCheck></svg>
+      </app-stat-tile>
+    </button>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="isTileActive('REJECTED')" (click)="selectTile('REJECTED')">
+      <app-stat-tile [value]="stats().rejected" label="Declined" tone="tone-danger">
+        <svg lucideCircleX></svg>
+      </app-stat-tile>
+    </button>
     <app-stat-tile
       [value]="stats().acceptRate === null ? '—' : stats().acceptRate + '%'"
       label="Approval rate"
@@ -35,9 +41,11 @@
     >
       <svg lucideTarget></svg>
     </app-stat-tile>
-    <app-stat-tile [value]="stats().chargedBack" label="Charged back" tone="tone-warning">
-      <svg lucideBanknoteArrowUp></svg>
-    </app-stat-tile>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="isTileActive('CHARGE_BACKS')" (click)="selectTile('CHARGE_BACKS')">
+      <app-stat-tile [value]="stats().chargedBack" label="Charged back" tone="tone-warning">
+        <svg lucideBanknoteArrowUp></svg>
+      </app-stat-tile>
+    </button>
   </div>
   }
 

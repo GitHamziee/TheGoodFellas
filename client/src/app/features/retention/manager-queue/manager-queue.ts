@@ -72,8 +72,24 @@ export class RetentionManagerQueue implements OnInit {
   readonly getAvatarTone = getAvatarTone;
   readonly timeAgo = timeAgo;
 
+  /** Stat tile currently selected. */
+  readonly tile = signal<'all' | 'untouched' | 'oldest' | null>(null);
+
+  private readonly shown = computed(() =>
+    this.tile() === 'untouched' ? this.leads().filter((l) => !(l._count?.notes ?? 0)) : this.leads(),
+  );
+
+  /** Click to apply, click again to go back to the default (everything, newest first). */
+  selectTile(key: 'all' | 'untouched' | 'oldest'): void {
+    const next = this.tile() === key ? null : key;
+    this.tile.set(next);
+    this.view.setSearch('');
+    this.view.sortKey.set('chargedAt');
+    this.view.sortDir.set(next === 'oldest' ? 'asc' : 'desc');
+  }
+
   readonly view = createListView<Lead>({
-    source: this.leads,
+    source: this.shown,
     searchFields: (l) => [l.customerName, l.phone, l.state, l.chargeBacks[0]?.client.name, l.chargeBacks[0]?.reason],
     sorters: {
       customerName: (l) => l.customerName,

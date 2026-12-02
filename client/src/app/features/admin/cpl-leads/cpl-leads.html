@@ -9,14 +9,29 @@
 
   <div class="lp-tiles">
     @for (t of tiles(); track t.label) {
-      <div class="lp-tile">
-        <span class="lp-tile__label">{{ t.label }}</span>
-        <span class="lp-tile__row">
-          <span class="lp-tile__value" [attr.data-tone]="t.tone">{{ loading() ? '–' : t.value }}</span>
-          <span class="lp-tile__sub">{{ t.sub }}</span>
-        </span>
-      </div>
+      @if (readOnly()) {
+        <div class="lp-tile">
+          <ng-container *ngTemplateOutlet="tileBody; context: { $implicit: t }" />
+        </div>
+      } @else {
+        <button
+          type="button"
+          class="lp-tile lp-tile--btn"
+          [class.lp-tile--active]="activeTile() === t.key"
+          [attr.aria-pressed]="activeTile() === t.key"
+          (click)="selectTile(t.key)"
+        >
+          <ng-container *ngTemplateOutlet="tileBody; context: { $implicit: t }" />
+        </button>
+      }
     }
+    <ng-template #tileBody let-t>
+      <span class="lp-tile__label">{{ t.label }}</span>
+      <span class="lp-tile__row">
+        <span class="lp-tile__value" [attr.data-tone]="t.tone">{{ loading() ? '–' : t.value }}</span>
+        <span class="lp-tile__sub">{{ t.sub }}</span>
+      </span>
+    </ng-template>
   </div>
 
   @if (error() && !batchModalOpen()) {
@@ -43,10 +58,10 @@
   <!-- To do (waiting to be assigned, any day) vs History (already with a client). One list at a time. -->
   @if (!readOnly()) {
     <div class="lp-tabs" role="tablist">
-      <button type="button" role="tab" [attr.aria-selected]="tab() === 'todo'" (click)="tab.set('todo')">
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'todo'" (click)="setTab('todo')">
         To do <span class="lp-tabs__n">{{ pendingLeads().length }}</span>
       </button>
-      <button type="button" role="tab" [attr.aria-selected]="tab() === 'history'" (click)="tab.set('history')">
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'history'" (click)="setTab('history')">
         History <span class="lp-tabs__n">{{ view.total() }}</span>
       </button>
     </div>
@@ -57,7 +72,7 @@
       <div class="lp-card__head">
         <div class="lp-seg" role="group" aria-label="Filter the queue by status">
           @for (t of pendingKindTabs; track t.value) {
-            <button type="button" class="lp-seg__btn" [attr.aria-pressed]="pendingKind() === t.value" (click)="pendingKind.set(t.value)">
+            <button type="button" class="lp-seg__btn" [attr.aria-pressed]="pendingKind() === t.value" (click)="setPendingKind(t.value)">
               {{ t.label }} <span class="lp-seg__n">{{ pendingKindCounts()[t.value] }}</span>
             </button>
           }
@@ -187,7 +202,7 @@
       <app-select
         [options]="statusOptions()"
         [ngModel]="view.status()"
-        (ngModelChange)="view.setStatus($event)"
+        (ngModelChange)="setStatusFilter($event)"
         ariaLabel="Filter by status"
       />
       @if (hasFilters()) {

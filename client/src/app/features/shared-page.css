@@ -1158,6 +1158,10 @@ textarea {
 }
 
 /* ---------- Stat tiles ---------- */
+/* A stat tile that filters the list below it. */
+.stat-btn { display: grid; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.stat-btn[aria-pressed='true'] .stat { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+
 .stats-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));

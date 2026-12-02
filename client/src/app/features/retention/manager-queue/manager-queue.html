@@ -17,15 +17,21 @@
     <div class="card"><app-skeleton-rows [count]="4" /></div>
   } @else {
     <div class="stats-row">
-      <app-stat-tile [value]="stats().total" label="Waiting on you" [tone]="stats().total ? 'tone-danger' : 'tone-gold'">
-        <svg lucideBanknoteX></svg>
-      </app-stat-tile>
-      <app-stat-tile [value]="stats().untouched" label="No notes yet" tone="tone-warning">
-        <svg lucideSquarePen></svg>
-      </app-stat-tile>
-      <app-stat-tile [value]="stats().oldest + ' d'" label="Longest wait" tone="tone-warning">
-        <svg lucideClock></svg>
-      </app-stat-tile>
+      <button type="button" class="stat-btn" [attr.aria-pressed]="tile() === 'all'" (click)="selectTile('all')">
+        <app-stat-tile [value]="stats().total" label="Waiting on you" [tone]="stats().total ? 'tone-danger' : 'tone-gold'">
+          <svg lucideBanknoteX></svg>
+        </app-stat-tile>
+      </button>
+      <button type="button" class="stat-btn" [attr.aria-pressed]="tile() === 'untouched'" (click)="selectTile('untouched')">
+        <app-stat-tile [value]="stats().untouched" label="No notes yet" tone="tone-warning">
+          <svg lucideSquarePen></svg>
+        </app-stat-tile>
+      </button>
+      <button type="button" class="stat-btn" [attr.aria-pressed]="tile() === 'oldest'" (click)="selectTile('oldest')">
+        <app-stat-tile [value]="stats().oldest + ' d'" label="Longest wait" tone="tone-warning">
+          <svg lucideClock></svg>
+        </app-stat-tile>
+      </button>
     </div>
 
     @if (stats().total === 0) {
@@ -41,7 +47,7 @@
 
       <div class="card card--flush">
         @if (view.total() === 0) {
-          <app-empty-state title="No leads match that search">
+          <app-empty-state title="No leads match">
             <svg lucideBanknoteX></svg>
           </app-empty-state>
         } @else {
