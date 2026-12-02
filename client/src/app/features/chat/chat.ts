@@ -48,6 +48,7 @@ import {
   tickStatus,
 } from '../../core/models/chat.model';
 import { Modal } from '../../shared/ui/modal';
+import { VoicePlayer } from './voice-player';
 import { ROLE_LABEL } from '../../core/nav-config';
 import {
   formatDate,
@@ -102,6 +103,7 @@ const GROUP_SECTIONS: { role: GroupCandidate['role']; title: string }[] = [
   imports: [
     FormsModule,
     Modal,
+    VoicePlayer,
     LucidePlus,
     LucideSettings,
     LucideSendHorizontal,
@@ -814,11 +816,8 @@ export class Chat implements OnDestroy {
     }
   }
 
-  /** Recorded webm carries no duration; seeking far past the end makes the browser work it out. */
-  fixDuration(audio: HTMLAudioElement): void {
-    if (audio.duration !== Infinity) return;
-    audio.addEventListener('timeupdate', () => (audio.currentTime = 0), { once: true });
-    audio.currentTime = 1e101;
+  isVoiceNote(attachment: ChatAttachment): boolean {
+    return attachment.name.startsWith(VOICE_NOTE_PREFIX);
   }
 
   // ─── Per-message menu ───

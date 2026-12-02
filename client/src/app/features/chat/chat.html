@@ -206,15 +206,19 @@
                       </button>
                     } @else if (isAudio(attachment)) {
                       @if (previewUrlFor(item.message); as src) {
-                        <audio
-                          #player
-                          class="wa-audio"
-                          controls
-                          [src]="src"
-                          (loadedmetadata)="fixDuration(player)"
-                        ></audio>
+                        <app-voice-player [src]="src" />
                       } @else {
                         <span class="wa-image-loading wa-audio"><svg lucideLoaderCircle></svg></span>
+                      }
+                      @if (!isVoiceNote(attachment)) {
+                        <!-- An uploaded audio file keeps its name and a way to save it. -->
+                        <button type="button" class="wa-file" (click)="downloadAttachment(attachment)">
+                          <span class="wa-file-info">
+                            <span class="wa-file-name">{{ attachment.name }}</span>
+                            <span class="wa-file-size">{{ formatFileSize(attachment.size) }}</span>
+                          </span>
+                          <svg class="wa-file-download" lucideDownload></svg>
+                        </button>
                       }
                     } @else {
                       <button type="button" class="wa-file" (click)="downloadAttachment(attachment)">
