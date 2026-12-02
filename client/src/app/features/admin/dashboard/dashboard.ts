@@ -81,22 +81,30 @@ export class AdminDashboard implements OnInit {
   readonly getInitials = getInitials;
   readonly getAvatarTone = getAvatarTone;
 
-  /** The three things only an admin can clear. This drives the top command bar. */
+  /** Manager shares this page, so every link has to stay inside the viewer's own portal. */
+  readonly base = computed(() => (this.auth.role() === 'MANAGER' ? '/manager' : '/admin'));
+
+  /** What only an admin can clear. This drives the top command bar. */
   readonly actions = computed(() => {
     const rows = this.allLeads();
-    const toAssign = rows.filter((l) => l.status === 'SUBMITTED');
-    const toFix = rows.filter((l) => l.status === 'REJECTED');
+    // CPL is worked from its own page, so its backlog is counted apart from CPA & Retention.
+    const main = rows.filter((l) => l.leadType !== 'CPL');
+    const toAssign = main.filter((l) => l.status === 'SUBMITTED' || l.status === 'CHARGED_BACK');
+    const toFix = main.filter((l) => l.status === 'REJECTED');
+    const cplWaiting = rows.filter(
+      (l) => l.leadType === 'CPL' && (l.status === 'SUBMITTED' || l.status === 'REJECTED' || l.status === 'CHARGED_BACK'),
+    ).length;
     const toCollect = rows.filter((l) => l.status === 'ACCEPTED' && l.paymentStatus === 'UNPAID');
-    // CPA and CPL leads are marked paid from their own separate admin pages, so "to collect"
-    // is split by type — a single count would send the admin to a page missing half of them.
-    const toCollectCpa = toCollect.filter((l) => l.leadType === 'CPA').length;
+    // CPL is marked paid from its own page, so "to collect" is split the same way.
+    const toCollectMain = toCollect.filter((l) => l.leadType !== 'CPL').length;
     const toCollectCpl = toCollect.filter((l) => l.leadType === 'CPL').length;
     return {
       toAssign: toAssign.length,
       toFix: toFix.length,
-      toCollectCpa,
+      cplWaiting,
+      toCollectMain,
       toCollectCpl,
-      total: toAssign.length + toFix.length + toCollectCpa + toCollectCpl,
+      total: toAssign.length + toFix.length + cplWaiting + toCollectMain + toCollectCpl,
       /** Assignment work that has been waiting too long — the reason to act today rather than tomorrow. */
       stalled: toAssign.filter((l) => this.ageInDays(l.updatedAt) >= STALE_AFTER_DAYS).length,
     };
@@ -107,7 +115,8 @@ export class AdminDashboard implements OnInit {
     const rows = this.leads();
     return FLOW.map((stage) => ({
       ...stage,
-      count: rows.filter((l) => l.status === stage.status).length,
+      // A New retention lead is waiting on Retention, not a closer, so it isn't intake.
+      count: rows.filter((l) => l.status === stage.status && !(l.status === 'NEW' && l.leadType === 'RETENTION')).length,
     }));
   });
 
@@ -229,10 +238,10 @@ export class AdminDashboard implements OnInit {
 
   /** The four leaderboards, top three each. */
   readonly boards = computed(() => [
-    buildLeaderboard('Top Closers', 'Ranked by approval rate', '/admin/analytics/closers', this.leaderboard(), 'rate'),
-    buildLeaderboard('Top Closers by Volume', 'Ranked by leads handled', '/admin/analytics/closers', this.volumeBoard(), 'volume'),
-    buildLeaderboard('Top Junior Closers', 'Ranked by approval rate', '/admin/analytics/junior-closers', this.juniorLeaderboard(), 'rate'),
-    buildLeaderboard('Top Junior Closers by Volume', 'Ranked by leads submitted', '/admin/analytics/junior-closers', this.juniorVolumeBoard(), 'volume'),
+    buildLeaderboard('Top Closers', 'Ranked by approval rate', `${this.base()}/analytics/closers`, this.leaderboard(), 'rate'),
+    buildLeaderboard('Top Closers by Volume', 'Ranked by leads handled', `${this.base()}/analytics/closers`, this.volumeBoard(), 'volume'),
+    buildLeaderboard('Top Junior Closers', 'Ranked by approval rate', `${this.base()}/analytics/junior-closers`, this.juniorLeaderboard(), 'rate'),
+    buildLeaderboard('Top Junior Closers by Volume', 'Ranked by leads submitted', `${this.base()}/analytics/junior-closers`, this.juniorVolumeBoard(), 'volume'),
   ]);
 
   readonly recent = computed(() =>

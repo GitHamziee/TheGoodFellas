@@ -6,7 +6,7 @@
       <app-period-filter [(period)]="period" [(anchor)]="anchor" />
     </div>
 
-    <!-- ---------- Command bar: the only three things an admin can clear ---------- -->
+    <!-- ---------- Command bar: what only an admin can clear ---------- -->
     <section class="command" [class.command--clear]="actions().total === 0">
       <div class="command__glow"></div>
 
@@ -29,17 +29,17 @@
       @if (actions().total > 0) {
         <div class="command__actions">
           @if (actions().toAssign > 0) {
-            <a class="act act--primary" routerLink="/admin/leads">
+            <a class="act act--primary" [routerLink]="base() + '/leads'">
               <span class="act__n">{{ actions().toAssign }}</span>
               <span class="act__body">
                 <span class="act__t">To assign</span>
-                <span class="act__h">Reviewed, ready for a client</span>
+                <span class="act__h">Ready for a client</span>
               </span>
               <svg lucideArrowRight></svg>
             </a>
           }
           @if (actions().toFix > 0) {
-            <a class="act act--danger" routerLink="/admin/leads">
+            <a class="act act--danger" [routerLink]="base() + '/leads'">
               <span class="act__n">{{ actions().toFix }}</span>
               <span class="act__body">
                 <span class="act__t">To fix</span>
@@ -48,18 +48,28 @@
               <svg lucideArrowRight></svg>
             </a>
           }
-          @if (actions().toCollectCpa > 0) {
-            <a class="act" routerLink="/admin/leads">
-              <span class="act__n">{{ actions().toCollectCpa }}</span>
+          @if (actions().cplWaiting > 0) {
+            <a class="act act--primary" [routerLink]="base() + '/cpl-leads'">
+              <span class="act__n">{{ actions().cplWaiting }}</span>
               <span class="act__body">
-                <span class="act__t">To collect — CPA</span>
+                <span class="act__t">To do — CPL</span>
+                <span class="act__h">Waiting on you</span>
+              </span>
+              <svg lucideArrowRight></svg>
+            </a>
+          }
+          @if (actions().toCollectMain > 0) {
+            <a class="act" [routerLink]="base() + '/leads'">
+              <span class="act__n">{{ actions().toCollectMain }}</span>
+              <span class="act__body">
+                <span class="act__t">To collect — CPA & Retention</span>
                 <span class="act__h">Approved — not yet marked paid</span>
               </span>
               <svg lucideArrowRight></svg>
             </a>
           }
           @if (actions().toCollectCpl > 0) {
-            <a class="act" routerLink="/admin/cpl-leads">
+            <a class="act" [routerLink]="base() + '/cpl-leads'">
               <span class="act__n">{{ actions().toCollectCpl }}</span>
               <span class="act__body">
                 <span class="act__t">To collect — CPL</span>
@@ -86,7 +96,7 @@
       <section class="card flow-card">
         <div class="inline-head">
           <h2>Where the work sits</h2>
-          <a class="count" routerLink="/admin/leads">All leads</a>
+          <a class="count" [routerLink]="base() + '/leads'">All leads</a>
         </div>
 
         <div class="flow">
@@ -103,7 +113,7 @@
         </div>
 
         @if (rejectedCount() > 0) {
-          <a class="flow-branch" routerLink="/admin/leads">
+          <a class="flow-branch" [routerLink]="base() + '/leads'">
             <svg lucideCircleX></svg>
             <span><strong>{{ rejectedCount() }}</strong> declined and sent back to you</span>
             <svg class="flow-branch__go" lucideArrowRight></svg>
@@ -209,7 +219,7 @@
         <section class="card">
           <div class="inline-head">
             <h2>Latest movement</h2>
-            <a class="count" routerLink="/admin/leads">View all</a>
+            <a class="count" [routerLink]="base() + '/leads'">View all</a>
           </div>
 
           <div class="feed">
