@@ -83,16 +83,6 @@ const GROUP_SECTIONS: { role: GroupCandidate['role']; title: string }[] = [
   { role: 'QA_JUNIOR_CLOSER', title: 'QA — Junior Closer' },
 ];
 
-const ROOM_MEMBERS: Record<string, string> = {
-  CLOSERS: 'All closers + team lead + managers + admin',
-  JUNIOR_CLOSERS: 'All junior closers + team lead + managers + admin',
-  TEAM_LEADS: 'All team leads + managers + admin',
-  RETENTION: 'All retention + retention managers + managers + admin',
-  QA_RETENTION_STAFF: 'All QA retention + retention',
-  QA_RETENTION_MANAGERS: 'All QA retention + managers',
-  QA_RETENTION_ADMINS: 'All QA retention + admin',
-};
-
 @Component({
   selector: 'app-chat',
   imports: [
@@ -173,11 +163,10 @@ export class Chat implements OnDestroy {
 
   readonly roomLabel = (room: ChatRoomKey) => this.chat.labelFor(room);
 
-  /** Header subtitle: the explicit roster for a custom group, the role description otherwise. */
+  /** Header subtitle: the roster of a custom group; built-in channels have none. */
   membersFor(room: ChatRoomKey): string {
     const members = this.summaryFor(room)?.members;
-    if (members) return members.map((m) => (m.id === this.user()?.id ? 'You' : m.name)).join(', ');
-    return ROOM_MEMBERS[room] ?? '';
+    return members?.map((m) => (m.id === this.user()?.id ? 'You' : m.name)).join(', ') ?? '';
   }
   readonly roleLabel = ROLE_LABEL;
   readonly getInitials = getInitials;

@@ -22,8 +22,8 @@ export type RoomKey = ChatRoom | `g_${string}`;
  *   RETENTION_MANAGER → RETENTION, labelled "Retention Department" (Retention +
  *                   Retention Manager + Manager + Admin — same pattern as TEAM_LEADS)
  *   ADMIN         → the four team channels (this is how each group talks to admin)
- *                   + QA_RETENTION_ADMINS
- *   MANAGER       → the four team channels + QA_RETENTION_MANAGERS
+ *                   + QA_RETENTION_STAFF (oversight) + QA_RETENTION_ADMINS
+ *   MANAGER       → the four team channels + QA_RETENTION_STAFF + QA_RETENTION_MANAGERS
  *   QA_RETENTION  → its three channels: with Retention, with Managers, with Admins
  *   CLIENT        → none (clients are outside the org, no chat access at all)
  *   QA_JUNIOR_CLOSER, QA_CLOSER → none (internal metrics roles, not part of team chat)
@@ -41,9 +41,9 @@ export function roomsFor(role: Role): ChatRoom[] {
     case "RETENTION_MANAGER":
       return ["RETENTION"];
     case "ADMIN":
-      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION", "QA_RETENTION_ADMINS"];
+      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION", "QA_RETENTION_STAFF", "QA_RETENTION_ADMINS"];
     case "MANAGER":
-      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION", "QA_RETENTION_MANAGERS"];
+      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION", "QA_RETENTION_STAFF", "QA_RETENTION_MANAGERS"];
     case "QA_RETENTION":
       return ["QA_RETENTION_STAFF", "QA_RETENTION_MANAGERS", "QA_RETENTION_ADMINS"];
     case "CLIENT":
@@ -168,6 +168,8 @@ const QA_VIEW_LABEL: Partial<Record<ChatRoom, string>> = {
 };
 
 export function roomLabel(room: ChatRoom, viewer: Role): string {
+  // Admin and Manager also have their own "QA Retention" channel, so this one needs its own name.
+  if (room === "QA_RETENTION_STAFF" && (viewer === "ADMIN" || viewer === "MANAGER")) return "QA & Retention";
   return (viewer === "QA_RETENTION" ? QA_VIEW_LABEL[room] : undefined) ?? ROOM_LABEL[room];
 }
 

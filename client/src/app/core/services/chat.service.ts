@@ -176,6 +176,7 @@ export class ChatService {
     // While viewing an older search window, appending the newest message would leave a gap.
     if (message.room === this._activeRoom() && !this._hasNewer()) {
       this.upsert(message);
+      this.setPreview(message);
       // Reading it as it arrives keeps the badge from flashing for a room you're staring at.
       void this.markRead(message.room);
     } else {
@@ -190,6 +191,17 @@ export class ChatService {
     }
     this.clearTyping(message.sender.id);
     this.toastIncoming(message);
+  }
+
+  /** Keeps the conversation list's preview current for the open room (own messages included). */
+  private setPreview(message: ChatMessage): void {
+    this._rooms.update((rooms) =>
+      rooms.map((r) =>
+        r.room === message.room && (!r.lastMessage || r.lastMessage.createdAt <= message.createdAt)
+          ? { ...r, lastMessage: message }
+          : r
+      )
+    );
   }
 
   /** Popup for a message that arrives while you're elsewhere in the app. Toast only — chat
@@ -412,7 +424,8 @@ export class ChatService {
       this.http.post<ApiSuccess<{ message: ChatMessage }>>(`${BASE}/${room}/messages`, { body })
     );
     // The socket broadcast usually beats this; upsert-by-id makes whichever arrives second a no-op.
-    this.upsert(res.data.message);
+    this.setPreview(res.data.message);
+    if (this._activeRoom() === room) this.upsert(res.data.message);
     this.notifyTyping(false);
   }
 
@@ -429,7 +442,8 @@ export class ChatService {
     const res = await firstValueFrom(
       this.http.post<ApiSuccess<{ message: ChatMessage }>>(`${BASE}/${room}/messages/file`, formData)
     );
-    this.upsert(res.data.message);
+    this.setPreview(res.data.message);
+    if (this._activeRoom() === room) this.upsert(res.data.message);
     this.notifyTyping(false);
   }
 

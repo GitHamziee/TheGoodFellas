@@ -441,7 +441,11 @@
 .wa-thread-members {
   font-size: 0.72rem;
   color: var(--gray-500);
-  min-height: 1rem;
+}
+
+/* No subtitle: let the name sit centred beside the avatar. */
+.wa-thread-members:empty {
+  display: none;
 }
 
 .wa-typing {
