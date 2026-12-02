@@ -62,17 +62,6 @@
       <span class="qa-kpi-v">{{ tiles().coverage === null ? '—' : tiles().coverage + '%' }}</span>
       <span class="qa-kpi-sub">{{ tiles().coverageOf }}</span>
     </div>
-    <div class="qa-kpi">
-      <span class="qa-kpi-l">Median review time</span>
-      <span class="qa-kpi-v">{{ tiles().lag === null ? '—' : tiles().lag + 'd' }}</span>
-      <span class="qa-kpi-sub">
-        @if (tiles().lagDelta; as d) {
-          <span [class]="d.cls">{{ d.text }}</span> {{ priorLabel() }}
-        } @else {
-          submit → verdict
-        }
-      </span>
-    </div>
   </div>
 
   <div class="pills tabs qa-subtabs">
@@ -93,45 +82,67 @@
   } @else {
     @switch (tab()) {
       @case ('overview') {
-        <div class="qa-grid">
-          <section class="card qa-span2">
-            <div class="inline-head">
-              <h2>Needs coaching</h2>
-              <span class="count">Under 75% or down 5+ pts</span>
-            </div>
-            @if (coaching().length === 0) {
-              <p class="muted">Nobody below the bar this period.</p>
-            } @else {
-              <div class="coach-list">
-                @for (c of coaching(); track c.id) {
-                  <div class="coach-row">
-                    <div class="person">
-                      <span class="avatar-sm" [class]="getAvatarTone(c.id)">{{ getInitials(c.name) }}</span>
-                      <span class="who">
-                        <span class="cell-main">{{ c.name }}</span>
-                        <span class="cell-sub">{{ c.fail }} fails{{ c.lastFail ? ' · last ' + timeAgo(c.lastFail) : '' }}</span>
-                      </span>
-                    </div>
-                    <div class="coach-rate rate--{{ rateTone(c.rate!) }}">
-                      <div class="coach-rate-top">
-                        <strong>{{ c.rate }}%</strong>
-                        @if (c.delta !== null) {
-                          <span [class]="deltaClass(c.delta)">{{ deltaText(c.delta) }}</span>
-                        }
-                      </div>
-                      <span class="rate-bar rate-bar--wide"><i [style.width.%]="c.rate"></i></span>
-                    </div>
-                    <svg class="spark" [class.spark--down]="(c.delta ?? 0) < 0" viewBox="0 0 64 20" aria-hidden="true">
-                      <polyline [attr.points]="sparkPoints(c.spark)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                    <div class="coach-issue">
-                      @if (c.topIssue) {
-                        <span class="issue-chip" [title]="c.topIssue.text">{{ c.topIssue.text }}<b>{{ c.topIssue.count }}</b></span>
-                      } @else {
-                        <span class="muted">No comments left</span>
+        <section class="card">
+          <div class="inline-head">
+            <h2>Needs coaching</h2>
+            <span class="count">Under 75% or down 5+ pts</span>
+          </div>
+          @if (coaching().length === 0) {
+            <p class="muted">Nobody below the bar this period.</p>
+          } @else {
+            <div class="coach-list">
+              @for (c of coaching(); track c.id) {
+                <div class="coach-row">
+                  <div class="person">
+                    <span class="avatar-sm" [class]="getAvatarTone(c.id)">{{ getInitials(c.name) }}</span>
+                    <span class="who">
+                      <span class="cell-main">{{ c.name }}</span>
+                      <span class="cell-sub">{{ c.fail }} fails{{ c.lastFail ? ' · last ' + timeAgo(c.lastFail) : '' }}</span>
+                    </span>
+                  </div>
+                  <div class="coach-rate rate--{{ rateTone(c.rate!) }}">
+                    <div class="coach-rate-top">
+                      <strong>{{ c.rate }}%</strong>
+                      @if (c.delta !== null) {
+                        <span [class]="deltaClass(c.delta)">{{ deltaText(c.delta) }}</span>
                       }
                     </div>
-                    <button type="button" class="btn btn--ghost btn--sm" (click)="selectedPerson.set(c)">Review fails</button>
+                    <span class="rate-bar rate-bar--wide"><i [style.width.%]="c.rate"></i></span>
+                  </div>
+                  <svg class="spark" [class.spark--down]="(c.delta ?? 0) < 0" viewBox="0 0 64 20" aria-hidden="true">
+                    <polyline [attr.points]="sparkPoints(c.spark)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <div class="coach-issue">
+                    @if (c.topIssue) {
+                      <span class="issue-chip" [title]="c.topIssue.text">{{ c.topIssue.text }}<b>{{ c.topIssue.count }}</b></span>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </div>
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="selectedPerson.set(c)">Review fails</button>
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        <div class="qa-grid">
+          <section class="card">
+            <div class="inline-head">
+              <h2>Why leads fail</h2>
+              <button type="button" class="link-btn" (click)="tab.set('failures')">{{ failures().length }} fails</button>
+            </div>
+            @if (reasonBars().length === 0) {
+              <p class="muted">No fails this period.</p>
+            } @else {
+              <div class="reason-bars">
+                @for (r of reasonBars(); track r.text) {
+                  <div class="reason-bar">
+                    <div class="reason-bar-top">
+                      <span class="reason-text">{{ r.text }}</span>
+                      <strong class="num">{{ r.count }}</strong>
+                    </div>
+                    <span class="age-track"><i class="age-fill age-fill--reason" [style.width.%]="r.pct"></i></span>
                   </div>
                 }
               </div>
@@ -173,104 +184,40 @@
           </section>
         </div>
 
-        <div class="qa-grid">
-          <section class="card qa-span2">
-            <div class="inline-head">
-              <h2>Weekly results</h2>
-              <div class="chart-legend chart-legend--inline">
-                <span><i class="sw--good"></i> Pass</span>
-                <span><i class="sw--bad"></i> Fail</span>
-              </div>
+        <section class="card">
+          <div class="inline-head">
+            <h2>Weekly results</h2>
+            <div class="chart-legend chart-legend--inline">
+              <span><i class="sw--good"></i> Pass</span>
+              <span><i class="sw--bad"></i> Fail</span>
             </div>
-            <div class="trend trend--tight">
-              @for (b of trend(); track b.label; let i = $index) {
-                <button
-                  type="button"
-                  class="trend-col trend-col--btn"
-                  [disabled]="b.total === 0"
-                  [title]="b.label + ' — ' + b.pass + ' pass, ' + b.fail + ' fail'"
-                  (click)="openWeek(i)"
-                >
-                  <div class="trend-plot">
-                    @if (b.total === 0) {
-                      <span class="trend-none">No reviews</span>
-                    } @else {
-                      <div class="trend-stack" [style.height.%]="b.heightPct">
-                        <span class="trend-val trend-val--top">{{ b.total }}</span>
-                        <span class="trend-seg trend-seg--bad" [style.height.%]="100 - b.passPct"></span>
-                        <span class="trend-seg trend-seg--good" [style.height.%]="b.passPct"></span>
-                      </div>
-                    }
-                  </div>
-                  <span class="trend-rate rate--{{ b.rate === null ? 'none' : rateTone(b.rate) }}">{{ b.rate === null ? '' : b.rate + '%' }}</span>
-                  <span class="trend-lbl">{{ b.label }}</span>
-                </button>
-              }
-            </div>
-          </section>
-
-          <section class="card">
-            <div class="inline-head">
-              <h2>Why leads fail</h2>
-              <button type="button" class="link-btn" (click)="tab.set('failures')">{{ failures().length }} fails</button>
-            </div>
-            @if (reasonBars().length === 0) {
-              <p class="muted">No fails this period.</p>
-            } @else {
-              <div class="reason-bars">
-                @for (r of reasonBars(); track r.text) {
-                  <div class="reason-bar">
-                    <div class="reason-bar-top">
-                      <span class="reason-text">{{ r.text }}</span>
-                      <strong class="num">{{ r.count }}</strong>
+          </div>
+          <div class="trend trend--tight">
+            @for (b of trend(); track b.label; let i = $index) {
+              <button
+                type="button"
+                class="trend-col trend-col--btn"
+                [disabled]="b.total === 0"
+                [title]="b.label + ' — ' + b.pass + ' pass, ' + b.fail + ' fail'"
+                (click)="openWeek(i)"
+              >
+                <div class="trend-plot">
+                  @if (b.total === 0) {
+                    <span class="trend-none">No reviews</span>
+                  } @else {
+                    <div class="trend-stack" [style.height.%]="b.heightPct">
+                      <span class="trend-val trend-val--top">{{ b.total }}</span>
+                      <span class="trend-seg trend-seg--bad" [style.height.%]="100 - b.passPct"></span>
+                      <span class="trend-seg trend-seg--good" [style.height.%]="b.passPct"></span>
                     </div>
-                    <span class="age-track"><i class="age-fill age-fill--reason" [style.width.%]="r.pct"></i></span>
-                  </div>
-                }
-              </div>
-            }
-          </section>
-        </div>
-
-        @if (outcomes().length > 0) {
-          <section class="card">
-            <div class="inline-head">
-              <h2>Client outcome by QA verdict</h2>
-              <div class="chart-legend chart-legend--inline">
-                <span><i class="sw--good"></i> Accepted</span>
-                <span><i class="sw--bad"></i> Rejected</span>
-                <span><i class="sw--cb"></i> Charged back</span>
-                <span><i class="sw--idle"></i> In pipeline</span>
-              </div>
-            </div>
-            <div class="outcome-list">
-              @for (o of outcomes(); track o.outcome) {
-                <div class="outcome-row">
-                  <div>
-                    <div class="cell-main">{{ o.label }}</div>
-                    <div class="cell-sub">{{ o.n }} leads</div>
-                  </div>
-                  <div class="outcome-bar">
-                    @if (o.acc) {
-                      <span class="ob ob--acc" [style.width.%]="o.acc">{{ o.acc >= 8 ? o.acc + '%' : '' }}</span>
-                    }
-                    @if (o.rej) {
-                      <span class="ob ob--rej" [style.width.%]="o.rej">{{ o.rej >= 8 ? o.rej + '%' : '' }}</span>
-                    }
-                    @if (o.cb) {
-                      <span class="ob ob--cb" [style.width.%]="o.cb"></span>
-                    }
-                    <span class="ob ob--idle"></span>
-                  </div>
-                  <div class="outcome-lost">
-                    <strong class="num" [class.lost--bad]="o.outcome === 'FAIL'">{{ o.lost }}%</strong>
-                    <span class="cell-sub">rejected or charged back</span>
-                  </div>
+                  }
                 </div>
-              }
-            </div>
-          </section>
-        }
+                <span class="trend-rate rate--{{ b.rate === null ? 'none' : rateTone(b.rate) }}">{{ b.rate === null ? '' : b.rate + '%' }}</span>
+                <span class="trend-lbl">{{ b.label }}</span>
+              </button>
+            }
+          </div>
+        </section>
 
         <div class="card card--flush">
           <div class="qa-table-head">
@@ -373,8 +320,7 @@
         @if (reasons().length > 0) {
           <div class="card">
             <div class="inline-head">
-              <h2>Most common fail reasons</h2>
-              <span class="count">From QA's comments</span>
+              <h2>Most failed checks</h2>
             </div>
             <div class="reason-summary">
               @for (r of reasons(); track r.text) {
@@ -412,7 +358,7 @@
                       {{ peopleLabel() }} <span class="arrow">{{ sortArrow(failuresView, 'person') }}</span>
                     </th>
                     <th class="hide-md">State</th>
-                    <th>Why it failed</th>
+                    <th>Failed checks</th>
                     <th class="hide-md">QA reviewer</th>
                     <th class="sortable right hide-sm" (click)="failuresView.toggleSort('createdAt')">
                       Reviewed <span class="arrow">{{ sortArrow(failuresView, 'createdAt') }}</span>
@@ -425,7 +371,7 @@
                       <td class="cell-main">{{ r.lead.customerName }}</td>
                       <td>{{ personOf(r.lead)?.name || '—' }}</td>
                       <td class="hide-md">{{ r.lead.state || '—' }}</td>
-                      <td class="why">{{ r.comment || 'No comment left' }}</td>
+                      <td class="why">{{ failedChecks(r).join(', ') || r.comment || '—' }}</td>
                       <td class="hide-md">{{ r.reviewer.name }}</td>
                       <td class="right hide-sm" [title]="formatDateTime(r.createdAt)">{{ timeAgo(r.createdAt) }}</td>
                     </tr>

@@ -63,21 +63,10 @@ export function bucketIndex(dateStr: string, weeks: WeekBucket[]): number {
   return -1;
 }
 
-export function median(nums: number[]): number | null {
-  if (nums.length === 0) return null;
-  const sorted = [...nums].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
 /** Whole-percent pass rate, or null when nothing was reviewed. */
 export function passRate(pass: number, fail: number): number | null {
   const n = pass + fail;
   return n === 0 ? null : Math.round((pass / n) * 100);
-}
-
-export function daysBetween(fromIso: string, toIso: string): number {
-  return (new Date(toIso).getTime() - new Date(fromIso).getTime()) / DAY;
 }
 
 export function daysSince(iso: string): number {

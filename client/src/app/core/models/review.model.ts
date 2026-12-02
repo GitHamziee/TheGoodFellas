@@ -94,6 +94,8 @@ export interface QaLeadSummary {
 export interface QaReviewRow {
   id: string;
   outcome: ReviewOutcome;
+  /** Null on reviews written before scorecards existed. */
+  checks: ReviewCheck[] | null;
   comment: string | null;
   createdAt: string;
   reviewer: QaPerson;

@@ -17,7 +17,7 @@ import { Modal } from '../../shared/ui/modal';
 import { Select, SelectOption } from '../../shared/ui/select';
 import { EmptyState, Pagination, SearchBox, SkeletonRows } from '../../shared/ui/ui';
 import { QaLeadPeek, QaVerdict } from './qa-lead-peek';
-import { bucketIndex, daysBetween, daysSince, lastWeeks, median, passRate, topReasons } from './qa-stats';
+import { bucketIndex, daysSince, lastWeeks, passRate, topReasons } from './qa-stats';
 import { reloadOnChange } from '../../core/live-reload';
 import { DateInput } from '../../shared/ui/date-input';
 
@@ -58,7 +58,7 @@ interface PersonRow {
   pending: number;
   /** Weekly pass rate for the last WEEKS weeks (null = no reviews that week) — drives the row sparkline. */
   spark: (number | null)[];
-  /** Most repeated QA comment on this person's fails in the period. */
+  /** Most often failed check on this person's fails in the period. */
   topIssue: { text: string; count: number } | null;
 }
 
@@ -82,6 +82,12 @@ const COACH_RATE = 75;
 const COACH_DROP = 5;
 const COACH_MIN_REVIEWS = 3;
 
+/** Names of the checks a review failed — fixed wording, so unlike typed comments they can be counted.
+ *  Reviews written before scorecards existed contribute none. */
+function failedChecks(r: QaReviewRow): string[] {
+  return (r.checks ?? []).filter((c) => c.result === 'FAIL').map((c) => c.label);
+}
+
 /** Start of the Pacific day after a yyyy-MM-dd string (so `to` is inclusive). */
 function dayStart(iso: string, offset = 0): number {
   const [y, m, d] = iso.split('-').map(Number);
@@ -97,8 +103,8 @@ function inSpan(dateStr: string, span: Span | null): boolean {
 /**
  * Transfer Report — how QA scored the leads a lane's people submitted (Junior Closer intake or
  * Closer enrichment). Built from raw review rows so every number can be traced to a lead.
- * Laid out around the admin's three questions: who needs coaching (and on what), is QA keeping
- * up (backlog age, reviewer throughput), and does a QA fail predict a client reject/charge-back.
+ * Laid out around the admin's two questions: who needs coaching (and on what), and is QA keeping
+ * up (backlog age, reviewer throughput).
  * Aggregation is in memory (see analytics.service.ts).
  */
 @Component({
@@ -124,6 +130,7 @@ export class QaTransferReport implements OnInit {
 
   readonly lane = input.required<QaLane>();
   readonly peopleLabel = input('People');
+  readonly failedChecks = failedChecks;
 
   readonly detail = signal<QaTransferDetail>({ people: [], reviews: [], pending: [] });
   readonly loading = signal(true);
@@ -218,13 +225,11 @@ export class QaTransferReport implements OnInit {
 
   private stats(rows: QaReviewRow[]) {
     const pass = rows.filter((r) => r.outcome === 'PASS').length;
-    const lag = median(rows.map((r) => daysBetween(r.lead.createdAt, r.createdAt)));
     return {
       reviewed: rows.length,
       pass,
       fail: rows.length - pass,
       rate: passRate(pass, rows.length - pass),
-      lag: lag === null ? null : Math.round(Math.max(0, lag) * 10) / 10,
     };
   }
 
@@ -240,11 +245,6 @@ export class QaTransferReport implements OnInit {
       rateTone: now.rate === null ? '' : this.rateTone(now.rate),
       rateDelta: this.delta(now.rate !== null && prior?.rate != null ? now.rate - prior.rate : null, ' pts'),
       failDelta: this.delta(prior ? now.fail - prior.fail : null, '', false),
-      lagDelta: this.delta(
-        now.lag !== null && prior?.lag != null ? Math.round((now.lag - prior.lag) * 10) / 10 : null,
-        'd',
-        false,
-      ),
       pending: pending.length,
       staleCount: pending.filter((l) => l.ageDays >= 7).length,
       coverage: total === 0 ? null : Math.round((allReviewed / total) * 100),
@@ -311,7 +311,7 @@ export class QaTransferReport implements OnInit {
           lastFail: mine.find((r) => r.outcome === 'FAIL')?.createdAt ?? null, // reviews arrive newest-first
           pending: pendingBy.get(p.id) ?? 0,
           spark: this.weeklyBuckets(mine).map((b) => b.rate),
-          topIssue: topReasons(fails.map((r) => r.comment), 1)[0] ?? null,
+          topIssue: topReasons(fails.flatMap(failedChecks), 1)[0] ?? null,
         };
       });
   });
@@ -347,7 +347,7 @@ export class QaTransferReport implements OnInit {
 
   readonly failuresView = createListView<QaReviewRow>({
     source: this.failures,
-    searchFields: (r) => [r.lead.customerName, this.personOf(r.lead)?.name, r.reviewer.name, r.comment, r.lead.state],
+    searchFields: (r) => [r.lead.customerName, this.personOf(r.lead)?.name, r.reviewer.name, r.comment, ...failedChecks(r), r.lead.state],
     sorters: {
       customer: (r) => r.lead.customerName,
       person: (r) => this.personOf(r.lead)?.name,
@@ -357,7 +357,7 @@ export class QaTransferReport implements OnInit {
     pageSize: 10,
   });
 
-  readonly reasons = computed(() => topReasons(this.failures().map((r) => r.comment)));
+  readonly reasons = computed(() => topReasons(this.failures().flatMap(failedChecks)));
 
   /** Top reasons with bar widths relative to the most common one. */
   readonly reasonBars = computed(() => {
@@ -385,23 +385,6 @@ export class QaTransferReport implements OnInit {
       oldest: rows.reduce((m, l) => Math.max(m, l.ageDays), 0),
       buckets: buckets.map((b) => ({ ...b, pct: (b.n / max) * 100 })),
     };
-  });
-
-  /**
-   * Where each QA verdict's leads ended up with the client, from the lead's *current* status
-   * (same convention as the rest of analytics — no audit log). Answers "does a QA fail matter?".
-   */
-  readonly outcomes = computed(() => {
-    const rows = this.scoped();
-    return (['PASS', 'FAIL'] as const)
-      .map((outcome) => {
-        const leads = rows.filter((r) => r.outcome === outcome).map((r) => r.lead.status);
-        const n = leads.length;
-        const pct = (k: string) => (n === 0 ? 0 : Math.round((leads.filter((s) => s === k).length / n) * 100));
-        const [acc, rej, cb] = [pct('ACCEPTED'), pct('REJECTED'), pct('CHARGED_BACK')];
-        return { label: outcome === 'PASS' ? 'Passed QA' : 'Failed QA', outcome, n, acc, rej, cb, lost: rej + cb };
-      })
-      .filter((o) => o.n > 0);
   });
 
   readonly pendingView = createListView<PendingRow>({
@@ -496,7 +479,7 @@ export class QaTransferReport implements OnInit {
     return rate < 65 ? 'bad' : rate < 80 ? 'mid' : 'good';
   }
 
-  /** ▲/▼ chip for a period-over-period change; `upIsGood` false for things like fails or review time. */
+  /** ▲/▼ chip for a period-over-period change; `upIsGood` false for things like fails. */
   delta(d: number | null, unit: string, upIsGood = true): Delta | null {
     if (d === null) return null;
     if (d === 0) return { text: 'No change', cls: 'delta' };
@@ -516,7 +499,7 @@ export class QaTransferReport implements OnInit {
   openReview(r: QaReviewRow): void {
     this.peek.set({
       lead: r.lead,
-      verdict: { outcome: r.outcome, comment: r.comment, reviewer: r.reviewer, createdAt: r.createdAt },
+      verdict: { outcome: r.outcome, checks: r.checks, comment: r.comment, reviewer: r.reviewer, createdAt: r.createdAt },
     });
   }
 

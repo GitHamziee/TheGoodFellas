@@ -200,6 +200,7 @@ export async function qaTransferDetail(lane: QaLane) {
       select: {
         id: true,
         outcome: true,
+        checks: true,
         comment: true,
         createdAt: true,
         reviewer: { select: personSelect },

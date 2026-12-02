@@ -259,6 +259,8 @@ export class LeadDetail {
   /** Hides the "Notes & routing" section (notes, decline reason, client, charge-backs…) —
    * for reviewers who only judge the lead's own data, not where it went afterwards. */
   readonly hideRouting = input(false);
+  /** Drops blank rows even when unmasked — for places that only need what was actually filled in. */
+  readonly hideEmpty = input(false);
   readonly revealed = signal(false);
   readonly copied = signal(false);
 
@@ -281,7 +283,7 @@ export class LeadDetail {
      * when blank — a missing row there would be indistinguishable from "hidden by
      * masking." Every other, more limited view still drops empty rows so a masked or
      * partially-filled record doesn't render as a wall of dashes. */
-    const showEmpty = this.unmasked();
+    const showEmpty = this.unmasked() && !this.hideEmpty();
     const keep = (rows: (Row | null)[]): Row[] => rows.filter((r): r is Row => r !== null);
     const row = (k: string, v: unknown, formatted?: string, sensitive = false): Row | null => {
       const isEmpty = v === null || v === undefined || v === '';
