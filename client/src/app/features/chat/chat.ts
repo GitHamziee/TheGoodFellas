@@ -88,6 +88,9 @@ const ROOM_MEMBERS: Record<string, string> = {
   JUNIOR_CLOSERS: 'All junior closers + team lead + managers + admin',
   TEAM_LEADS: 'All team leads + managers + admin',
   RETENTION: 'All retention + retention managers + managers + admin',
+  QA_RETENTION_STAFF: 'All QA retention + retention',
+  QA_RETENTION_MANAGERS: 'All QA retention + managers',
+  QA_RETENTION_ADMINS: 'All QA retention + admin',
 };
 
 @Component({

@@ -180,6 +180,9 @@ Two group channels, membership derived from role — there is no per-user member
 |---|---|
 | `CLOSERS` | all CLOSER accounts + all ADMIN accounts |
 | `JUNIOR_CLOSERS` | all JUNIOR_CLOSER accounts + all ADMIN accounts |
+| `QA_RETENTION_STAFF` | all QA_RETENTION + all RETENTION accounts |
+| `QA_RETENTION_MANAGERS` | all QA_RETENTION + all MANAGER accounts |
+| `QA_RETENTION_ADMINS` | all QA_RETENTION + all ADMIN accounts |
 
 A Closer sees only the Closers channel, a Junior Closer only the Junior Closers channel, and each group reaches Admin *through its own channel* — the two groups never see each other. **CLIENT has no chat at all**: `roomsFor('CLIENT')` returns `[]`, `/api/chat/rooms` returns an empty list, and the websocket refuses the connection outright rather than holding an idle socket open.
 

@@ -17,14 +17,16 @@ export type RoomKey = ChatRoom | `g_${string}`;
  *                   sits in both of their channels (talks to Closer, Junior Closer, and
  *                   Admin there) plus its own channel, labelled "Management" (Team Lead +
  *                   Manager + Admin — see ROOM_LABEL below)
+ *   RETENTION     → RETENTION + QA_RETENTION_STAFF
  *   RETENTION,
- *   RETENTION_MANAGER → RETENTION only, labelled "Retention Department" (Retention +
+ *   RETENTION_MANAGER → RETENTION, labelled "Retention Department" (Retention +
  *                   Retention Manager + Manager + Admin — same pattern as TEAM_LEADS)
- *   ADMIN         → all four (this is how each group talks to admin)
- *   MANAGER       → all four, same as ADMIN (everything but Clients/Team/External
- *                   Clients/Expenses — chat isn't part of that exclusion)
+ *   ADMIN         → the four team channels (this is how each group talks to admin)
+ *                   + QA_RETENTION_ADMINS
+ *   MANAGER       → the four team channels + QA_RETENTION_MANAGERS
+ *   QA_RETENTION  → its three channels: with Retention, with Managers, with Admins
  *   CLIENT        → none (clients are outside the org, no chat access at all)
- *   QA_JUNIOR_CLOSER, QA_CLOSER, QA_RETENTION → none (internal metrics roles, not part of team chat)
+ *   QA_JUNIOR_CLOSER, QA_CLOSER → none (internal metrics roles, not part of team chat)
  */
 export function roomsFor(role: Role): ChatRoom[] {
   switch (role) {
@@ -35,20 +37,31 @@ export function roomsFor(role: Role): ChatRoom[] {
     case "TEAM_LEAD":
       return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS"];
     case "RETENTION":
+      return ["RETENTION", "QA_RETENTION_STAFF"];
     case "RETENTION_MANAGER":
       return ["RETENTION"];
     case "ADMIN":
+      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION", "QA_RETENTION_ADMINS"];
     case "MANAGER":
-      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION"];
+      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION", "QA_RETENTION_MANAGERS"];
+    case "QA_RETENTION":
+      return ["QA_RETENTION_STAFF", "QA_RETENTION_MANAGERS", "QA_RETENTION_ADMINS"];
     case "CLIENT":
     case "QA_JUNIOR_CLOSER":
     case "QA_CLOSER":
-    case "QA_RETENTION":
       return [];
   }
 }
 
-const BUILTIN_ROOMS: readonly string[] = ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION"];
+const BUILTIN_ROOMS: readonly string[] = [
+  "CLOSERS",
+  "JUNIOR_CLOSERS",
+  "TEAM_LEADS",
+  "RETENTION",
+  "QA_RETENTION_STAFF",
+  "QA_RETENTION_MANAGERS",
+  "QA_RETENTION_ADMINS",
+];
 const GROUP_PREFIX = "g_";
 
 export const isGroupRoom = (room: string): room is `g_${string}` => room.startsWith(GROUP_PREFIX);
@@ -142,6 +155,9 @@ export const ROOM_LABEL: Record<ChatRoom, string> = {
   JUNIOR_CLOSERS: "Junior Closers",
   TEAM_LEADS: "Management",
   RETENTION: "Retention Department",
+  QA_RETENTION_STAFF: "QA & Retention",
+  QA_RETENTION_MANAGERS: "QA Retention & Managers",
+  QA_RETENTION_ADMINS: "QA Retention & Admin",
 };
 
 /** Socket.IO room name — namespaced so it can't collide with any future per-user room. */

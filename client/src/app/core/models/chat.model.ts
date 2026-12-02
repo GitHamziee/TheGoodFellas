@@ -53,6 +53,9 @@ export const CHAT_ROOM_LABEL: Record<string, string> = {
   JUNIOR_CLOSERS: 'Junior Closers',
   TEAM_LEADS: 'Management',
   RETENTION: 'Retention Department',
+  QA_RETENTION_STAFF: 'QA & Retention',
+  QA_RETENTION_MANAGERS: 'QA Retention & Managers',
+  QA_RETENTION_ADMINS: 'QA Retention & Admin',
 };
 
 /** Roles an admin cannot add to a custom group — mirrors GROUP_EXCLUDED_ROLES on the server. */
