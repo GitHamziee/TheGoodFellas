@@ -302,9 +302,9 @@ export class LeadDetail {
         row('Decline reason', l.rejectionReason),
         retention ? null : row('Junior closer', l.juniorCloser?.name),
         cpl || retention ? null : row('Closer', l.closer?.name),
-        row('Client', l.client?.name),
+        row('Buyer', l.client?.name),
         row(
-          'External client',
+          'External buyer',
           l.externalClient?.name,
           l.externalClient
             ? l.externalClient.name + (l.externalClient.company ? ' · ' + l.externalClient.company : '')
@@ -413,7 +413,7 @@ export class LeadDetail {
         icon: 'policy',
         rows: keep([
           row('Carrier', l.carrierName),
-          row('Client lead ID', l.clientLeadId),
+          row('Buyer lead ID', l.clientLeadId),
           row('Plan type', l.planType, l.planType ? PLAN_TYPE_LABEL[l.planType] : undefined),
           row('Coverage amount', l.coverageAmount, formatMoney(l.coverageAmount)),
           row('Monthly premium', l.monthlyPremiums, formatMoney(l.monthlyPremiums)),

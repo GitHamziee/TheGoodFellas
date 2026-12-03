@@ -434,7 +434,7 @@ export class AdminLeads implements OnInit {
         { key: 'all', label: 'Retention leads', value: r.total, sub: 'on record', tone: '' },
         { key: 'chargedBack', label: 'Charged back', value: r.chargedBack, sub: 'in play', tone: r.chargedBack ? 'bad' : '' },
         { key: 'noNotes', label: 'No notes yet', value: r.unworked, sub: 'charged back, untouched', tone: r.unworked ? 'warn' : '' },
-        { key: 'wonBack', label: 'Won back', value: r.wonBack, sub: 'back with a client', tone: 'good' },
+        { key: 'wonBack', label: 'Won back', value: r.wonBack, sub: 'back with a buyer', tone: 'good' },
       ];
     }
     const s = this.summary();
@@ -448,7 +448,7 @@ export class AdminLeads implements OnInit {
     return [
       { key: 'logged', label: this.periodLabel(), value: s.total, sub: prev === null ? 'in this period' : `${prev} ${prevLabel}`, tone: '' },
       { key: 'todo', label: 'Needs action', value: pending.length, sub: stale ? `${stale} waiting 5+ days` : 'none waiting long', tone: stale ? 'warn' : '' },
-      { key: 'chargedBack', label: 'Charged back', value: chargedBack.length, sub: chargedToday ? `${chargedToday} today` : 'waiting for a client', tone: chargedBack.length ? 'bad' : '' },
+      { key: 'chargedBack', label: 'Charged back', value: chargedBack.length, sub: chargedToday ? `${chargedToday} today` : 'waiting for a buyer', tone: chargedBack.length ? 'bad' : '' },
       { key: 'approved', label: 'Approved', value: s.accepted, sub: `with client: ${s.withClients}`, tone: 'good' },
       { key: 'unpaid', label: 'Unpaid', value: s.unpaid, sub: s.unpaid ? 'to collect' : 'all settled', tone: s.unpaid ? 'warn' : '' },
     ];
@@ -725,7 +725,7 @@ export class AdminLeads implements OnInit {
       this.leads.update((rows) => rows.map((l) => (l.id === lead.id ? updated : l)));
       if (this.selected()?.id === lead.id) this.selected.set(updated);
       this.assignLead.set(null);
-      this.assignedLead.set({ lead: updated, to: updated.client?.name ?? 'client' });
+      this.assignedLead.set({ lead: updated, to: updated.client?.name ?? 'buyer' });
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not assign the lead.'));
     } finally {
@@ -754,7 +754,7 @@ export class AdminLeads implements OnInit {
       this.leads.update((rows) => rows.map((l) => (l.id === lead.id ? updated : l)));
       if (this.selected()?.id === lead.id) this.selected.set(updated);
       this.assignExternalLead.set(null);
-      this.assignedLead.set({ lead: updated, to: updated.externalClient?.name ?? 'external client' });
+      this.assignedLead.set({ lead: updated, to: updated.externalClient?.name ?? 'external buyer' });
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not assign the lead.'));
     } finally {

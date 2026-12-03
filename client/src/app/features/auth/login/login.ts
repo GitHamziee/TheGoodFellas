@@ -19,7 +19,7 @@ export class Login {
   readonly asidePoints = [
     'Every call AI-verified before a human picks up',
     'Warm transfers to a licensed Closer on the same call',
-    'Exclusive to one client — never resold',
+    'Exclusive to one buyer — never resold',
   ];
 
   readonly verticals = ['Final Expense', 'Medicare', 'Health Insurance', 'Auto Insurance'];

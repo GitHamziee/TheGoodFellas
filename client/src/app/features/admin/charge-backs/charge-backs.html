@@ -3,8 +3,8 @@
     eyebrow="Money"
     title="Charge Backs"
     [sub]="readOnly()
-      ? 'Every lead a client\'s customer reversed after payment — which client, why it happened, and what\'s still waiting to be given to someone else.'
-      : 'Every lead a client\'s customer reversed after payment — which client, which closer, why it happened, and what\'s still waiting to be given to someone else.'"
+      ? 'Every lead a buyer\'s customer reversed after payment — which buyer, why it happened, and what\'s still waiting to be given to someone else.'
+      : 'Every lead a buyer\'s customer reversed after payment — which buyer, which closer, why it happened, and what\'s still waiting to be given to someone else.'"
     tone="red"
     [count]="loading() ? '–' : stats().total"
     countLabel="charge-backs on record"
@@ -18,7 +18,7 @@
 
   <!-- Filters -->
   <div class="filters">
-    <app-select [options]="clientOptions()" [searchable]="true" [ngModel]="clientFilter()" (ngModelChange)="clientFilter.set($event)" name="fClient" ariaLabel="Client" />
+    <app-select [options]="clientOptions()" [searchable]="true" [ngModel]="clientFilter()" (ngModelChange)="clientFilter.set($event)" name="fClient" ariaLabel="Buyer" />
     <app-select [options]="monthOptions()" [ngModel]="monthFilter()" (ngModelChange)="monthFilter.set($event)" name="fMonth" ariaLabel="Month" />
     <app-select [options]="planOptions" [ngModel]="planFilter()" (ngModelChange)="planFilter.set($event)" name="fPlan" ariaLabel="Plan" />
     <app-select [options]="reasonOptions" [ngModel]="reasonFilter()" (ngModelChange)="reasonFilter.set($event)" name="fReason" ariaLabel="Reason" />
@@ -49,12 +49,12 @@
       }
       <app-stat-tile
         [value]="stats().awaiting"
-        label="Waiting for a new client"
+        label="Waiting for a new buyer"
         [tone]="stats().awaiting ? 'tone-danger' : 'tone-gold'"
       >
         <svg lucideClock></svg>
       </app-stat-tile>
-      <app-stat-tile [value]="stats().longestWait + ' d'" label="Longest wait for a new client" tone="tone-warning">
+      <app-stat-tile [value]="stats().longestWait + ' d'" label="Longest wait for a new buyer" tone="tone-warning">
         <svg lucideClock></svg>
       </app-stat-tile>
     </div>
@@ -96,7 +96,7 @@
         <!-- By client -->
         <div class="card">
           <div class="inline-head">
-            <h2>Clients with the most chargebacks</h2>
+            <h2>Buyers with the most chargebacks</h2>
             <span class="count">{{ showPkr() ? 'By PKR' : 'By count' }}</span>
           </div>
           <div class="rank">
@@ -170,7 +170,7 @@
       <div class="toolbar">
         <app-search-box
           [value]="view.search()"
-          [placeholder]="readOnly() ? 'Search customer, client, or reason…' : 'Search customer, client, closer, or reason…'"
+          [placeholder]="readOnly() ? 'Search customer, buyer, or reason…' : 'Search customer, buyer, closer, or reason…'"
           (valueChange)="view.setSearch($event)"
         />
       </div>
@@ -188,7 +188,7 @@
                   <th class="sortable" (click)="view.toggleSort('customerName')">
                     Customer <span class="arrow">{{ sortArrow('customerName') }}</span>
                   </th>
-                  <th class="hide-sm">Client</th>
+                  <th class="hide-sm">Buyer</th>
                   @if (!readOnly()) {
                     <th class="hide-md">Closer</th>
                   }
@@ -326,7 +326,7 @@
             <svg lucideBuilding2></svg> Assign to external
           </button>
           <button type="button" class="btn" (click)="detailLead.set(null); openAssign(lead)">
-            <svg lucideUserCheck></svg> Assign to client
+            <svg lucideUserCheck></svg> Assign to buyer
           </button>
         }
       </div>
@@ -338,7 +338,7 @@
 @if (assignLead(); as lead) {
   <app-modal
     title="Assign lead"
-    [subtitle]="'Choose which client receives ' + lead.customerName"
+    [subtitle]="'Choose which buyer receives ' + lead.customerName"
     (close)="assignLead.set(null)"
   >
     @if (error()) {
@@ -347,7 +347,7 @@
 
     <app-search-box
       [value]="clientSearch()"
-      placeholder="Search clients by name or email…"
+      placeholder="Search buyers by name or email…"
       (valueChange)="clientSearch.set($event)"
     />
 
@@ -369,7 +369,7 @@
           }
         </button>
       } @empty {
-        <app-empty-state title="No clients match" hint="Clear the search to see everyone.">
+        <app-empty-state title="No buyers match" hint="Clear the search to see everyone.">
           <svg lucideUserCheck></svg>
         </app-empty-state>
       }
@@ -395,8 +395,8 @@
 <!-- Assign external -->
 @if (assignExternalLead(); as lead) {
   <app-modal
-    title="Assign to external client"
-    [subtitle]="'Choose which external client receives ' + lead.customerName"
+    title="Assign to external buyer"
+    [subtitle]="'Choose which external buyer receives ' + lead.customerName"
     (close)="assignExternalLead.set(null)"
   >
     @if (error()) {
@@ -405,7 +405,7 @@
 
     <app-search-box
       [value]="externalClientSearch()"
-      placeholder="Search external clients by name, company, or email…"
+      placeholder="Search external buyers by name, company, or email…"
       (valueChange)="externalClientSearch.set($event)"
     />
 
@@ -427,7 +427,7 @@
           }
         </button>
       } @empty {
-        <app-empty-state title="No external clients match" hint="Clear the search to see everyone.">
+        <app-empty-state title="No external buyers match" hint="Clear the search to see everyone.">
           <svg lucideBuilding2></svg>
         </app-empty-state>
       }

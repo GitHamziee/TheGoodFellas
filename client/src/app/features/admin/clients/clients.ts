@@ -226,7 +226,7 @@ export class AdminClients implements OnInit, OnDestroy {
     try {
       this.clients.set(await this.userService.listUsers('CLIENT'));
     } catch {
-      this.error.set('Could not load clients. Refresh to try again.');
+      this.error.set('Could not load buyers. Refresh to try again.');
     } finally {
       this.loading.set(false);
     }
@@ -513,9 +513,9 @@ export class AdminClients implements OnInit, OnDestroy {
       });
       this.clients.update((rows) => [...rows, created]);
       this.showCreate.set(false);
-      this.notice.set(`Created ${created.name} as a client.`);
+      this.notice.set(`Created ${created.name} as a buyer.`);
     } catch (err) {
-      this.error.set(apiErrorMessage(err, 'Could not create the client.'));
+      this.error.set(apiErrorMessage(err, 'Could not create the buyer.'));
     } finally {
       this.creating.set(false);
     }

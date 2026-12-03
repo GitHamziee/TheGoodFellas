@@ -152,7 +152,7 @@
       <h2 class="section-title"><svg lucideShieldCheck></svg> Policy</h2>
       <div class="form-grid">
         <label>
-          Suggested client
+          Suggested buyer
           <app-select [options]="clientOptions()" [ngModel]="form.suggestedClientId" name="suggestedClientId" [invalid]="err('suggestedClientId')"
             (ngModelChange)="onClientChange($event)" placeholder="No suggestion…" />
         </label>

@@ -160,7 +160,7 @@ export async function createStaffUser(input: {
     if (statePlans) {
       const licensed = states && "value" in states ? states.value : [];
       if (statePlans.value.some((p) => !licensed.includes(p.state))) {
-        return { error: "Plans given for a state the client is not licensed in", status: 400 };
+        return { error: "Plans given for a state the buyer is not licensed in", status: 400 };
       }
       statePlansNested = statePlans.value;
       // Carriers available per state follow from the plans — same rule as updateClientCoverage.

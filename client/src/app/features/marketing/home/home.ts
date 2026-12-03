@@ -142,7 +142,7 @@ export class Home {
       icon: 'handshake',
     },
     {
-      name: 'You, our client',
+      name: 'You, our buyer',
       desc: 'Receive the transfer or the written policy, and track every one of them in your portal.',
       icon: 'phoneForwarded',
     },
@@ -151,7 +151,7 @@ export class Home {
   readonly features = [
     {
       title: 'Exclusive, never resold',
-      desc: 'Every call we generate is worked once, for one client. Nothing is shared, recycled or sold on a second time.',
+      desc: 'Every call we generate is worked once, for one buyer. Nothing is shared, recycled or sold on a second time.',
       icon: 'shield',
     },
     {

@@ -45,15 +45,15 @@ function stageOf(l: RetentionHistoryRow): string {
     case 'SUBMITTED':
       return 'In admin queue';
     case 'ASSIGNED':
-      return 'With client, awaiting decision';
+      return 'With buyer, awaiting decision';
     case 'ACCEPTED':
       return l.state === 'ACTIVE' ? 'Approved, paid' : 'Approved, awaiting payment';
     case 'REJECTED':
-      return 'Rejected by client';
+      return 'Rejected by buyer';
     case 'RETURNED_TO_RETENTION':
       return 'Sent back to retention';
     case 'ASSIGNED_EXTERNAL':
-      return 'With external client';
+      return 'With external buyer';
     case 'CHARGED_BACK':
       return 'Charged back, awaiting reassignment';
     default:
@@ -179,7 +179,7 @@ export class RetentionHistory implements OnInit {
     const s = this.stats();
     return [
       { label: 'Needs reassignment', value: s.needsReassignment, sub: 'charged back', tone: s.needsReassignment ? 'bad' : '' },
-      { label: 'Awaiting decision', value: s.awaitingDecision, sub: 'with client', tone: '' },
+      { label: 'Awaiting decision', value: s.awaitingDecision, sub: 'with buyer', tone: '' },
       { label: 'Approved & paid', value: s.active, sub: 'on book', tone: 'good' },
       { label: 'Charge-back rate', value: `${s.chargeBackRate}%`, sub: `${s.chargedBack} of ${s.everPaid} paid`, tone: s.chargedBack ? 'warn' : '' },
       { label: 'Avg time on book', value: `${s.avgMonths} mo`, sub: `of ${BOOK_MONTHS}`, tone: '' },

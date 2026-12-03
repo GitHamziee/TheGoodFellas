@@ -13,7 +13,7 @@ import { reloadOnChange } from '../../../core/live-reload';
   imports: [OutcomeAnalytics, StatTile, EmptyState, SkeletonRows, LucideLayers, LucideBanknote],
   template: `
     <app-outcome-analytics
-      subtitle="How the leads each closer enriched and submitted end up, once a client has decided."
+      subtitle="How the leads each closer enriched and submitted end up, once a buyer has decided."
       peopleLabel="Closers"
       emptyTitle="No closers yet"
       emptyHint="Create closer accounts and their lead outcomes will show up here."
@@ -26,7 +26,7 @@ import { reloadOnChange } from '../../../core/live-reload';
         <h2>Sales by plan</h2>
         <p class="sub">
           Expected revenue ($) from leads that reached a paying destination (accepted, or handed to an
-          external client) — count × that client's cost for the plan. Not a record of money actually
+          external buyer) — count × that buyer's cost for the plan. Not a record of money actually
           collected; see the Expenses page for that.
         </p>
       </div>
@@ -56,7 +56,7 @@ import { reloadOnChange } from '../../../core/live-reload';
       @if (planLoading()) {
         <app-skeleton-rows [count]="5" />
       } @else if (planRows().length === 0) {
-        <app-empty-state title="Nothing sold yet" hint="Once leads are approved or handed to an external client, their plan breakdown shows up here.">
+        <app-empty-state title="Nothing sold yet" hint="Once leads are approved or handed to an external buyer, their plan breakdown shows up here.">
           <svg lucideLayers></svg>
         </app-empty-state>
       } @else {

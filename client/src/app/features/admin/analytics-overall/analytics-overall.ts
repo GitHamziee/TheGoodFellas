@@ -58,7 +58,7 @@ const STAGES: { key: string; label: string; cls: string; parts: { status: LeadSt
   },
   {
     key: 'client',
-    label: 'With client',
+    label: 'With buyer',
     cls: 'stage--wait',
     parts: [
       { status: 'ASSIGNED', label: 'assigned' },
@@ -76,7 +76,7 @@ const TEAM: { label: string; roles: Role[] }[] = [
   { label: 'Retention', roles: ['RETENTION'] },
   { label: 'QA', roles: ['QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION'] },
   { label: 'Admin & Manager', roles: ['ADMIN', 'MANAGER'] },
-  { label: 'Clients', roles: ['CLIENT'] },
+  { label: 'Buyers', roles: ['CLIENT'] },
 ];
 
 interface Span {

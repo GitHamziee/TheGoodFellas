@@ -201,9 +201,9 @@ export class AdminChargeBacks implements OnInit {
   readonly planOptions = [{ value: '', label: 'All plans' }, ...PLAN_TYPE_OPTIONS, { value: 'NONE', label: 'No plan' }];
   readonly statusOptions = [
     { value: '', label: 'All statuses' },
-    { value: 'AWAITING', label: 'Waiting for a new client' },
+    { value: 'AWAITING', label: 'Waiting for a new buyer' },
     { value: 'SENT_BACK', label: 'Sent back for correction' },
-    { value: 'REASSIGNED', label: 'Given to a new client' },
+    { value: 'REASSIGNED', label: 'Given to a new buyer' },
     { value: 'WITH_ADMIN', label: 'Back with admin' },
   ];
 
@@ -246,7 +246,7 @@ export class AdminChargeBacks implements OnInit {
     const seen = new Map<string, string>();
     for (const r of this.allRows()) seen.set(r.client.id, r.client.name);
     return [
-      { value: '', label: 'All clients' },
+      { value: '', label: 'All buyers' },
       ...[...seen].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)),
     ];
   });
@@ -510,7 +510,7 @@ export class AdminChargeBacks implements OnInit {
       // Reassigning moves the lead out of the awaiting queue; its history row stays.
       this.leads.update((rows) => rows.filter((l) => l.id !== lead.id));
       this.assignLead.set(null);
-      this.notice.set(`${lead.customerName} reassigned to ${client?.name ?? 'client'}.`);
+      this.notice.set(`${lead.customerName} reassigned to ${client?.name ?? 'buyer'}.`);
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not assign the lead.'));
     } finally {
@@ -554,7 +554,7 @@ export class AdminChargeBacks implements OnInit {
       const externalClient = this.externalClients().find((c) => c.id === externalClientId);
       this.leads.update((rows) => rows.filter((l) => l.id !== lead.id));
       this.assignExternalLead.set(null);
-      this.notice.set(`${lead.customerName} reassigned to ${externalClient?.name ?? 'external client'}.`);
+      this.notice.set(`${lead.customerName} reassigned to ${externalClient?.name ?? 'external buyer'}.`);
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not assign the lead.'));
     } finally {

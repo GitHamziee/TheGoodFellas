@@ -22,7 +22,7 @@ router.post(
   '/',
   asyncHandler(async (req, res) => {
     const result = await externalClientService.createExternalClient(req.body ?? {});
-    return sendResult(res, result, 'External client created', 201);
+    return sendResult(res, result, 'External buyer created', 201);
   })
 );
 
@@ -30,7 +30,7 @@ router.patch(
   '/:id',
   asyncHandler(async (req, res) => {
     const result = await externalClientService.updateExternalClient(req.params.id, req.body ?? {});
-    return sendResult(res, result, 'External client updated');
+    return sendResult(res, result, 'External buyer updated');
   })
 );
 

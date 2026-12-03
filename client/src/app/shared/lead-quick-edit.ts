@@ -17,12 +17,12 @@ import { apiErrorMessage } from '../core/api';
   selector: 'app-lead-quick-edit',
   imports: [FormsModule, Modal, Select, PhoneInput, ZipInput],
   template: `
-    <app-modal title="Edit lead" subtitle="Correct the details a client declined, then reassign." [wide]="true" (close)="closed.emit()">
+    <app-modal title="Edit lead" subtitle="Correct the details a buyer declined, then reassign." [wide]="true" (close)="closed.emit()">
       @if (error()) {
         <div class="error">{{ error() }}</div>
       }
       @if (lead().rejectionReason) {
-        <div class="warn">Client's Reason for declining: {{ lead().rejectionReason }}</div>
+        <div class="warn">Buyer's Reason for declining: {{ lead().rejectionReason }}</div>
       }
 
       <div class="form-grid">

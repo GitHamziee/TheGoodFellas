@@ -53,7 +53,7 @@ export class Services {
         'Our own media, our own numbers — no purchased lists',
         'Inbound intent, not cold outbound dialling',
         'Campaigns tuned per vertical and per state',
-        'Exclusive to one client — never resold',
+        'Exclusive to one buyer — never resold',
       ],
     },
     {

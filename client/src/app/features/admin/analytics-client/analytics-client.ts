@@ -14,7 +14,7 @@ import { reloadOnChange } from '../../../core/live-reload';
     <app-page-hero
       eyebrow="Analytics"
       title="Sales by plan"
-      sub="Expected revenue ($) from approved leads — count × that client's cost for the plan. Handed-off external-client leads aren't included (no pricing exists for those). Not a record of money actually collected; see the Expenses page for that."
+      sub="Expected revenue ($) from approved leads — count × that buyer's cost for the plan. Handed-off external-buyer leads aren't included (no pricing exists for those). Not a record of money actually collected; see the Expenses page for that."
       tone="teal"
       [count]="loading() ? '–' : formatMoney(totalRevenue())"
       countLabel="expected revenue"
@@ -36,7 +36,7 @@ import { reloadOnChange } from '../../../core/live-reload';
       @if (loading()) {
         <app-skeleton-rows [count]="5" />
       } @else if (rows().length === 0) {
-        <app-empty-state title="Nothing sold yet" hint="Once a client's leads are approved, their plan breakdown shows up here.">
+        <app-empty-state title="Nothing sold yet" hint="Once a buyer's leads are approved, their plan breakdown shows up here.">
           <svg lucideLayers></svg>
         </app-empty-state>
       } @else {
@@ -44,7 +44,7 @@ import { reloadOnChange } from '../../../core/live-reload';
           <table>
             <thead>
               <tr>
-                <th>Client</th>
+                <th>Buyer</th>
                 @for (opt of planTypeOptions; track opt.value) {
                   <th class="right">{{ opt.label }}</th>
                 }

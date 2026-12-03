@@ -96,7 +96,7 @@ export function suggestWhitelistEntry(ip: string): string {
   return `${ipv6NetworkPrefix(ip, 64)}/64`;
 }
 
-/** True for addresses that can never identify a real remote network — loopback, unspecified,
+/** True for addresses that can never identify a real remote network ï¿½ loopback, unspecified,
  * link-local and private ranges. Seeing one means the server is looking at its own proxy (or
  * the admin's own machine) rather than the visitor, so there is nothing sensible to whitelist. */
 export function isNonRoutableIp(ip: string): boolean {

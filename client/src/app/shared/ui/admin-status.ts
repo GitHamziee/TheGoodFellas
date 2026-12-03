@@ -58,7 +58,7 @@ export class AdminStatusBadge {
         <div class="form-grid">
           <label class="full">
             <span>Reason <span class="hint">Optional</span></span>
-            <input type="text" maxlength="200" [(ngModel)]="declineReason" name="declineReason" placeholder="e.g. Client declined on call" />
+            <input type="text" maxlength="200" [(ngModel)]="declineReason" name="declineReason" placeholder="e.g. Buyer declined on call" />
           </label>
         </div>
         <div footer>

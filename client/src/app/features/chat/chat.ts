@@ -84,7 +84,7 @@ const BLOCK_GAP_MS = 5 * 60 * 1000;
 const NAME_COLORS = ['#b8952c', '#92592c', '#46586a', '#5c6a38', '#9c4f34', '#3d6b60'];
 
 const GROUP_SECTIONS: { role: GroupCandidate['role']; title: string }[] = [
-  { role: 'CLIENT', title: 'Clients' },
+  { role: 'CLIENT', title: 'Buyers' },
   { role: 'MANAGER', title: 'Managers' },
   { role: 'TEAM_LEAD', title: 'Team Leads' },
   { role: 'ADMIN', title: 'Admins' },

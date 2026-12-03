@@ -2,7 +2,7 @@
   <app-page-hero
     eyebrow="Resources"
     title="State Sheet"
-    sub="Which clients cover each state, and the carriers each of them supports there."
+    sub="Which buyers cover each state, and the carriers each of them supports there."
     tone="teal"
     [count]="loading() ? '–' : stats().statesCovered + ' / ' + stats().totalStates"
     countLabel="states covered"
@@ -11,7 +11,7 @@
   </app-page-hero>
 
   <div class="stats-row">
-    <app-stat-tile [value]="stats().clients" label="Clients" tone="tone-f">
+    <app-stat-tile [value]="stats().clients" label="Buyers" tone="tone-f">
       <svg lucideUsers></svg>
     </app-stat-tile>
     <app-stat-tile [value]="stats().carriers" label="Carriers" tone="tone-c">
@@ -29,7 +29,7 @@
   <div class="toolbar">
     <app-search-box
       [value]="search()"
-      placeholder="Search by state, client, or carrier…"
+      placeholder="Search by state, buyer, or carrier…"
       (valueChange)="search.set($event)"
     />
     <div class="pills">
@@ -65,11 +65,11 @@
                   <span class="cv-status cv-status--none">No coverage</span>
                 }
               </div>
-              <span class="cv-sub">Coverage across all clients</span>
+              <span class="cv-sub">Coverage across all buyers</span>
             </div>
             <div class="cv-spacer"></div>
             <div class="cv-stats">
-              <div class="cv-stat"><span class="cv-stat-value">{{ row.clients.length }}</span><span class="cv-stat-label">Clients</span></div>
+              <div class="cv-stat"><span class="cv-stat-value">{{ row.clients.length }}</span><span class="cv-stat-label">Buyers</span></div>
               <div class="cv-stat"><span class="cv-stat-value">{{ row.carriers.length }}</span><span class="cv-stat-label">Carriers</span></div>
               <div class="cv-stat"><span class="cv-stat-value">{{ row.planCount }}</span><span class="cv-stat-label">Plans</span></div>
             </div>
@@ -88,8 +88,8 @@
           @if (expanded() === row.state) {
             @if (activeClient(row); as client) {
               <div class="cv-body">
-                <nav class="cv-clients" [attr.aria-label]="'Clients in ' + row.state">
-                  <span class="cv-eyebrow">Clients · {{ row.clients.length }}</span>
+                <nav class="cv-clients" [attr.aria-label]="'Buyers in ' + row.state">
+                  <span class="cv-eyebrow">Buyers · {{ row.clients.length }}</span>
                   @for (b of row.breakdown; track b.name) {
                     <button type="button" class="cv-client" [attr.aria-current]="b.name === client.name" (click)="pickClient(row.state, b.name)">
                       <span class="cv-client-avatar">{{ b.initials }}</span>
@@ -200,7 +200,7 @@
                 </div>
               </div>
             } @else {
-              <div class="cv-empty cv-empty--panel">No coverage yet — add a client's licensed states on the Users page.</div>
+              <div class="cv-empty cv-empty--panel">No coverage yet — add a buyer's licensed states on the Users page.</div>
             }
           }
         </section>

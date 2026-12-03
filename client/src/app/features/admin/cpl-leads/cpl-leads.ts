@@ -609,7 +609,7 @@ export class AdminCplLeads implements OnInit {
       const updated = await this.leadService.assignLead(lead.id, clientId);
       this.leads.update((rows) => rows.map((l) => (l.id === lead.id ? updated : l)));
       this.assignLead.set(null);
-      this.assignedLead.set({ lead: updated, to: updated.client?.name ?? 'client' });
+      this.assignedLead.set({ lead: updated, to: updated.client?.name ?? 'buyer' });
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not assign the lead.'));
     } finally {
@@ -637,7 +637,7 @@ export class AdminCplLeads implements OnInit {
       const updated = await this.leadService.assignLeadExternal(lead.id, externalClientId);
       this.leads.update((rows) => rows.map((l) => (l.id === lead.id ? updated : l)));
       this.assignExternalLead.set(null);
-      this.assignedLead.set({ lead: updated, to: updated.externalClient?.name ?? 'external client' });
+      this.assignedLead.set({ lead: updated, to: updated.externalClient?.name ?? 'external buyer' });
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not assign the lead.'));
     } finally {

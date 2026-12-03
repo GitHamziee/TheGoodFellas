@@ -84,7 +84,7 @@ async function resolveSuggestedClientId(raw: unknown): Promise<{ suggestedClient
   if (raw === undefined || raw === null || raw === '') return {};
   if (typeof raw !== 'string') return { error: 'Invalid suggestedClientId' };
   const client = await prisma.user.findUnique({ where: { id: raw } });
-  if (!client || client.role !== 'CLIENT') return { error: 'Selected client is invalid' };
+  if (!client || client.role !== 'CLIENT') return { error: 'Selected buyer is invalid' };
   return { suggestedClientId: raw };
 }
 
@@ -656,7 +656,7 @@ export async function assignLeadToClient(leadId: string, clientId: string, actor
   }
 
   const client = await prisma.user.findUnique({ where: { id: clientId } });
-  if (!client || client.role !== 'CLIENT') return { error: 'Selected client is invalid', status: 400 };
+  if (!client || client.role !== 'CLIENT') return { error: 'Selected buyer is invalid', status: 400 };
 
   const updated = await prisma.lead.updateMany({
     where: { id: leadId, status: lead.status },
@@ -690,7 +690,7 @@ export async function assignLeadToExternalClient(
   }
 
   const externalClient = await prisma.externalClient.findUnique({ where: { id: externalClientId } });
-  if (!externalClient) return { error: 'Selected external client is invalid', status: 400 };
+  if (!externalClient) return { error: 'Selected external buyer is invalid', status: 400 };
 
   const updated = await prisma.lead.updateMany({
     where: { id: leadId, status: lead.status },
@@ -1018,7 +1018,7 @@ export async function setLeadAdminStatus(
       return { error: 'Underwriting Review, Approved and Declined no longer apply once a paid lead is Approval Confirmed', status: 400 };
     }
     if (!(TRACKABLE_STATUSES as readonly string[]).includes(current.status)) {
-      return { error: 'Tracking status can only be set on leads in the admin queue or assigned to a client', status: 400 };
+      return { error: 'Tracking status can only be set on leads in the admin queue or assigned to a buyer', status: 400 };
     }
   }
 
@@ -1188,7 +1188,7 @@ export async function markLeadChargedBack(
   if (!(MONEY_STATUSES as readonly string[]).includes(lead.status) || lead.paymentStatus !== 'PAID') {
     return { error: 'Only an assigned, paid lead can be charged back', status: 400 };
   }
-  if (!lead.clientId) return { error: 'Lead has no client on record', status: 400 };
+  if (!lead.clientId) return { error: 'Lead has no buyer on record', status: 400 };
 
   const pkr = Math.trunc(amountNum);
 
@@ -2024,14 +2024,14 @@ export async function acceptLead(leadId: string, clientId: string): Promise<Serv
   void notifyRoles(ADMIN_TEAM, {
     kind: 'success',
     title: 'Lead accepted',
-    message: `A client accepted ${who(lead.customerName)}.`,
+    message: `A buyer accepted ${who(lead.customerName)}.`,
     page: 'ADMIN_LEADS',
     leadId: lead.id,
   });
   void notifyUsers([lead.closerId, lead.juniorCloserId], {
     kind: 'success',
     title: 'Your lead was accepted',
-    message: `${who(lead.customerName)} was accepted by the client.`,
+    message: `${who(lead.customerName)} was accepted by the buyer.`,
     page: 'HISTORY',
     leadId: lead.id,
   });
@@ -2057,11 +2057,11 @@ export async function rejectLead(leadId: string, clientId: string, reason?: stri
   const updated = await prisma.lead.updateMany({
     where: { id: leadId, status: 'ASSIGNED', clientId },
     data: toCloser
-      ? { status: 'RETURNED_TO_CLOSER', clientId: null, rejectionReason: trimmed, adminStatus: null, returnReason: trimmed ?? 'Rejected by client' }
+      ? { status: 'RETURNED_TO_CLOSER', clientId: null, rejectionReason: trimmed, adminStatus: null, returnReason: trimmed ?? 'Rejected by buyer' }
       : toJunior
-      ? { status: 'RETURNED_TO_JUNIOR', clientId: null, rejectionReason: trimmed, adminStatus: null, returnReason: trimmed ?? 'Rejected by client' }
+      ? { status: 'RETURNED_TO_JUNIOR', clientId: null, rejectionReason: trimmed, adminStatus: null, returnReason: trimmed ?? 'Rejected by buyer' }
       : toRetention
-      ? { status: 'RETURNED_TO_RETENTION', clientId: null, rejectionReason: trimmed ?? 'Rejected by client', adminStatus: null, returnReason: trimmed ?? 'Rejected by client' }
+      ? { status: 'RETURNED_TO_RETENTION', clientId: null, rejectionReason: trimmed ?? 'Rejected by buyer', adminStatus: null, returnReason: trimmed ?? 'Rejected by buyer' }
       : { status: 'REJECTED', clientId: null, rejectionReason: reason ?? null, adminStatus: null },
   });
   if (updated.count === 0) return { error: 'Lead was already updated', status: 409 };
@@ -2071,7 +2071,7 @@ export async function rejectLead(leadId: string, clientId: string, reason?: stri
   if (toCloser) {
     void notifyUsers([lead.closerId], {
       kind: 'warning',
-      title: 'Client rejected your lead',
+      title: 'Buyer rejected your lead',
       message: `${who(lead.customerName)} needs a re-write.${why}`,
       page: 'RETURNED',
       leadId: lead.id,
@@ -2080,7 +2080,7 @@ export async function rejectLead(leadId: string, clientId: string, reason?: stri
   if (toJunior) {
     void notifyUsers([lead.juniorCloserId], {
       kind: 'warning',
-      title: 'Client rejected your lead',
+      title: 'Buyer rejected your lead',
       message: `${who(lead.customerName)} needs a re-write.${why}`,
       page: 'RETURNED',
       leadId: lead.id,
@@ -2089,7 +2089,7 @@ export async function rejectLead(leadId: string, clientId: string, reason?: stri
   if (toRetention) {
     void notifyUsers([lead.retentionId], {
       kind: 'warning',
-      title: 'Client rejected your lead',
+      title: 'Buyer rejected your lead',
       message: `${who(lead.customerName)} needs a re-write.${why}`,
       page: 'RETURNED',
       leadId: lead.id,
@@ -2097,7 +2097,7 @@ export async function rejectLead(leadId: string, clientId: string, reason?: stri
   }
   void notifyRoles(ADMIN_TEAM, {
     kind: 'danger',
-    title: 'Lead rejected by client',
+    title: 'Lead rejected by buyer',
     message: `${who(lead.customerName)} was rejected.${why}`,
     page: 'ADMIN_LEADS',
     leadId: lead.id,

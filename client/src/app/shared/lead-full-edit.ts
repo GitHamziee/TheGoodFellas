@@ -241,7 +241,7 @@ const FORM_KEYS = [
                 <input type="text" name="carrierName" [(ngModel)]="form['carrierName']" />
               </label>
               <label>
-                Client lead ID
+                Buyer lead ID
                 <input type="text" name="clientLeadId" [(ngModel)]="form['clientLeadId']" />
               </label>
               <label>

@@ -12,7 +12,7 @@ export class About {
   readonly values = [
     {
       title: 'Exclusivity',
-      desc: 'Every call we generate is worked once, for one client. Nothing is shared, recycled or sold on a second time.',
+      desc: 'Every call we generate is worked once, for one buyer. Nothing is shared, recycled or sold on a second time.',
       icon: 'target',
     },
     {

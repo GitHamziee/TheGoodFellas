@@ -28,7 +28,7 @@ const STALE_AFTER_DAYS = 2;
 const FLOW: { status: LeadStatus; label: string; owner: string; mine: boolean }[] = [
   { status: 'NEW', label: 'Intake', owner: 'With closer', mine: false },
   { status: 'SUBMITTED', label: 'Review', owner: 'With you', mine: true },
-  { status: 'ASSIGNED', label: 'Offered', owner: 'With client', mine: false },
+  { status: 'ASSIGNED', label: 'Offered', owner: 'With buyer', mine: false },
   { status: 'ACCEPTED', label: 'Approved', owner: 'Closed', mine: false },
 ];
 

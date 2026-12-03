@@ -162,7 +162,7 @@ export async function updateExternalClient(
   input: ExternalClientInput
 ): Promise<ServiceResult<{ externalClient: unknown }>> {
   const existing = await prisma.externalClient.findUnique({ where: { id }, select: { id: true, states: true } });
-  if (!existing) return { error: 'External client not found', status: 404 };
+  if (!existing) return { error: 'External buyer not found', status: 404 };
 
   const result = validate(input, false);
   if ('error' in result) return { error: result.error, status: 400 };

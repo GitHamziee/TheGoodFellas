@@ -20,7 +20,7 @@
             <svg lucideArrowRight></svg>
           </a>
         } @else {
-          <a class="btn-hero" routerLink="/login">Client Portal</a>
+          <a class="btn-hero" routerLink="/login">Buyer Portal</a>
         }
       </div>
 
@@ -53,7 +53,7 @@
           @if (isAuthenticated()) {
             <a class="btn-hero" [routerLink]="homeUrl()" (click)="closeMenu()">Go to Dashboard</a>
           } @else {
-            <a class="btn-hero" routerLink="/login" (click)="closeMenu()">Client Portal</a>
+            <a class="btn-hero" routerLink="/login" (click)="closeMenu()">Buyer Portal</a>
           }
         </div>
       </div>
@@ -94,7 +94,7 @@
 
       <div class="pub-footer__col">
         <div class="pub-footer__heading">Account</div>
-        <a routerLink="/login">Client Portal</a>
+        <a routerLink="/login">Buyer Portal</a>
       </div>
     </div>
 

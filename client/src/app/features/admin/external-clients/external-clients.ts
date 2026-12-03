@@ -117,7 +117,7 @@ export class AdminExternalClients implements OnInit {
     try {
       this.externalClients.set(await this.externalClientService.list());
     } catch {
-      this.error.set('Could not load external clients. Refresh to try again.');
+      this.error.set('Could not load external buyers. Refresh to try again.');
     } finally {
       this.loading.set(false);
     }
@@ -255,7 +255,7 @@ export class AdminExternalClients implements OnInit {
       this.showCreate.set(false);
       this.notice.set(`Created ${created.name}.`);
     } catch (err) {
-      this.error.set(apiErrorMessage(err, 'Could not create the external client.'));
+      this.error.set(apiErrorMessage(err, 'Could not create the external buyer.'));
     } finally {
       this.creating.set(false);
     }

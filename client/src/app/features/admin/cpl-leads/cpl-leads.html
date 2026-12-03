@@ -222,7 +222,7 @@
           <svg lucideFileText></svg>
         </app-empty-state>
       } @else {
-        <app-empty-state title="No CPL leads with a client yet">
+        <app-empty-state title="No CPL leads with a buyer yet">
           <svg lucideFileText></svg>
         </app-empty-state>
       }
@@ -245,7 +245,7 @@
                 Customer <span class="arrow">{{ sortArrow('customerName') }}</span>
               </th>
               <th class="hide-sm">Junior closer</th>
-              <th class="hide-md">Client</th>
+              <th class="hide-md">Buyer</th>
               <th class="hide-md">DM / Bank</th>
               <th class="hide-md">Payment</th>
               <th>Tracking</th>
@@ -361,7 +361,7 @@
           <svg lucideBuilding2></svg> Assign to external
         </button>
         <button type="button" class="btn" (click)="detailLead.set(null); openAssign(lead)">
-          <svg lucideUserCheck></svg> Assign to client
+          <svg lucideUserCheck></svg> Assign to buyer
         </button>
       }
       @if (isEligibleForBatchPaid(lead)) {
@@ -436,7 +436,7 @@
 @if (assignLead(); as lead) {
   <app-modal
     title="Assign lead"
-    [subtitle]="'Choose which client receives ' + lead.customerName"
+    [subtitle]="'Choose which buyer receives ' + lead.customerName"
     (close)="assignLead.set(null)"
   >
     @if (error()) {
@@ -445,7 +445,7 @@
 
     <app-search-box
       [value]="clientSearch()"
-      placeholder="Search clients by name or email…"
+      placeholder="Search buyers by name or email…"
       (valueChange)="clientSearch.set($event)"
     />
 
@@ -467,7 +467,7 @@
           }
         </button>
       } @empty {
-        <app-empty-state title="No clients match" hint="Clear the search to see everyone.">
+        <app-empty-state title="No buyers match" hint="Clear the search to see everyone.">
           <svg lucideUserCheck></svg>
         </app-empty-state>
       }
@@ -493,8 +493,8 @@
 <!-- Assign external -->
 @if (assignExternalLead(); as lead) {
   <app-modal
-    title="Assign to external client"
-    [subtitle]="'Choose which external client receives ' + lead.customerName"
+    title="Assign to external buyer"
+    [subtitle]="'Choose which external buyer receives ' + lead.customerName"
     (close)="assignExternalLead.set(null)"
   >
     @if (error()) {
@@ -503,7 +503,7 @@
 
     <app-search-box
       [value]="externalClientSearch()"
-      placeholder="Search external clients by name, company, or email…"
+      placeholder="Search external buyers by name, company, or email…"
       (valueChange)="externalClientSearch.set($event)"
     />
 
@@ -525,7 +525,7 @@
           }
         </button>
       } @empty {
-        <app-empty-state title="No external clients match" hint="Clear the search to see everyone.">
+        <app-empty-state title="No external buyers match" hint="Clear the search to see everyone.">
           <svg lucideBuilding2></svg>
         </app-empty-state>
       }

@@ -1,15 +1,15 @@
 <div class="page">
   <app-page-hero
     eyebrow="People"
-    title="External Clients"
+    title="External Buyers"
     sub="Outside parties who receive leads for record-keeping only — no login."
     tone="steel"
     [count]="loading() ? '–' : stats().total"
-    countLabel="external clients"
+    countLabel="external buyers"
   >
     <svg lucideBuilding2></svg>
       <button type="button" class="btn" (click)="openCreate()">
-        <svg lucideUserPlus></svg> New External Client
+        <svg lucideUserPlus></svg> New External Buyer
       </button>
   </app-page-hero>
 
@@ -31,11 +31,11 @@
       <app-skeleton-rows [count]="6" />
     } @else if (view.total() === 0) {
       @if (view.isFiltered()) {
-        <app-empty-state title="No external clients match" hint="Try a different search term or clear the filters.">
+        <app-empty-state title="No external buyers match" hint="Try a different search term or clear the filters.">
           <svg lucideBuilding2></svg>
         </app-empty-state>
       } @else {
-        <app-empty-state title="No external clients yet" hint="Create one to start assigning leads to them from the Queue.">
+        <app-empty-state title="No external buyers yet" hint="Create one to start assigning leads to them from the Queue.">
           <svg lucideBuilding2></svg>
         </app-empty-state>
       }
@@ -89,7 +89,7 @@
 <!-- Create -->
 @if (showCreate()) {
   <app-modal
-    title="New External Client"
+    title="New External Buyer"
     subtitle="Bookkeeping only — this person never logs in."
     [wide]="true"
     (close)="showCreate.set(false)"
@@ -299,7 +299,7 @@
 <!-- Detail / edit -->
 @if (selected(); as client) {
   @if (draft(); as d) {
-    <app-modal title="External Client" [subtitle]="client.name" [wide]="true" (close)="selected.set(null)">
+    <app-modal title="External Buyer" [subtitle]="client.name" [wide]="true" (close)="selected.set(null)">
       @if (error()) {
         <div class="error">{{ error() }}</div>
       }

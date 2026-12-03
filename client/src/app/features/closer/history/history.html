@@ -73,7 +73,7 @@
               <th class="sortable" (click)="view.toggleSort('customerName')">
                 Customer <span class="arrow">{{ sortArrow('customerName') }}</span>
               </th>
-              <th class="hide-md">Client</th>
+              <th class="hide-md">Buyer</th>
               <th class="sortable" (click)="view.toggleSort('status')">
                 Outcome <span class="arrow">{{ sortArrow('status') }}</span>
               </th>
@@ -127,7 +127,7 @@
 
     <div class="detail-grid stack-top">
       <app-detail label="Customer" [value]="lead.customerName" />
-      <app-detail label="Assigned client" [value]="lead.client?.name" />
+      <app-detail label="Assigned buyer" [value]="lead.client?.name" />
       <app-detail label="Submitted" [value]="formatDateTime(lead.createdAt)" />
       <div class="detail">
         <div>

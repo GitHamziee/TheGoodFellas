@@ -193,7 +193,7 @@ export async function updateClientPricing(
 ): Promise<{ data: { user: Awaited<ReturnType<typeof getUserById>> } } | { error: string; status: number }> {
   const user = await prisma.user.findUnique({ where: { id }, select: { role: true } });
   if (!user) return { error: "User not found", status: 404 };
-  if (user.role !== "CLIENT") return { error: "Only client accounts carry plan pricing", status: 400 };
+  if (user.role !== "CLIENT") return { error: "Only buyer accounts carry plan pricing", status: 400 };
 
   const data: Record<string, number | null> = {};
   for (const key of PLAN_COST_KEYS) {
@@ -226,7 +226,7 @@ export async function updateClientCoverage(
 ): Promise<{ data: { user: Awaited<ReturnType<typeof getUserById>> } } | { error: string; status: number }> {
   const user = await prisma.user.findUnique({ where: { id }, select: { role: true, states: true } });
   if (!user) return { error: "User not found", status: 404 };
-  if (user.role !== "CLIENT") return { error: "Only client accounts carry state/carrier coverage", status: 400 };
+  if (user.role !== "CLIENT") return { error: "Only buyer accounts carry state/carrier coverage", status: 400 };
 
   const data: Record<string, string[] | boolean> = {};
 
@@ -250,7 +250,7 @@ export async function updateClientCoverage(
   if (statePlans && "error" in statePlans) return { error: statePlans.error, status: 400 };
   const finalStates = states ? states.value : user.states;
   if (statePlans && statePlans.value.some((p) => !finalStates.includes(p.state))) {
-    return { error: "Plans given for a state the client is not licensed in", status: 400 };
+    return { error: "Plans given for a state the buyer is not licensed in", status: 400 };
   }
 
   await prisma.$transaction(async (tx) => {
@@ -294,11 +294,11 @@ export async function updateClientStateCarriers(
 ): Promise<{ data: { user: Awaited<ReturnType<typeof getUserById>> } } | { error: string; status: number }> {
   const user = await prisma.user.findUnique({ where: { id }, select: { role: true, states: true } });
   if (!user) return { error: "User not found", status: 404 };
-  if (user.role !== "CLIENT") return { error: "Only client accounts carry state/carrier coverage", status: 400 };
+  if (user.role !== "CLIENT") return { error: "Only buyer accounts carry state/carrier coverage", status: 400 };
 
   const { state } = input;
   if (typeof state !== "string" || !isValidState(state)) return { error: "Invalid state", status: 400 };
-  if (!user.states.includes(state)) return { error: "Client is not licensed in this state", status: 400 };
+  if (!user.states.includes(state)) return { error: "Buyer is not licensed in this state", status: 400 };
 
   const carriers = parseCarriers(input.carriers);
   if (carriers && "error" in carriers) return { error: carriers.error, status: 400 };

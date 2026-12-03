@@ -2,7 +2,7 @@
   <app-page-hero
     eyebrow="Security"
     title="IP Whitelist"
-    sub="Admin and Client accounts can sign in from anywhere. Every other role only works from an IP whitelisted here. Don't know your office's IP — use &quot;Add this network&quot; from a computer sitting on it."
+    sub="Admin and Buyer accounts can sign in from anywhere. Every other role only works from an IP whitelisted here. Don't know your office's IP — use &quot;Add this network&quot; from a computer sitting on it."
     tone="clay"
     [count]="loading() ? '–' : ips().length"
     countLabel="whitelisted addresses"
@@ -36,7 +36,7 @@
       @if (ips().length === 0) {
         <app-empty-state
           title="No IPs whitelisted yet"
-          hint="From a computer on your office network, click 'Add this network' above — otherwise no one outside Admin/Client will be able to sign in."
+          hint="From a computer on your office network, click 'Add this network' above — otherwise no one outside Admin/Buyer will be able to sign in."
         >
           <svg lucideShield></svg>
         </app-empty-state>

@@ -279,7 +279,7 @@ router.patch(
     if (!externalClientId || typeof externalClientId !== 'string') return apiError(res, 'externalClientId is required', 400);
 
     const result = await leadService.assignLeadToExternalClient(req.params.id, externalClientId, req.user!.id);
-    return sendResult(res, result, 'Lead assigned to external client');
+    return sendResult(res, result, 'Lead assigned to external buyer');
   })
 );
 

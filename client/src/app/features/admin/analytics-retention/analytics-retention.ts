@@ -8,7 +8,7 @@ import { reloadOnChange } from '../../../core/live-reload';
   imports: [OutcomeAnalytics],
   template: `
     <app-outcome-analytics
-      subtitle="How each retention person's submitted leads end up, once a client has decided."
+      subtitle="How each retention person's submitted leads end up, once a buyer has decided."
       peopleLabel="Retention"
       emptyTitle="No retention accounts yet"
       emptyHint="Create retention accounts and their lead outcomes will show up here."

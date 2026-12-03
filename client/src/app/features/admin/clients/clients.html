@@ -1,15 +1,15 @@
 <div class="page">
   <app-page-hero
     eyebrow="People"
-    title="Clients"
+    title="Buyers"
     sub="Accounts that receive leads — pricing, licensed states, and carriers."
     tone="steel"
     [count]="loading() ? '–' : stats().total"
-    countLabel="client accounts"
+    countLabel="buyer accounts"
   >
     <svg lucideBriefcase></svg>
       <button type="button" class="btn" (click)="openCreate()">
-        <svg lucideUserPlus></svg> New client
+        <svg lucideUserPlus></svg> New buyer
       </button>
   </app-page-hero>
 
@@ -52,11 +52,11 @@
       <app-skeleton-rows [count]="6" />
     } @else if (view.total() === 0) {
       @if (view.isFiltered()) {
-        <app-empty-state title="No clients match" hint="Try a different search term.">
+        <app-empty-state title="No buyers match" hint="Try a different search term.">
           <svg lucideBriefcase></svg>
         </app-empty-state>
       } @else {
-        <app-empty-state title="No clients yet" hint="Create the first client account to get started.">
+        <app-empty-state title="No buyers yet" hint="Create the first buyer account to get started.">
           <svg lucideBriefcase></svg>
         </app-empty-state>
       }
@@ -113,7 +113,7 @@
 <!-- Create client -->
 @if (showCreate()) {
   <app-modal
-    title="New client"
+    title="New buyer"
     [xl]="true"
     (close)="showCreate.set(false)"
   >
@@ -157,7 +157,7 @@
         @if (creating()) {
           <span class="spinner"></span> Creating…
         } @else {
-          <svg lucideUserPlus></svg> Create client
+          <svg lucideUserPlus></svg> Create buyer
         }
       </button>
     </div>
@@ -309,7 +309,7 @@
 </ng-template>
 
 <!-- States, each with its own carriers, each carrier with its own plans — shared by the New
-     client modal and the detail modal. Edits auto-save in the detail modal (see clients.ts). -->
+     buyer modal and the detail modal. Edits auto-save in the detail modal (see clients.ts). -->
 <ng-template #coverageEditor>
   <div class="section">
     <h4 class="section-title">

@@ -10,8 +10,8 @@ export const MONEY_STATUSES: LeadStatus[] = ['ASSIGNED', 'ACCEPTED', 'ASSIGNED_E
 export const TRACKABLE_STATUSES: LeadStatus[] = [...MONEY_STATUSES, 'SUBMITTED', 'CHARGED_BACK'];
 
 export const ADMIN_STATUS_OPTIONS: { value: LeadAdminStatus; label: string }[] = [
-  { value: 'CLIENT_PAID', label: 'Client Paid' },
-  { value: 'CLIENT_UNPAID', label: 'Client Unpaid' },
+  { value: 'CLIENT_PAID', label: 'Buyer Paid' },
+  { value: 'CLIENT_UNPAID', label: 'Buyer Unpaid' },
   { value: 'APPROVAL_CONFIRMED', label: 'Approval Confirmed' },
   { value: 'UNDERWRITING_REVIEW', label: 'Underwriting Review' },
   { value: 'APPROVED', label: 'Approved' },

@@ -81,7 +81,7 @@ export class Contact {
   readonly faqs = [
     {
       q: 'Are the leads exclusive?',
-      a: 'Yes. Every call we generate is worked once, for one client. Nothing is shared with a second buyer, resold later, or recycled from an older campaign.',
+      a: 'Yes. Every call we generate is worked once, for one buyer. Nothing is shared with a second buyer, resold later, or recycled from an older campaign.',
     },
     {
       q: 'What counts as a live transfer?',
@@ -97,7 +97,7 @@ export class Contact {
     },
     {
       q: 'What do we get besides the call?',
-      a: 'A client portal account. You review each lead we assign, approve or decline it, and track everything through to a written policy with a live status on each one.',
+      a: 'A buyer portal account. You review each lead we assign, approve or decline it, and track everything through to a written policy with a live status on each one.',
     },
     {
       q: 'How is our customer data handled?',

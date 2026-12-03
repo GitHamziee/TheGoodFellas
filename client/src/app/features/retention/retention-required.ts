@@ -63,7 +63,7 @@ export function retentionMissing(f: RetentionSubmitInput, needsLeadId = false): 
     if (blank(b.relation)) out.push({ key: `extraBeneficiaryRelation${i}`, label: `Beneficiary ${i + 2} relation` });
   });
 
-  need('suggestedClientId', 'Suggested client');
+  need('suggestedClientId', 'Suggested buyer');
   if (needsLeadId) need('clientLeadId', 'Lead ID');
   need('carrierName', 'Carrier name');
   need('planType', 'Plan type');

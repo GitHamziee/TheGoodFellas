@@ -68,7 +68,7 @@ const analyticsTabs = (p: string) =>
     { label: 'Junior Closers', path: `${p}/analytics/junior-closers` },
     { label: 'Closers', path: `${p}/analytics/closers` },
     { label: 'Retention', path: `${p}/analytics/retention` },
-    { label: 'Clients', path: `${p}/analytics/clients` },
+    { label: 'Buyers', path: `${p}/analytics/clients` },
   ]);
 
 const qaTabs = (p: string) =>
@@ -120,8 +120,8 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     ]),
     group('People', 'users', [
       { label: 'Team', path: '/admin/team' },
-      { label: 'Clients', path: '/admin/clients' },
-      { label: 'External Clients', path: '/admin/external-clients' },
+      { label: 'Buyers', path: '/admin/clients' },
+      { label: 'External Buyers', path: '/admin/external-clients' },
     ]),
     group('Money', 'expenses', [
       { label: 'Expenses', path: '/admin/expenses' },
@@ -150,8 +150,8 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     ]),
     group('People', 'users', [
       { label: 'Team', path: '/manager/team' },
-      { label: 'Clients', path: '/manager/clients' },
-      { label: 'External Clients', path: '/manager/external-clients' },
+      { label: 'Buyers', path: '/manager/clients' },
+      { label: 'External Buyers', path: '/manager/external-clients' },
     ]),
     analyticsTabs('/manager'),
     qaTabs('/manager'),
@@ -231,7 +231,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   JUNIOR_CLOSER: 'Junior Closer',
   CLOSER: 'Closer',
   ADMIN: 'Admin',
-  CLIENT: 'Client',
+  CLIENT: 'Buyer',
   TEAM_LEAD: 'Team Lead',
   QA_JUNIOR_CLOSER: 'QA — Junior Closer',
   QA_CLOSER: 'QA — Closer',
