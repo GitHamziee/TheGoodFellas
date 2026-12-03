@@ -90,7 +90,7 @@ export class QaReviewQueue implements OnInit {
 
   readonly view = createListView<QaRow>({
     source: this.leads,
-    searchFields: (l) => [l.customerName, l.phone, l.state, l.carrierName, l.retention?.name],
+    searchFields: (l) => [l.customerName, l.clientLeadId, l.phone, l.state, l.carrierName, l.retention?.name],
     statusOf: (l) => {
       const d = this.daysWaiting(l);
       return d === 0 ? 'today' : d >= 3 ? 'late' : 'mid';

@@ -194,7 +194,7 @@ export class QaCallReport implements OnInit {
 
   readonly logView = createListView<CallReviewIssue>({
     source: this.scoped,
-    searchFields: (i) => [i.reviewee.name, i.reviewer.name, i.comment, i.lead?.customerName],
+    searchFields: (i) => [i.reviewee.name, i.reviewer.name, i.comment, i.lead?.customerName, i.lead?.clientLeadId],
     sorters: {
       person: (i) => i.reviewee.name,
       lead: (i) => i.lead?.customerName,

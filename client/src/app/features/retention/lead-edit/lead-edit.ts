@@ -135,10 +135,22 @@ export class RetentionLeadEdit implements OnInit {
   readonly showDraftReasonError = signal(false);
   readonly draftModalOpen = signal(false);
   readonly lead = signal<Lead | null>(null);
-  /** The Retention Manager edits any retention lead through this same form; it saves in place
-   *  (no status change, no draft/callback) and the edit is logged for Admin. */
-  readonly managerMode = computed(() => this.auth.role() === 'RETENTION_MANAGER');
-  readonly backPath = computed(() => (this.managerMode() ? '/retention-manager/leads' : '/retention/leads'));
+  /** Everyone but Retention staff — the Retention Manager (any retention lead) and Admin/Manager
+   *  (unassigned imports) — saves in place through this same form: no status change, no
+   *  draft/callback, and the edit is logged. */
+  readonly editOnly = computed(() => this.auth.role() !== 'RETENTION');
+  readonly backPath = computed(() => {
+    switch (this.auth.role()) {
+      case 'ADMIN':
+        return '/admin/retention';
+      case 'MANAGER':
+        return '/manager/retention';
+      case 'RETENTION_MANAGER':
+        return '/retention-manager/leads';
+      default:
+        return '/retention/leads';
+    }
+  });
   /** Follow-up notes the Retention Manager left on this lead (only readable on your own leads). */
   readonly notes = signal<LeadNote[]>([]);
   readonly formatDateTime = formatDateTime;
@@ -224,12 +236,12 @@ export class RetentionLeadEdit implements OnInit {
     return !!r && r.length !== 9;
   });
 
-  /** Required fields still empty. The Retention Manager edits leads in place (often older,
-   *  incomplete ones), so only the original name/phone/state minimum applies to him. */
+  /** Required fields still empty. Edit-in-place works on older or freshly imported, incomplete
+   *  leads, so only the name/phone/state minimum applies there. */
   readonly missingFields = computed(() => {
     this.revision();
     const all = retentionMissing(this.form, this.needsLeadId());
-    return this.managerMode() ? all.filter((m) => MANAGER_REQUIRED.includes(m.key)) : all;
+    return this.editOnly() ? all.filter((m) => MANAGER_REQUIRED.includes(m.key)) : all;
   });
   private readonly missingKeys = computed(() => new Set(this.missingFields().map((m) => m.key)));
 
@@ -258,7 +270,7 @@ export class RetentionLeadEdit implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      if (!this.managerMode()) this.coverage.set(await this.userService.getStateSheet());
+      if (this.auth.role() !== 'RETENTION_MANAGER') this.coverage.set(await this.userService.getStateSheet());
     } catch {
       // Non-fatal — the client picker is optional, the rest of the form still works.
     }
@@ -425,7 +437,7 @@ export class RetentionLeadEdit implements OnInit {
       const payload = Object.fromEntries(
         Object.entries(this.form).filter(([, v]) => v !== '' && v !== null && v !== undefined),
       ) as RetentionSubmitInput;
-      if (this.managerMode()) {
+      if (this.editOnly()) {
         await this.leadService.editLead(this.leadId, payload);
         this.router.navigateByUrl(this.backPath());
         return;

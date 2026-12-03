@@ -230,7 +230,7 @@ export type ManagerAction = 'SUBMITTED' | 'EDITED' | 'NOTED';
 
 /** One row of the Retention Manager's own history — a lead he worked, and what he did to it. */
 export interface ManagerHistoryRow
-  extends Pick<Lead, 'id' | 'customerName' | 'status' | 'adminStatus' | 'createdAt' | 'updatedAt' | 'retention' | 'client'> {
+  extends Pick<Lead, 'id' | 'clientLeadId' | 'customerName' | 'status' | 'adminStatus' | 'createdAt' | 'updatedAt' | 'retention' | 'client'> {
   chargeBacks: Pick<ChargeBack, 'createdAt' | 'chargeMonth'>[];
   managerActions: ManagerAction[];
   workedAt: string;
@@ -241,6 +241,7 @@ export interface ManagerHistoryRow
  * though the full Lead carries it. */
 export interface LeadHistoryRow {
   id: string;
+  clientLeadId?: string | null;
   adminStatus?: LeadAdminStatus | null;
   customerName: string;
   status: LeadStatus;

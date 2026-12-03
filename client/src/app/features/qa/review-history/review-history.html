@@ -39,7 +39,7 @@
   </section>
 
   <div class="toolbar">
-    <app-search-box [value]="view.search()" placeholder="Search by name or phone…" (valueChange)="view.setSearch($event)" />
+    <app-search-box [value]="view.search()" placeholder="Search by name, phone or Lead ID…" (valueChange)="view.setSearch($event)" />
     <div class="pills">
       @for (filter of outcomeFilters; track filter.value) {
         <button type="button" class="pill" [class.active]="view.status() === filter.value" (click)="view.setStatus(filter.value)">

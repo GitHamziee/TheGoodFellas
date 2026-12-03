@@ -231,6 +231,7 @@ export async function leadsAllRetention(leadIds: string[]): Promise<boolean> {
 // queue, and details of a submitted lead are for Clients only.
 const RETENTION_HISTORY_SELECT = {
   id: true,
+  clientLeadId: true,
   adminStatus: true,
   customerName: true,
   state: true,
@@ -250,6 +251,7 @@ const RETENTION_HISTORY_SELECT = {
 // shows them so a sent-back lead says what to fix and a draft says why it was parked.
 const RETENTION_QUEUE_PREVIEW_SELECT = {
   id: true,
+  clientLeadId: true,
   adminStatus: true,
   customerName: true,
   state: true,
@@ -837,8 +839,8 @@ function describeEdit(before: Record<string, unknown>, data: Record<string, unkn
 }
 
 /**
- * Edits lead fields. Admin/Manager: only while a lead sits REJECTED or CHARGED_BACK, prior to
- * reassignment. Retention Manager: any RETENTION lead, any status (the route pins the scope).
+ * Edits lead fields. Admin/Manager: while a lead sits REJECTED or CHARGED_BACK, prior to
+ * reassignment, or while a RETENTION import is still unassigned. Retention Manager: any RETENTION lead, any status (the route pins the scope).
  * Every edit to a RETENTION lead is written to the lifecycle as an EDITED event, so Admin can
  * see who changed what.
  */
@@ -849,19 +851,25 @@ export async function editLead(
 ): Promise<ServiceResult<{ lead: unknown }>> {
   const lead = await prisma.lead.findUnique({ where: { id: leadId } });
   if (!lead) return { error: 'Lead not found', status: 404 };
-  if (actor?.role !== 'RETENTION_MANAGER' && !EDITABLE_STATUSES.includes(lead.status as (typeof EDITABLE_STATUSES)[number])) {
-    return { error: 'Only declined or charged-back leads can be edited', status: 400 };
+  const unassignedImport = lead.leadType === 'RETENTION' && lead.status === 'NEW' && !lead.retentionId;
+  if (actor?.role !== 'RETENTION_MANAGER' && !unassignedImport && !EDITABLE_STATUSES.includes(lead.status as (typeof EDITABLE_STATUSES)[number])) {
+    return { error: 'Only declined, charged-back or unassigned retention leads can be edited', status: 400 };
   }
 
   // A CPL lead never acquires Closer-only fields — not even Admin fills those in.
   const sanitized = sanitizeLeadFields(input, lead.leadType === 'CPL' ? CPL_INTAKE_FIELDS : ADMIN_EDIT_FIELDS, { retention: lead.leadType === 'RETENTION' });
   if ('error' in sanitized) return { error: sanitized.error, status: 400 };
 
+  const suggested = lead.leadType === 'RETENTION' ? await resolveSuggestedClientId(input.suggestedClientId) : {};
+  if ('error' in suggested) return { error: suggested.error, status: 400 };
+  const data = { ...sanitized.data, ...suggested };
+
   // An empty edit is a no-op save, not a conflict — skip the write rather than read its count.
-  if (Object.keys(sanitized.data).length > 0) {
+  if (Object.keys(data).length > 0) {
     const updated = await prisma.lead.updateMany({
-      where: { id: leadId, status: lead.status },
-      data: sanitized.data,
+      // An unassigned import must still be unassigned when the write lands.
+      where: { id: leadId, status: lead.status, ...(unassignedImport && { retentionId: null }) },
+      data,
     });
     if (updated.count === 0) return { error: 'Lead was already updated', status: 409 };
 

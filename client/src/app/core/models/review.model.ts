@@ -63,6 +63,7 @@ export interface CallReview {
 /** Minimal lead reference for the "which lead was this call about?" picker and QA's own list. */
 export interface CallLeadRef {
   id: string;
+  clientLeadId?: string | null;
   customerName: string;
   state: string | null;
   createdAt: string;
@@ -78,6 +79,7 @@ export interface QaPerson {
 /** Masked lead summary carried on a QA report row — no phone/SSN/bank fields. */
 export interface QaLeadSummary {
   id: string;
+  clientLeadId?: string | null;
   customerName: string;
   leadType: LeadType;
   dCode: DCode | null;

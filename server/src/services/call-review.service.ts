@@ -14,7 +14,7 @@ const EXPECTED_REVIEWEE_ROLE = {
   QA_RETENTION: 'RETENTION',
 } as const;
 
-const LEAD_REF_SELECT = { id: true, customerName: true, state: true, createdAt: true } as const;
+const LEAD_REF_SELECT = { id: true, customerName: true, clientLeadId: true, state: true, createdAt: true } as const;
 
 /** Which Lead column ties a lead to the person a QA lane reviews. */
 const WORKED_BY_FIELD = { QA_JUNIOR_CLOSER: 'juniorCloserId', QA_CLOSER: 'closerId', QA_RETENTION: 'retentionId' } as const;

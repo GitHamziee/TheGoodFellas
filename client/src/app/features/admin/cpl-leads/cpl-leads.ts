@@ -194,6 +194,7 @@ export class AdminCplLeads implements OnInit {
 
   private readonly searchFields = (l: Lead) => [
     l.customerName,
+    l.clientLeadId,
     l.phone,
     l.state,
     l.dCode,

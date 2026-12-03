@@ -185,6 +185,7 @@ export class AdminExpenses implements OnInit {
               ? (note ?? 'No lead linked')
               : [n > 1 ? `Lead payment · ${n} leads` : 'Lead payment', note].filter(Boolean).join(' · '),
           note,
+          leadIds: p.leads.map((l) => l.clientLeadId).filter(Boolean).join(' '),
           amount: p.pkrAmount,
           ...dayParts(p.createdAt, APP_TIME_ZONE),
           at: new Date(p.createdAt).getTime(),
@@ -194,7 +195,7 @@ export class AdminExpenses implements OnInit {
       }),
     ]
       .filter((r) => kind === 'all' || r.kind === kind)
-      .filter((r) => !q || [r.title, r.sub, r.note].some((s) => s?.toLowerCase().includes(q)))
+      .filter((r) => !q || [r.title, r.sub, r.note, 'leadIds' in r ? r.leadIds : null].some((s) => s?.toLowerCase().includes(q)))
       .sort((a, b) => b.at - a.at);
 
     const groups = new Map<string, { key: string; label: string; income: number; expense: number; rows: LedgerRow[] }>();

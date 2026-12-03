@@ -97,7 +97,7 @@ export class AdminCallbacks implements OnInit {
 
   readonly view = createListView<Lead>({
     source: this.filtered,
-    searchFields: (l) => [l.customerName, l.phone, l.state, l.callbackBy?.name],
+    searchFields: (l) => [l.customerName, l.clientLeadId, l.phone, l.state, l.callbackBy?.name],
     sorters: {
       customerName: (l) => l.customerName,
       callbackAt: (l) => (l.callbackAt ? new Date(l.callbackAt).getTime() : 0),

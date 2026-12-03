@@ -20,6 +20,7 @@ export type RetentionTimelineKind =
 
 export interface RetentionHistoryRow {
   id: string;
+  clientLeadId?: string | null;
   customerName: string;
   status: LeadStatus;
   state: RetentionHistoryState;

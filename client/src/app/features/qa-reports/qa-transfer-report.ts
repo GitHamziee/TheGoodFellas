@@ -347,7 +347,7 @@ export class QaTransferReport implements OnInit {
 
   readonly failuresView = createListView<QaReviewRow>({
     source: this.failures,
-    searchFields: (r) => [r.lead.customerName, this.personOf(r.lead)?.name, r.reviewer.name, r.comment, ...failedChecks(r), r.lead.state],
+    searchFields: (r) => [r.lead.customerName, r.lead.clientLeadId, this.personOf(r.lead)?.name, r.reviewer.name, r.comment, ...failedChecks(r), r.lead.state],
     sorters: {
       customer: (r) => r.lead.customerName,
       person: (r) => this.personOf(r.lead)?.name,
@@ -389,7 +389,7 @@ export class QaTransferReport implements OnInit {
 
   readonly pendingView = createListView<PendingRow>({
     source: this.pendingRows,
-    searchFields: (l) => [l.customerName, this.personOf(l)?.name, l.state],
+    searchFields: (l) => [l.customerName, l.clientLeadId, this.personOf(l)?.name, l.state],
     sorters: {
       customer: (l) => l.customerName,
       person: (l) => this.personOf(l)?.name,

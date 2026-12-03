@@ -44,7 +44,7 @@ export class CloserReturned implements OnInit {
 
   readonly view = createListView<Lead>({
     source: this.leads,
-    searchFields: (l) => [l.customerName, l.phone, l.state, l.returnReason],
+    searchFields: (l) => [l.customerName, l.clientLeadId, l.phone, l.state, l.returnReason],
     sorters: {
       customerName: (l) => l.customerName,
       createdAt: (l) => new Date(l.createdAt).getTime(),

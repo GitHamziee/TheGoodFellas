@@ -12,5 +12,5 @@ export interface IncomePayment {
   pkrAmount: number;
   note?: string | null;
   createdAt: string;
-  leads: { id: string; customerName: string }[];
+  leads: { id: string; customerName: string; clientLeadId?: string | null }[];
 }

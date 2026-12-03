@@ -228,6 +228,7 @@ export class AdminDrafts implements OnInit {
     source: this.filtered,
     searchFields: (l) => [
       l.customerName,
+      l.clientLeadId,
       l.phone,
       l.state,
       this.reasonText(l),

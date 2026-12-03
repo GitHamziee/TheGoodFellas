@@ -90,7 +90,7 @@ export class RetentionManagerQueue implements OnInit {
 
   readonly view = createListView<Lead>({
     source: this.shown,
-    searchFields: (l) => [l.customerName, l.phone, l.state, l.chargeBacks[0]?.client.name, l.chargeBacks[0]?.reason],
+    searchFields: (l) => [l.customerName, l.clientLeadId, l.phone, l.state, l.chargeBacks[0]?.client.name, l.chargeBacks[0]?.reason],
     sorters: {
       customerName: (l) => l.customerName,
       chargedAt: (l) => new Date(l.chargeBacks[0]?.createdAt ?? l.updatedAt ?? l.createdAt).getTime(),

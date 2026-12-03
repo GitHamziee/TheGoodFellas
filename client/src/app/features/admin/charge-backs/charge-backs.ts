@@ -406,7 +406,7 @@ export class AdminChargeBacks implements OnInit {
 
   readonly view = createListView<ChargeBackRecent>({
     source: this.filtered,
-    searchFields: (r) => [r.customerName, r.phone, r.state, r.client.name, r.closer?.name, r.juniorCloser?.name, r.reason],
+    searchFields: (r) => [r.customerName, r.clientLeadId, r.phone, r.state, r.client.name, r.closer?.name, r.juniorCloser?.name, r.reason],
     sorters: {
       customerName: (r) => r.customerName,
       createdAt: (r) => new Date(r.createdAt).getTime(),

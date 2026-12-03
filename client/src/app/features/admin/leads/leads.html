@@ -89,7 +89,7 @@
         <div class="lp-search">
           <app-search-box
             [value]="pendingSearch()"
-            placeholder="Search name, phone, state or closer"
+            placeholder="Search name, phone, state, closer or Lead ID"
             (valueChange)="pendingSearch.set($event)"
           />
         </div>
@@ -193,7 +193,7 @@
       <div class="lp-search">
         <app-search-box
           [value]="view.search()"
-          placeholder="Search name, phone or state"
+          placeholder="Search name, phone, state or Lead ID"
           (valueChange)="view.setSearch($event)"
         />
       </div>

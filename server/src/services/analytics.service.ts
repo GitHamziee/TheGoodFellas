@@ -164,6 +164,7 @@ const personSelect = { id: true, name: true, email: true } as const;
 
 const leadSelect = {
   id: true,
+  clientLeadId: true,
   customerName: true,
   leadType: true,
   dCode: true,
@@ -405,6 +406,7 @@ export async function chargeBackAnalytics(viewer: 'ADMIN' | 'MANAGER' | 'RETENTI
         select: {
           customerName: true,
           phone: true,
+          clientLeadId: true,
           state: true,
           planType: true,
           leadType: true,
@@ -457,6 +459,7 @@ export async function chargeBackAnalytics(viewer: 'ADMIN' | 'MANAGER' | 'RETENTI
       leadId: cb.leadId,
       customerName: cb.lead.customerName,
       phone: cb.lead.phone,
+      clientLeadId: cb.lead.clientLeadId,
       state: cb.lead.state,
       planType: cb.lead.planType,
       leadType: cb.lead.leadType,

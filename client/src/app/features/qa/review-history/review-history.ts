@@ -61,7 +61,7 @@ export class QaReviewHistory implements OnInit {
 
   readonly view = createListView<LeadReviewRow<QaRow>>({
     source: this.reviews,
-    searchFields: (r) => [r.lead.customerName, r.lead.phone],
+    searchFields: (r) => [r.lead.customerName, r.lead.clientLeadId, r.lead.phone],
     statusOf: (r) => r.outcome,
     sorters: {
       customerName: (r) => r.lead.customerName,

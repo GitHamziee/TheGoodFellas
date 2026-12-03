@@ -106,7 +106,7 @@ export class ClientLeadHistory implements OnInit {
 
   readonly view = createListView<Lead>({
     source: this.leads,
-    searchFields: (l) => [l.customerName, l.phone, l.email, l.state, l.zipcode, l.mailingAddress, l.carrierName, l.dCode],
+    searchFields: (l) => [l.customerName, l.clientLeadId, l.phone, l.email, l.state, l.zipcode, l.mailingAddress, l.carrierName, l.dCode],
     statusOf: (l) => l.paymentStatus,
     sorters: {
       customerName: (l) => l.customerName,

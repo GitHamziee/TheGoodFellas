@@ -163,7 +163,7 @@ export class RetentionLeads implements OnInit {
 
   readonly pendingView = createListView<Lead>({
     source: this.pendingRows,
-    searchFields: (l) => [l.customerName, l.state, l.retention?.name],
+    searchFields: (l) => [l.customerName, l.clientLeadId, l.state, l.retention?.name],
     sorters: {
       customerName: (l) => l.customerName,
       createdAt: (l) => new Date(l.createdAt).getTime(),

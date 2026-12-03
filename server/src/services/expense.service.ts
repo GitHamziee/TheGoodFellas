@@ -16,7 +16,7 @@ const INCOME_SELECT = {
   pkrAmount: true,
   note: true,
   createdAt: true,
-  leads: { select: { id: true, customerName: true } },
+  leads: { select: { id: true, customerName: true, clientLeadId: true } },
 } as const;
 
 export async function listExpenses() {

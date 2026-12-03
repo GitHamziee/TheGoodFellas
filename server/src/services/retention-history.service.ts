@@ -15,6 +15,7 @@ export type RetentionHistoryState = 'PENDING' | 'ACTIVE' | 'CHARGED_BACK' | 'RET
 export interface RetentionHistoryRow {
   id: string;
   customerName: string;
+  clientLeadId: string | null;
   status: LeadStatus;
   state: RetentionHistoryState;
   createdAt: Date;
@@ -47,6 +48,7 @@ export interface TimelineEntry {
 
 const ROW_SELECT = {
   id: true,
+  clientLeadId: true,
   customerName: true,
   status: true,
   paymentStatus: true,
@@ -60,6 +62,7 @@ const ROW_SELECT = {
 
 type LeadRecord = {
   id: string;
+  clientLeadId: string | null;
   customerName: string;
   status: LeadStatus;
   paymentStatus: 'UNPAID' | 'PAID';
@@ -143,6 +146,7 @@ function summarize(r: LeadRecord, names: Map<string, string>, now: Date): Retent
   return {
     id: r.id,
     customerName: r.customerName,
+    clientLeadId: r.clientLeadId,
     status: r.status,
     state,
     createdAt: r.createdAt,

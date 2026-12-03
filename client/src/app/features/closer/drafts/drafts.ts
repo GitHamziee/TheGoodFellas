@@ -55,7 +55,7 @@ export class CloserDrafts implements OnInit {
 
   readonly view = createListView<Lead>({
     source: this.leads,
-    searchFields: (l) => [l.customerName, l.phone, l.state, l.draftReason],
+    searchFields: (l) => [l.customerName, l.clientLeadId, l.phone, l.state, l.draftReason],
     sorters: {
       customerName: (l) => l.customerName,
       updatedAt: (l) => new Date(l.updatedAt).getTime(),

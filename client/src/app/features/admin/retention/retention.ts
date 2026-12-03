@@ -1,10 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   LucideCalendarDays,
   LucideCircleCheck,
   LucideDatabase,
   LucideInbox,
+  LucidePencil,
   LucideRefreshCw,
   LucideUserCheck,
   LucideUserX,
@@ -46,6 +48,7 @@ interface LookupUser {
     LucideInbox,
     LucideRefreshCw,
     LucideCircleCheck,
+    LucidePencil,
     LucideUserCheck,
     LucideUserX,
     LucideDatabase,
@@ -57,6 +60,8 @@ export class AdminRetention implements OnInit {
   private readonly liveReload = reloadOnChange(() => this.refresh());
   private readonly leadService = inject(LeadService);
   private readonly userService = inject(UserService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   /** Every imported lead, assigned or not — feeds the stat tiles. */
   readonly imports = signal<Lead[]>([]);
@@ -84,7 +89,7 @@ export class AdminRetention implements OnInit {
 
   readonly view = createListView<Lead>({
     source: this.leads,
-    searchFields: (l) => [l.customerName, l.phone, l.state, l.carrierName],
+    searchFields: (l) => [l.customerName, l.clientLeadId, l.phone, l.state, l.carrierName],
     sorters: {
       customerName: (l) => l.customerName,
       createdAt: (l) => new Date(l.createdAt).getTime(),
@@ -191,6 +196,12 @@ export class AdminRetention implements OnInit {
 
   clearSelection(): void {
     this.selectedIds.set(new Set());
+  }
+
+  openEdit(lead: Lead, event?: Event): void {
+    event?.stopPropagation();
+    // Relative, so it stays inside whichever portal (/admin or /manager) this page is mounted in.
+    void this.router.navigate([lead.id], { relativeTo: this.route });
   }
 
   openAssign(lead: Lead, event?: Event): void {

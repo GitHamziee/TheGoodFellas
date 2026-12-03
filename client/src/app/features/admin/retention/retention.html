@@ -43,7 +43,7 @@
   <div class="toolbar">
     <app-search-box
       [value]="view.search()"
-      placeholder="Search by name, phone, state, or carrier…"
+      placeholder="Search by name, phone, state, carrier or Lead ID…"
       (valueChange)="view.setSearch($event)"
     />
     <button type="button" class="btn toolbar-end" [disabled]="syncing()" (click)="syncSheet()">
@@ -116,6 +116,15 @@
                   <div class="row-actions">
                     <button
                       type="button"
+                      class="btn btn--sm btn--ghost"
+                      title="Edit"
+                      aria-label="Edit"
+                      (click)="openEdit(lead, $event)"
+                    >
+                      <svg lucidePencil></svg>
+                    </button>
+                    <button
+                      type="button"
                       class="btn btn--sm"
                       title="Assign"
                       aria-label="Assign"
@@ -146,6 +155,9 @@
   <app-modal title="Lead details" [subtitle]="lead.customerName" [wide]="true" (close)="detailLead.set(null)">
     <app-lead-detail [lead]="lead" [unmasked]="true" />
     <div footer>
+      <button type="button" class="btn btn--ghost" title="Edit" aria-label="Edit" (click)="openEdit(lead)">
+        <svg lucidePencil></svg>
+      </button>
       <button type="button" class="btn" (click)="detailLead.set(null); openAssign(lead)">
         <svg lucideUserCheck></svg> Assign
       </button>

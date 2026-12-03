@@ -143,6 +143,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/retention/retention').then((m) => m.AdminRetention),
       },
       {
+        path: 'retention/:id',
+        loadComponent: () => import('./features/retention/lead-edit/lead-edit').then((m) => m.RetentionLeadEdit),
+      },
+      {
         path: 'retention-history',
         loadComponent: () =>
           import('./features/admin/retention-history/retention-history').then((m) => m.RetentionHistory),
@@ -282,6 +286,10 @@ export const routes: Routes = [
       {
         path: 'retention',
         loadComponent: () => import('./features/admin/retention/retention').then((m) => m.AdminRetention),
+      },
+      {
+        path: 'retention/:id',
+        loadComponent: () => import('./features/retention/lead-edit/lead-edit').then((m) => m.RetentionLeadEdit),
       },
       {
         path: 'retention-history',

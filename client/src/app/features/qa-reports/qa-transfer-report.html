@@ -336,7 +336,7 @@
         <div class="toolbar">
           <app-search-box
             [value]="failuresView.search()"
-            placeholder="Search customer, person, reviewer, or comment…"
+            placeholder="Search customer, person, reviewer, comment or Lead ID…"
             (valueChange)="failuresView.setSearch($event)"
           />
         </div>
@@ -393,7 +393,7 @@
         <div class="toolbar">
           <app-search-box
             [value]="pendingView.search()"
-            placeholder="Search customer, person, or state…"
+            placeholder="Search customer, person, state or Lead ID…"
             (valueChange)="pendingView.setSearch($event)"
           />
         </div>

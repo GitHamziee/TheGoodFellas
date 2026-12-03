@@ -103,6 +103,7 @@ export interface ChargeBackBucket {
 
 export interface ChargeBackRecent {
   id: string;
+  clientLeadId?: string | null;
   leadId: string;
   customerName: string;
   phone: string;

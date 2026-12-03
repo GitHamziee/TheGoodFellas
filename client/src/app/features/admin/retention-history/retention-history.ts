@@ -227,7 +227,7 @@ export class RetentionHistory implements OnInit {
 
   readonly view = createListView<RetentionHistoryRow>({
     source: this.leads,
-    searchFields: (l) => [l.customerName, stageOf(l), l.closer, l.reassignedTo, l.retainedBy, ...l.workedBy],
+    searchFields: (l) => [l.customerName, l.clientLeadId, stageOf(l), l.closer, l.reassignedTo, l.retainedBy, ...l.workedBy],
     statusOf: (l) => l.state,
     sorters: {
       customerName: (l) => l.customerName,
