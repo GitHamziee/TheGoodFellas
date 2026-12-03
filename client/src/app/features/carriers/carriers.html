@@ -3,9 +3,29 @@
     <div class="error">{{ error() }}</div>
   }
 
+  <div class="layout">
+  <aside class="rail">
+    <app-search-box [value]="buyerSearch()" placeholder="Search buyers…" (valueChange)="buyerSearch.set($event)" />
+    <ul class="buyers" aria-label="Buyers">
+      @for (b of buyerRows(); track b.id) {
+        <li>
+          <button type="button" class="buyer" [attr.aria-current]="buyer()?.id === b.id" (click)="selectBuyer(b.id)">
+            <span class="buyer-initials">{{ getInitials(b.name) }}</span>
+            <span class="buyer-text">
+              <span class="buyer-name">{{ b.name }}</span>
+              <span class="buyer-type">{{ b.type === 'CLIENT' ? 'Client' : 'External Client' }}</span>
+            </span>
+            <span class="buyer-count">{{ b.carriers.length }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </aside>
+
+  <div class="buyer-detail">
   <div class="toolbar">
     <app-search-box [value]="search()" placeholder="Search carriers…" (valueChange)="search.set($event)" />
-    @if (canEdit()) {
+    @if (canEdit() && buyer()) {
       <div class="toolbar-end">
         <button type="button" class="btn" (click)="openForm()"><svg lucidePlus></svg> Add Carrier</button>
       </div>
@@ -16,7 +36,7 @@
     <div class="card card--flush"><app-skeleton-rows [count]="5" /></div>
   } @else if (rows().length === 0) {
     <div class="card card--flush">
-      <app-empty-state [title]="search() ? 'No carriers match' : 'No carriers yet'">
+      <app-empty-state [title]="!buyer() ? 'No buyers yet' : search() ? 'No carriers match' : 'No carriers yet'">
         <svg lucideBuilding2></svg>
       </app-empty-state>
     </div>
@@ -175,10 +195,12 @@
       }
     </div>
   }
+  </div>
+  </div>
 </div>
 
 @if (draft(); as d) {
-  <app-modal [title]="editingId() ? 'Edit Carrier' : 'Add Carrier'" [xl]="true" [dark]="true" closeLabel="Cancel" (close)="draft.set(null)">
+  <app-modal [title]="(editingId() ? 'Edit Carrier' : 'Add Carrier') + ' — ' + buyer()?.name" [xl]="true" [dark]="true" closeLabel="Cancel" (close)="draft.set(null)">
     @if (formError()) {
       <div class="error">{{ formError() }}</div>
     }
@@ -188,9 +210,25 @@
     <div class="block" data-tone="bronze">
     <h3><span class="badge"><svg lucideBuilding2></svg></span>Carrier</h3>
     <div class="form-grid">
+      @if (!editingId() && copySources().length) {
+        <label class="full">
+          Copy from
+          <select #copy (change)="copyFrom(copy.value)">
+            <option value="">—</option>
+            @for (s of copySources(); track s.carrier.id) {
+              <option [value]="s.carrier.id">{{ s.label }}</option>
+            }
+          </select>
+        </label>
+      }
       <label class="full">
         Carrier name
-        <input type="text" maxlength="80" name="name" [(ngModel)]="d.name" />
+        <input type="text" maxlength="80" name="name" list="carrier-names" [(ngModel)]="d.name" />
+        <datalist id="carrier-names">
+          @for (n of nameSuggestions(); track n) {
+            <option [value]="n"></option>
+          }
+        </datalist>
       </label>
     </div>
 

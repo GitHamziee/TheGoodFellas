@@ -348,3 +348,25 @@
 .panel .product p { background: var(--cv-gold-wash); }
 .panel .product { display: flex; flex-direction: column; }
 .panel .product p { flex: 1; }
+
+/* Buyer list on the left, the picked buyer's carriers on the right; both end together. */
+.layout { display: grid; width: 100%; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.25rem; align-items: stretch; min-height: calc(100vh / var(--ui-zoom, 1) - 9rem); }
+.rail { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md); }
+/* The list scrolls inside the rail, so many buyers never stretch the page. */
+.buyers { flex: 1 1 0; min-height: 12rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.buyer { display: flex; align-items: center; gap: 0.65rem; width: 100%; padding: 0.55rem 0.6rem; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.buyer:hover { background: var(--gray-100); }
+.buyer[aria-current='true'] { background: var(--ink-900); color: #fff; }
+.buyer-initials { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-sm); background: var(--gray-100); color: var(--gray-700); font-size: 0.72rem; font-weight: 700; }
+.buyer[aria-current='true'] .buyer-initials { background: var(--gold-500); color: var(--ink-900); }
+.buyer-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.buyer-name { overflow: hidden; font-size: 0.85rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.buyer-type { font-size: 0.72rem; opacity: 0.6; }
+.buyer-count { font-size: 0.78rem; font-weight: 700; opacity: 0.6; }
+.buyer-detail { display: flex; flex-direction: column; min-width: 0; }
+.buyer-detail > .card { display: flex; flex: 1; flex-direction: column; justify-content: center; margin-bottom: 0; }
+
+@media (max-width: 880px) {
+  .layout { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .buyers { flex: none; max-height: 14rem; }
+}

@@ -190,6 +190,7 @@ enum ChatRoom {
   QA_RETENTION_STAFF
   QA_RETENTION_MANAGERS
   QA_RETENTION_ADMINS
+  RETENTION_MANAGEMENT
 }
 
 model User {
@@ -237,6 +238,7 @@ model User {
   carriers String[] @default([])
 
   stateCarriers ClientStateCarrier[]
+  buyerCarriers BuyerCarrier[]
   statePlans    ClientStateCarrierPlan[]
 
   submittedLeads       Lead[]        @relation("JuniorCloserLeads")
@@ -689,6 +691,7 @@ model ExternalClient {
   carriers                 String[] @default([])
 
   stateCarriers ExternalClientStateCarrier[]
+  buyerCarriers BuyerCarrier[]
   leads         Lead[]                       @relation("ExternalClientLeads")
 
   @@index([name])
@@ -817,6 +820,31 @@ model Notification {
 
 // Insurance carrier reference sheet (Resources > Carriers). Standalone — not linked to the
 // freehand carrier names on clients or leads. `products` is [{ heading, comment }].
+// One carrier as one buyer (a CLIENT account or an ExternalClient, exactly one of the two)
+// offers it. Two buyers with the same carrier have two independent sheets.
+model BuyerCarrier {
+  id                 String   @id @default(cuid())
+  name               String
+  clientId           String?
+  externalClientId   String?
+  authorizationTypes String[] @default([])
+  approvedStates     String[] @default([])
+  deniedStates       String[] @default([])
+  products           Json     @default("[]")
+  acceptedPayments   String[] @default([])
+  notes              String   @default("")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  client         User?           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  externalClient ExternalClient? @relation(fields: [externalClientId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, name])
+  @@unique([externalClientId, name])
+}
+
+// Retired: the shared carrier sheet, replaced by BuyerCarrier. Unused, but kept so that
+// `prisma db push` on deploy never has to drop a table with rows in it.
 model Carrier {
   id                 String   @id @default(cuid())
   name               String   @unique

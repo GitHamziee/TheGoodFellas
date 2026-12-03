@@ -62,7 +62,7 @@ router.get(
 // below so the literal path wins the match.
 router.get(
   "/state-sheet",
-  requireRole("ADMIN", "MANAGER", "CLOSER", "TEAM_LEAD", "RETENTION"),
+  requireRole("ADMIN", "MANAGER", "CLOSER", "TEAM_LEAD", "RETENTION", "RETENTION_MANAGER"),
   asyncHandler(async (_req, res) => {
     const clients = await userService.listClientCoverage();
     return apiSuccess(res, { clients });

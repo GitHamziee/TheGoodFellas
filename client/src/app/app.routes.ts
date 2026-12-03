@@ -98,7 +98,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/closer/history/history').then((m) => m.CloserHistory),
       },
       {
-        path: 'carriers',
+        path: 'buyers',
         loadComponent: () => import('./features/carriers/carriers').then((m) => m.Carriers),
       },
       {
@@ -182,7 +182,7 @@ export const routes: Routes = [
           import('./features/admin/external-clients/external-clients').then((m) => m.AdminExternalClients),
       },
       {
-        path: 'carriers',
+        path: 'buyers',
         loadComponent: () => import('./features/carriers/carriers').then((m) => m.Carriers),
       },
       {
@@ -331,7 +331,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/callbacks/callbacks').then((m) => m.AdminCallbacks),
       },
       {
-        path: 'carriers',
+        path: 'buyers',
         loadComponent: () => import('./features/carriers/carriers').then((m) => m.Carriers),
       },
       {
@@ -619,7 +619,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/retention/bonus/bonus').then((m) => m.RetentionBonus),
       },
       {
-        path: 'carriers',
+        path: 'buyers',
         loadComponent: () => import('./features/carriers/carriers').then((m) => m.Carriers),
       },
       {
@@ -664,7 +664,11 @@ export const routes: Routes = [
       },
       { path: 'cpl-leads', redirectTo: 'charge-backs' },
       {
-        path: 'carriers',
+        path: 'state-sheet',
+        loadComponent: () => import('./features/admin/state-sheet/state-sheet').then((m) => m.StateSheet),
+      },
+      {
+        path: 'buyers',
         loadComponent: () => import('./features/carriers/carriers').then((m) => m.Carriers),
       },
       {

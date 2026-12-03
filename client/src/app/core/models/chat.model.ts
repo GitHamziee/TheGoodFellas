@@ -122,6 +122,7 @@ export const CHAT_ROOM_LABEL: Record<string, string> = {
   QA_RETENTION_STAFF: 'QA Retention',
   QA_RETENTION_MANAGERS: 'QA Retention',
   QA_RETENTION_ADMINS: 'QA Retention',
+  RETENTION_MANAGEMENT: 'Retention Management',
 };
 
 /** Roles an admin cannot add to a custom group — mirrors GROUP_EXCLUDED_ROLES on the server. */

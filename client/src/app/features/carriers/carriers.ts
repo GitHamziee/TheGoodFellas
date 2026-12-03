@@ -23,7 +23,7 @@ import {
 } from '@lucide/angular';
 import { AuthService } from '../../core/services/auth.service';
 import { CarrierService } from '../../core/services/carrier.service';
-import { AUTHORIZATION_OPTIONS, Carrier, CarrierInput, PAYMENT_OPTIONS } from '../../core/models/carrier.model';
+import { AUTHORIZATION_OPTIONS, Buyer, Carrier, CarrierInput, PAYMENT_OPTIONS } from '../../core/models/carrier.model';
 import { US_STATES, stateCode } from '../../core/us-states';
 import { getInitials } from '../../core/format-utils';
 import { apiErrorMessage } from '../../core/api';
@@ -52,7 +52,7 @@ export class PaymentsWhere implements PipeTransform {
   }
 }
 
-/** Resources > Carriers, shared by ADMIN, MANAGER (who edit) and CLOSER, RETENTION, RETENTION_MANAGER (read-only). */
+/** Resources > Buyers (each buyer's own carriers), shared by ADMIN, MANAGER (who edit) and CLOSER, RETENTION, RETENTION_MANAGER (read-only). */
 @Component({
   selector: 'app-carriers',
   imports: [
@@ -92,7 +92,27 @@ export class Carriers implements OnInit {
   private readonly auth = inject(AuthService);
 
   readonly canEdit = computed(() => ['ADMIN', 'MANAGER'].includes(this.auth.role() ?? ''));
-  readonly carriers = signal<Carrier[]>([]);
+  readonly buyers = signal<Buyer[]>([]);
+  readonly selectedBuyerId = signal<string | null>(null);
+  /** The picked buyer, or the first one until a pick is made. */
+  readonly buyer = computed(
+    () => this.buyers().find((b) => b.id === this.selectedBuyerId()) ?? this.buyers()[0] ?? null,
+  );
+  readonly carriers = computed(() => this.buyer()?.carriers ?? []);
+  readonly buyerSearch = signal('');
+  readonly buyerRows = computed(() => {
+    const q = this.buyerSearch().trim().toLowerCase();
+    return this.buyers().filter((b) => b.name.toLowerCase().includes(q));
+  });
+  /** Names on the buyer's account that have no sheet yet. */
+  readonly nameSuggestions = computed(() => {
+    const taken = new Set(this.carriers().map((c) => c.name.toLowerCase()));
+    return (this.buyer()?.roster ?? []).filter((n) => !taken.has(n.toLowerCase()));
+  });
+  /** Every existing sheet, as a starting point for a new one. */
+  readonly copySources = computed(() =>
+    this.buyers().flatMap((b) => b.carriers.map((carrier) => ({ label: `${b.name} — ${carrier.name}`, carrier }))),
+  );
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly notice = toastNotice();
@@ -136,12 +156,30 @@ export class Carriers implements OnInit {
   async refresh(): Promise<void> {
     if (!isSilentReload()) this.loading.set(true);
     try {
-      this.carriers.set(await this.carrierService.list());
+      this.buyers.set(await this.carrierService.listBuyers());
     } catch {
-      this.error.set('Could not load carriers. Refresh to try again.');
+      this.error.set('Could not load buyers. Refresh to try again.');
     } finally {
       this.loading.set(false);
     }
+  }
+
+  selectBuyer(id: string): void {
+    this.selectedBuyerId.set(id);
+    this.expanded.set(null);
+    this.search.set('');
+  }
+
+  copyFrom(carrierId: string): void {
+    const source = this.copySources().find((s) => s.carrier.id === carrierId)?.carrier;
+    if (!source) return;
+    const { name, authorizationTypes, approvedStates, deniedStates, products, acceptedPayments, notes } =
+      structuredClone(source);
+    this.draft.set({ name, authorizationTypes, approvedStates, deniedStates, products, acceptedPayments, notes });
+  }
+
+  private setCarriers(buyerId: string, change: (list: Carrier[]) => Carrier[]): void {
+    this.buyers.update((list) => list.map((b) => (b.id === buyerId ? { ...b, carriers: change(b.carriers) } : b)));
   }
 
   toggle(id: string): void {
@@ -150,6 +188,8 @@ export class Carriers implements OnInit {
 
   openForm(carrier?: Carrier): void {
     this.formError.set(null);
+    // Pinned so a live reload can't move the open form onto another buyer.
+    this.selectedBuyerId.set(this.buyer()?.id ?? null);
     this.paintMode.set('approved');
     this.editingId.set(carrier?.id ?? null);
     this.draft.set(carrier ? structuredClone(carrier) : blank());
@@ -210,7 +250,8 @@ export class Carriers implements OnInit {
 
   async save(): Promise<void> {
     const draft = this.draft();
-    if (!draft) return;
+    const buyer = this.buyer();
+    if (!draft || !buyer) return;
     // A product row left completely empty is dropped rather than rejected.
     const input = { ...draft, products: draft.products.filter((p) => p.heading.trim() || p.comment.trim()) };
     const id = this.editingId();
@@ -218,8 +259,8 @@ export class Carriers implements OnInit {
     this.formError.set(null);
     this.saving.set(true);
     try {
-      const saved = id ? await this.carrierService.update(id, input) : await this.carrierService.create(input);
-      this.carriers.update((list) =>
+      const saved = id ? await this.carrierService.update(id, input) : await this.carrierService.create(buyer, input);
+      this.setCarriers(buyer.id, (list) =>
         [...list.filter((c) => c.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)),
       );
       this.expanded.set(saved.id);
@@ -233,11 +274,12 @@ export class Carriers implements OnInit {
   }
 
   async remove(carrier: Carrier): Promise<void> {
-    if (!confirm(`Delete ${carrier.name}?`)) return;
+    const buyer = this.buyer();
+    if (!buyer || !confirm(`Delete ${carrier.name} for ${buyer.name}?`)) return;
     this.error.set(null);
     try {
       await this.carrierService.remove(carrier.id);
-      this.carriers.update((list) => list.filter((c) => c.id !== carrier.id));
+      this.setCarriers(buyer.id, (list) => list.filter((c) => c.id !== carrier.id));
       this.notice.set(`Deleted ${carrier.name}.`);
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not delete the carrier.'));

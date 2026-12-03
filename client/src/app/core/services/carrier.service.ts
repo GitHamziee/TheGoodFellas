@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../config';
-import { Carrier, CarrierInput } from '../models/carrier.model';
+import { Buyer, Carrier, CarrierInput } from '../models/carrier.model';
 import type { ApiSuccess } from '../api';
 
 const BASE = `${API_BASE_URL}/carriers`;
@@ -11,13 +11,14 @@ const BASE = `${API_BASE_URL}/carriers`;
 export class CarrierService {
   private readonly http = inject(HttpClient);
 
-  async list(): Promise<Carrier[]> {
-    const res = await firstValueFrom(this.http.get<ApiSuccess<{ carriers: Carrier[] }>>(BASE));
-    return res.data.carriers;
+  async listBuyers(): Promise<Buyer[]> {
+    const res = await firstValueFrom(this.http.get<ApiSuccess<{ buyers: Buyer[] }>>(BASE));
+    return res.data.buyers;
   }
 
-  async create(input: CarrierInput): Promise<Carrier> {
-    const res = await firstValueFrom(this.http.post<ApiSuccess<{ carrier: Carrier }>>(BASE, input));
+  async create(buyer: Buyer, input: CarrierInput): Promise<Carrier> {
+    const owner = buyer.type === 'CLIENT' ? { clientId: buyer.id } : { externalClientId: buyer.id };
+    const res = await firstValueFrom(this.http.post<ApiSuccess<{ carrier: Carrier }>>(BASE, { ...input, ...owner }));
     return res.data.carrier;
   }
 

@@ -83,7 +83,7 @@ const qaTabs = (p: string) =>
 
 const resources = (p: string) =>
   group('Resources', 'toolkit', [
-    { label: 'Carriers', path: `${p}/carriers` },
+    { label: 'Buyers', path: `${p}/buyers` },
     { label: 'State Sheet', path: `${p}/state-sheet` },
     { label: 'Toolkit', path: `${p}/toolkit` },
   ]);
@@ -208,7 +208,10 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
       { label: 'Retention Leads', path: '/retention-manager/leads' },
       { label: 'Retention History', path: '/retention-manager/retention-history' },
     ]),
-    group('Resources', 'toolkit', [{ label: 'Carriers', path: '/retention-manager/carriers' }]),
+    group('Resources', 'toolkit', [
+      { label: 'Buyers', path: '/retention-manager/buyers' },
+      { label: 'State Sheet', path: '/retention-manager/state-sheet' },
+    ]),
     { label: 'Team Chat', path: '/retention-manager/chat', icon: 'chat', badge: 'chat' },
   ],
   RETENTION: [
@@ -217,7 +220,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'Leads', path: '/retention/leads', icon: 'queue' },
     { label: 'History', path: '/retention/history', icon: 'analytics' },
     group('Resources', 'toolkit', [
-      { label: 'Carriers', path: '/retention/carriers' },
+      { label: 'Buyers', path: '/retention/buyers' },
       { label: 'State Sheet', path: '/retention/state-sheet' },
     ]),
     { label: 'Team Chat', path: '/retention/chat', icon: 'chat', badge: 'chat' },

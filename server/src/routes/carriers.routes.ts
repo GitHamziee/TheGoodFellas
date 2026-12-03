@@ -10,7 +10,7 @@ router.use(authenticate);
 router.get(
   '/',
   requireRole('ADMIN', 'MANAGER', 'CLOSER', 'RETENTION', 'RETENTION_MANAGER'),
-  asyncHandler(async (_req, res) => apiSuccess(res, { carriers: await carrierService.listCarriers() })),
+  asyncHandler(async (_req, res) => apiSuccess(res, { buyers: await carrierService.listBuyers() })),
 );
 
 router.use(requireRole('ADMIN', 'MANAGER'));

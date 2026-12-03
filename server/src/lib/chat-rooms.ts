@@ -25,6 +25,7 @@ export type RoomKey = ChatRoom | `g_${string}`;
  *                   + QA_RETENTION_STAFF (oversight) + QA_RETENTION_ADMINS
  *   MANAGER       → the four team channels + QA_RETENTION_STAFF + QA_RETENTION_MANAGERS
  *   QA_RETENTION  → its three channels: with Retention, with Managers, with Admins
+ *   RETENTION_MANAGEMENT → Retention Manager + Manager + Admin (no Retention staff)
  *   CLIENT        → none (clients are outside the org, no chat access at all)
  *   QA_JUNIOR_CLOSER, QA_CLOSER → none (internal metrics roles, not part of team chat)
  */
@@ -39,11 +40,11 @@ export function roomsFor(role: Role): ChatRoom[] {
     case "RETENTION":
       return ["RETENTION", "QA_RETENTION_STAFF"];
     case "RETENTION_MANAGER":
-      return ["RETENTION"];
+      return ["RETENTION", "RETENTION_MANAGEMENT"];
     case "ADMIN":
-      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION", "QA_RETENTION_STAFF", "QA_RETENTION_ADMINS"];
+      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION", "QA_RETENTION_STAFF", "QA_RETENTION_ADMINS", "RETENTION_MANAGEMENT"];
     case "MANAGER":
-      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION", "QA_RETENTION_STAFF", "QA_RETENTION_MANAGERS"];
+      return ["CLOSERS", "JUNIOR_CLOSERS", "TEAM_LEADS", "RETENTION", "QA_RETENTION_STAFF", "QA_RETENTION_MANAGERS", "RETENTION_MANAGEMENT"];
     case "QA_RETENTION":
       return ["QA_RETENTION_STAFF", "QA_RETENTION_MANAGERS", "QA_RETENTION_ADMINS"];
     case "CLIENT":
@@ -61,6 +62,7 @@ const BUILTIN_ROOMS: readonly string[] = [
   "QA_RETENTION_STAFF",
   "QA_RETENTION_MANAGERS",
   "QA_RETENTION_ADMINS",
+  "RETENTION_MANAGEMENT",
 ];
 const GROUP_PREFIX = "g_";
 
@@ -158,6 +160,7 @@ export const ROOM_LABEL: Record<ChatRoom, string> = {
   QA_RETENTION_STAFF: "QA Retention",
   QA_RETENTION_MANAGERS: "QA Retention",
   QA_RETENTION_ADMINS: "QA Retention",
+  RETENTION_MANAGEMENT: "Retention Management",
 };
 
 /** QA Retention is in all three of its channels, so it sees who is on the other side instead. */

@@ -33,3 +33,12 @@ export interface Carrier extends CarrierInput {
   id: string;
   updatedAt: string;
 }
+
+export interface Buyer {
+  id: string;
+  name: string;
+  type: 'CLIENT' | 'EXTERNAL';
+  /** Carrier names already on the buyer's account, offered as suggestions. */
+  roster: string[];
+  carriers: Carrier[];
+}
