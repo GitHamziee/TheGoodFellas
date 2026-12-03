@@ -95,6 +95,9 @@ export class RetentionLeads implements OnInit {
 
   private readonly teammates = computed(() => {
     const seen = new Map<string, string>();
+    // Always listed, so the filter never points at a missing option when I have no leads.
+    const me = this.auth.user();
+    if (me) seen.set(me.id, me.name);
     for (const lead of this.pending()) {
       if (lead.retention) seen.set(lead.retention.id, lead.retention.name);
     }
@@ -191,8 +194,14 @@ export class RetentionLeads implements OnInit {
 
   async ngOnInit(): Promise<void> {
     // Default the filter to "assigned to me" once we know who's logged in.
-    if (this.currentUserId()) this.teammateFilter.set(this.currentUserId()!);
+    const me = this.currentUserId();
+    if (me) this.teammateFilter.set(me);
     await this.refresh();
+    // Nothing of mine to show: open on the whole team instead of a blank page. First load only,
+    // so a live refresh never switches the view while someone is working.
+    if (!this.pending().some((l) => !l.callbackById && l.retention?.id === me)) {
+      this.teammateFilter.set('');
+    }
   }
 
   async refresh(): Promise<void> {
