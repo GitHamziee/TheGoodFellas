@@ -227,6 +227,14 @@ export async function listMessages(
   return { data: { messages: page.reverse().map(publicMessage), hasMore, hasNewer: false } };
 }
 
+/** A numeric term is also tried bare and dashed, so a phone number in a message is found either way. */
+function phoneVariants(term: string): string[] {
+  const digits = term.replace(/\D/g, "");
+  if (digits.length < 4 || !/^[\d\s()+.-]+$/.test(term)) return [term];
+  const dashed = [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6)].filter(Boolean).join("-");
+  return [...new Set([term, digits, dashed])];
+}
+
 /**
  * Case-insensitive search across every channel the caller belongs to (message text and
  * attachment filenames). Membership comes from roomsFor(), the same chokepoint as everything
@@ -250,7 +258,7 @@ export async function searchMessages(
       room: { in: rooms },
       deletedAt: null,
       OR: [
-        { body: { contains: term, mode: "insensitive" } },
+        ...phoneVariants(term).map((v) => ({ body: { contains: v, mode: "insensitive" as const } })),
         { attachmentName: { contains: term, mode: "insensitive" } },
       ],
     },

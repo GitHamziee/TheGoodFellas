@@ -2,6 +2,24 @@ import { Signal, WritableSignal, computed, signal } from '@angular/core';
 
 export type SortDir = 'asc' | 'desc';
 
+/** Digits, spaces and phone punctuation only — "555-234-5678", "(555) 234", "5552345678". */
+const NUMBER_LIKE = /^[\d\s()+.-]+$/;
+
+/**
+ * Case-insensitive substring match of `term` against any of `fields`. A numeric term also
+ * matches a numeric field on digits alone, so a phone is found with or without dashes.
+ */
+export function matchesSearch(fields: (string | null | undefined)[], term: string): boolean {
+  const needle = term.trim().toLowerCase();
+  const digits = NUMBER_LIKE.test(needle) ? needle.replace(/\D/g, '') : '';
+  return fields.some((field) => {
+    if (field == null) return false;
+    const value = String(field).toLowerCase();
+    if (value.includes(needle)) return true;
+    return digits !== '' && NUMBER_LIKE.test(value) && value.replace(/\D/g, '').includes(digits);
+  });
+}
+
 export interface ListViewOptions<T> {
   /** The loaded rows. */
   source: Signal<T[]>;
@@ -63,11 +81,7 @@ export function createListView<T>(opts: ListViewOptions<T>): ListView<T> {
     }
 
     if (term) {
-      rows = rows.filter((item) =>
-        opts
-          .searchFields(item)
-          .some((field) => field != null && String(field).toLowerCase().includes(term)),
-      );
+      rows = rows.filter((item) => matchesSearch(opts.searchFields(item), term));
     }
 
     const key = sortKey();

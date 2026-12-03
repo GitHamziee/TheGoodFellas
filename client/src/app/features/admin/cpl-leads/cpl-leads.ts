@@ -16,7 +16,7 @@ import { ExternalClientService } from '../../../core/services/external-client.se
 import { ExternalClient } from '../../../core/models/external-client.model';
 import { Lead } from '../../../core/models/lead.model';
 import { highlightFromQuery } from '../../../core/highlight';
-import { createListView } from '../../../core/list-view';
+import { createListView, matchesSearch } from '../../../core/list-view';
 import { D_CODE_OPTIONS } from '../../../core/lead-options';
 import {
   APP_TIME_ZONE,
@@ -236,7 +236,7 @@ export class AdminCplLeads implements OnInit {
     return this.leads()
       .filter((l) => this.isPending(l))
       .filter((l) => !kind || l.status === kind)
-      .filter((l) => !term || this.searchFields(l).some((f) => f != null && String(f).toLowerCase().includes(term)))
+      .filter((l) => !term || matchesSearch(this.searchFields(l), term))
       .sort((a, b) => {
         if (sort === 'priority') {
           const cb = Number(b.status === 'CHARGED_BACK') - Number(a.status === 'CHARGED_BACK');

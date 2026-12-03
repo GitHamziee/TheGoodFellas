@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { createListView } from './list-view';
+import { createListView, matchesSearch } from './list-view';
 
 interface Row {
   name: string;
@@ -23,6 +23,20 @@ function view(rows: Row[] = ROWS) {
   });
   return { source, list };
 }
+
+describe('matchesSearch', () => {
+  it('finds a phone with or without dashes', () => {
+    for (const term of ['5552345678', '555-234-5678', '(555) 234', '2345678']) {
+      expect(matchesSearch(['Jane Doe', '555-234-5678'], term)).toBe(true);
+    }
+    expect(matchesSearch(['555-234-5678'], '999')).toBe(false);
+  });
+
+  it('only strips punctuation from numeric fields', () => {
+    expect(matchesSearch(['12 Oak St, Apt 34'], '1234')).toBe(false);
+    expect(matchesSearch(['Jane Doe'], '-')).toBe(false);
+  });
+});
 
 describe('createListView', () => {
   it('pages the loaded rows', () => {
