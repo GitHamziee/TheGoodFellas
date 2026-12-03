@@ -98,6 +98,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/closer/history/history').then((m) => m.CloserHistory),
       },
       {
+        path: 'carriers',
+        loadComponent: () => import('./features/carriers/carriers').then((m) => m.Carriers),
+      },
+      {
         path: 'state-sheet',
         loadComponent: () => import('./features/admin/state-sheet/state-sheet').then((m) => m.StateSheet),
       },
@@ -176,6 +180,10 @@ export const routes: Routes = [
         path: 'external-clients',
         loadComponent: () =>
           import('./features/admin/external-clients/external-clients').then((m) => m.AdminExternalClients),
+      },
+      {
+        path: 'carriers',
+        loadComponent: () => import('./features/carriers/carriers').then((m) => m.Carriers),
       },
       {
         path: 'state-sheet',
@@ -321,6 +329,10 @@ export const routes: Routes = [
       {
         path: 'callbacks',
         loadComponent: () => import('./features/admin/callbacks/callbacks').then((m) => m.AdminCallbacks),
+      },
+      {
+        path: 'carriers',
+        loadComponent: () => import('./features/carriers/carriers').then((m) => m.Carriers),
       },
       {
         path: 'state-sheet',
@@ -605,6 +617,10 @@ export const routes: Routes = [
       {
         path: 'bonus',
         loadComponent: () => import('./features/retention/bonus/bonus').then((m) => m.RetentionBonus),
+      },
+      {
+        path: 'carriers',
+        loadComponent: () => import('./features/carriers/carriers').then((m) => m.Carriers),
       },
       {
         path: 'state-sheet',

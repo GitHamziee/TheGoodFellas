@@ -1,0 +1,324 @@
+<div class="page">
+  @if (error()) {
+    <div class="error">{{ error() }}</div>
+  }
+
+  <div class="toolbar">
+    <app-search-box [value]="search()" placeholder="Search carriers…" (valueChange)="search.set($event)" />
+    @if (canEdit()) {
+      <div class="toolbar-end">
+        <button type="button" class="btn" (click)="openForm()"><svg lucidePlus></svg> Add Carrier</button>
+      </div>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="card card--flush"><app-skeleton-rows [count]="5" /></div>
+  } @else if (rows().length === 0) {
+    <div class="card card--flush">
+      <app-empty-state [title]="search() ? 'No carriers match' : 'No carriers yet'">
+        <svg lucideBuilding2></svg>
+      </app-empty-state>
+    </div>
+  } @else {
+    <div class="list">
+      @for (row of rows(); track row.carrier.id) {
+        <section class="panel" [attr.data-accent]="$index % 5">
+          <button
+            type="button"
+            class="panel-head"
+            [attr.aria-expanded]="expanded() === row.carrier.id"
+            (click)="toggle(row.carrier.id)"
+          >
+            <span class="monogram">{{ getInitials(row.carrier.name) }}</span>
+            @if (expanded() === row.carrier.id) {
+              <span class="panel-name">{{ row.carrier.name }}</span>
+              <span class="figures">
+                <span class="figure figure--ok"><b>{{ row.carrier.approvedStates.length }}</b>Approved</span>
+                <span class="figure figure--no"><b>{{ row.carrier.deniedStates.length }}</b>Denied</span>
+                <span class="figure"><b>{{ row.carrier.products.length }}</b>Products</span>
+              </span>
+            } @else {
+              <span class="summary">
+                <span class="panel-name">{{ row.carrier.name }}</span>
+                @if (row.carrier.products.length) {
+                  <span class="chips">
+                    @for (p of row.carrier.products; track $index) {
+                      <span class="chip-product">{{ p.heading }}</span>
+                    }
+                  </span>
+                }
+              </span>
+              <span class="auth-icons">
+                @for (a of row.authorizations; track a.value) {
+                  @if (a.on) {
+                    <span class="auth-icon" [attr.data-type]="a.value" [title]="a.label">
+                      @switch (a.value) {
+                        @case ('VOICE') { <svg lucideMic></svg> }
+                        @case ('OTP') { <svg lucideKeyRound></svg> }
+                        @case ('EMAIL_SIGNATURE') { <svg lucideMail></svg> }
+                        @case ('TEXT_SIGNATURE') { <svg lucideMessageSquare></svg> }
+                      }
+                      <span class="sr-only">{{ a.label }}</span>
+                    </span>
+                  }
+                }
+              </span>
+              <span class="coverage">
+                <span class="coverage-text">
+                  <span class="ok"><b>{{ row.carrier.approvedStates.length }}</b> approved</span>
+                  <span class="no"><b>{{ row.carrier.deniedStates.length }}</b> denied</span>
+                </span>
+                <span class="meter" aria-hidden="true">
+                  <i class="meter-ok" [style.width.%]="row.carrier.approvedStates.length * 2"></i>
+                  <i class="meter-no" [style.width.%]="row.carrier.deniedStates.length * 2"></i>
+                </span>
+              </span>
+            }
+            <svg lucideChevronDown class="chevron"></svg>
+          </button>
+
+          @if (expanded() === row.carrier.id) {
+            <div class="panel-body">
+              @if (row.carrier.authorizationTypes.length) {
+                <div class="section-block">
+                  <h3><svg lucideShieldCheck></svg>Authorization Types</h3>
+                  <div class="tags">
+                    @for (a of row.authorizations; track a.value) {
+                      @if (a.on) {
+                        <span class="tag tag--auth">{{ a.label }}</span>
+                      }
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (row.carrier.approvedStates.length || row.carrier.deniedStates.length) {
+                <div class="section-block">
+                  <div class="map-head">
+                    <h3><svg lucideMapPin></svg>State Coverage</h3>
+                    <span class="legend"><i class="ok-dot"></i>Approved<i class="no-dot"></i>Denied<i></i>Not set</span>
+                  </div>
+                  <app-state-map [approved]="row.carrier.approvedStates" [denied]="row.carrier.deniedStates" />
+                </div>
+              }
+
+              @if (row.carrier.products.length) {
+                <div class="section-block">
+                  <h3><svg lucidePackage></svg>Products</h3>
+                  <div class="products">
+                    @for (p of row.carrier.products; track $index) {
+                      <article class="product">
+                        <h4><span class="editor-number">{{ $index + 1 }}</span>{{ p.heading }}</h4>
+                        @if (p.comment) {
+                          <p>{{ p.comment }}</p>
+                        }
+                      </article>
+                    }
+                  </div>
+                </div>
+              }
+
+              <div class="section-block">
+                <h3><svg lucideCreditCard></svg>Banking Payment Types</h3>
+                <div class="pay">
+                  @for (g of paymentGroups; track g.title) {
+                    @if (row.payments | paymentsWhere: g.on; as list) {
+                      @if (list.length) {
+                        <div class="pay-group" [class.pay-group--no]="!g.on">
+                          <h4>
+                            @if (g.on) { <svg lucideCheck></svg> } @else { <svg lucideX></svg> }
+                            {{ g.title }}
+                            <span class="pay-count">{{ list.length }}</span>
+                          </h4>
+                          <ul>
+                            @for (o of list; track o.value) {
+                              <li>
+                                @switch (o.value) {
+                                  @case ('ROUTING_ACCOUNT') { <svg lucideLandmark></svg> }
+                                  @case ('DIRECT_EXPRESS') { <svg lucideWallet></svg> }
+                                  @case ('DEBIT_CARD') { <svg lucideCreditCard></svg> }
+                                  @case ('CREDIT_CARD') { <svg lucideCreditCard></svg> }
+                                  @case ('ONLINE_BANK') { <svg lucideGlobe></svg> }
+                                }
+                                {{ o.label }}
+                              </li>
+                            }
+                          </ul>
+                        </div>
+                      }
+                    }
+                  }
+                </div>
+              </div>
+
+              @if (row.carrier.notes) {
+                <div class="section-block">
+                  <h3><svg lucideFileText></svg>Additional Notes</h3>
+                  <p class="notes">{{ row.carrier.notes }}</p>
+                </div>
+              }
+
+              @if (canEdit()) {
+                <div class="actions">
+                  <button type="button" class="btn btn--ghost btn--sm" (click)="openForm(row.carrier)">
+                    <svg lucidePencil></svg> Edit
+                  </button>
+                  <button type="button" class="btn btn--danger btn--sm" (click)="remove(row.carrier)">
+                    <svg lucideTrash2></svg> Delete
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+</div>
+
+@if (draft(); as d) {
+  <app-modal [title]="editingId() ? 'Edit Carrier' : 'Add Carrier'" [xl]="true" [dark]="true" closeLabel="Cancel" (close)="draft.set(null)">
+    @if (formError()) {
+      <div class="error">{{ formError() }}</div>
+    }
+
+    <div class="form-cols">
+    <div>
+    <div class="block" data-tone="bronze">
+    <h3><span class="badge"><svg lucideBuilding2></svg></span>Carrier</h3>
+    <div class="form-grid">
+      <label class="full">
+        Carrier name
+        <input type="text" maxlength="80" name="name" [(ngModel)]="d.name" />
+      </label>
+    </div>
+
+      <h3 class="sub-head"><span class="badge"><svg lucideShieldCheck></svg></span>Authorization Types</h3>
+      <div class="choices choices--pairs">
+        @for (o of authorizationOptions; track o.value) {
+          <button
+            type="button"
+            class="choice"
+            [attr.aria-pressed]="d.authorizationTypes.includes(o.value)"
+            (click)="toggleOption('authorizationTypes', o.value)"
+          >
+            <span class="choice-icon">
+              @switch (o.value) {
+              @case ('VOICE') { <svg lucideMic></svg> }
+              @case ('OTP') { <svg lucideKeyRound></svg> }
+              @case ('EMAIL_SIGNATURE') { <svg lucideMail></svg> }
+              @case ('TEXT_SIGNATURE') { <svg lucideMessageSquare></svg> }
+              }
+            </span>
+            <span class="choice-label">{{ o.label }}</span>
+            <span class="choice-tick"><svg lucideCheck></svg></span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="block" data-tone="teal">
+      <h3><span class="badge"><svg lucideCreditCard></svg></span>Accepted Banking Payment Types</h3>
+      <div class="choices">
+        @for (o of paymentOptions; track o.value) {
+          <button
+            type="button"
+            class="choice"
+            [attr.aria-pressed]="d.acceptedPayments.includes(o.value)"
+            (click)="toggleOption('acceptedPayments', o.value)"
+          >
+            <span class="choice-icon">
+              @switch (o.value) {
+              @case ('ROUTING_ACCOUNT') { <svg lucideLandmark></svg> }
+              @case ('DIRECT_EXPRESS') { <svg lucideWallet></svg> }
+              @case ('DEBIT_CARD') { <svg lucideCreditCard></svg> }
+              @case ('CREDIT_CARD') { <svg lucideCreditCard></svg> }
+              @case ('ONLINE_BANK') { <svg lucideGlobe></svg> }
+              }
+            </span>
+            <span class="choice-label">{{ o.label }}</span>
+            <span class="choice-tick"><svg lucideCheck></svg></span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="block" data-tone="steel">
+      <h3><span class="badge"><svg lucidePackage></svg></span>Products</h3>
+      <div class="editors">
+        @for (p of d.products; track p) {
+          <div class="editor">
+            <div class="editor-head">
+              <span class="editor-number">{{ $index + 1 }}</span>
+              <input type="text" maxlength="120" placeholder="Heading" aria-label="Product heading" [(ngModel)]="p.heading" />
+              <button type="button" class="editor-remove" aria-label="Remove product" (click)="removeProduct($index)">
+                <svg lucideTrash2></svg>
+              </button>
+            </div>
+            <textarea rows="2" maxlength="1000" placeholder="Comment" aria-label="Product comment" [(ngModel)]="p.comment"></textarea>
+          </div>
+        }
+        <button type="button" class="editor-add" (click)="addProduct()"><svg lucidePlus></svg>Add product</button>
+      </div>
+    </div>
+
+    </div>
+
+    <div>
+    <div class="block" data-tone="moss">
+      <div class="block-head">
+        <h3><span class="badge"><svg lucideMapPin></svg></span>State Coverage</h3>
+        <span class="ok">{{ d.approvedStates.length }} approved</span>
+        <span class="no">{{ d.deniedStates.length }} denied</span>
+      </div>
+      <div class="paint-bar">
+        <div class="paint" role="group" aria-label="Mark states as">
+          @for (m of paintModes; track m.value) {
+            <button
+              type="button"
+              [attr.data-mode]="m.value"
+              [attr.aria-pressed]="paintMode() === m.value"
+              (click)="paintMode.set(m.value)"
+            >
+              {{ m.label }}
+            </button>
+          }
+        </div>
+        <span class="spacer"></span>
+        <button type="button" class="pill" (click)="fillRemaining('approved')">Approve rest</button>
+        <button type="button" class="pill" (click)="fillRemaining('denied')">Deny rest</button>
+        <button type="button" class="pill" (click)="clearStates()">Reset</button>
+      </div>
+      <div class="state-chips">
+        @for (s of states; track s.code) {
+          <button
+            type="button"
+            class="state-chip"
+            [class.tag--ok]="stateStatus(s.name) === 'approved'"
+            [class.tag--no]="stateStatus(s.name) === 'denied'"
+            [title]="s.name"
+            [attr.aria-label]="s.name + ': ' + (stateStatus(s.name) ?? 'not set')"
+            (click)="paintState(s.name)"
+          >
+            {{ s.code }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="block" data-tone="clay">
+      <h3><span class="badge"><svg lucideFileText></svg></span>Additional Notes</h3>
+      <div class="form-grid">
+        <textarea class="full" rows="3" maxlength="4000" name="notes" aria-label="Additional notes" [(ngModel)]="d.notes"></textarea>
+      </div>
+    </div>
+
+    </div>
+    </div>
+
+    <button footer type="button" class="btn" [disabled]="saving() || !d.name.trim()" (click)="save()">
+      {{ saving() ? 'Saving…' : 'Save' }}
+    </button>
+  </app-modal>
+}

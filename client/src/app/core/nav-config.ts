@@ -83,6 +83,7 @@ const qaTabs = (p: string) =>
 
 const resources = (p: string) =>
   group('Resources', 'toolkit', [
+    { label: 'Carriers', path: `${p}/carriers` },
     { label: 'State Sheet', path: `${p}/state-sheet` },
     { label: 'Toolkit', path: `${p}/toolkit` },
   ]);
@@ -214,7 +215,10 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'New Lead', path: '/retention/new-lead', icon: 'send' },
     { label: 'Leads', path: '/retention/leads', icon: 'queue' },
     { label: 'History', path: '/retention/history', icon: 'analytics' },
-    { label: 'State Sheet', path: '/retention/state-sheet', icon: 'states' },
+    group('Resources', 'toolkit', [
+      { label: 'Carriers', path: '/retention/carriers' },
+      { label: 'State Sheet', path: '/retention/state-sheet' },
+    ]),
     { label: 'Team Chat', path: '/retention/chat', icon: 'chat', badge: 'chat' },
   ],
 };

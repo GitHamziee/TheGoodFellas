@@ -132,6 +132,7 @@ import { LucideX } from '@lucide/angular';
 
     /* Black header band; the dismiss button leads the footer's primary action. */
     .modal--dark { max-width: 660px; }
+    .modal--dark.modal--xl { max-width: min(1280px, 96vw); }
     .modal--dark .head { align-items: center; padding: 1.25rem 1.6rem; border: 0; background: var(--ink-900); }
     .modal--dark .head h3 { color: #fff; font-size: 1.3rem; }
     .modal--dark .head p { color: var(--gray-300); }
