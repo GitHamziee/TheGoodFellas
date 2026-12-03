@@ -208,6 +208,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
       { label: 'Retention Leads', path: '/retention-manager/leads' },
       { label: 'Retention History', path: '/retention-manager/retention-history' },
     ]),
+    group('Resources', 'toolkit', [{ label: 'Carriers', path: '/retention-manager/carriers' }]),
     { label: 'Team Chat', path: '/retention-manager/chat', icon: 'chat', badge: 'chat' },
   ],
   RETENTION: [

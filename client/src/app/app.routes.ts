@@ -664,6 +664,10 @@ export const routes: Routes = [
       },
       { path: 'cpl-leads', redirectTo: 'charge-backs' },
       {
+        path: 'carriers',
+        loadComponent: () => import('./features/carriers/carriers').then((m) => m.Carriers),
+      },
+      {
         path: 'history',
         loadComponent: () =>
           import('./features/retention/manager-history/manager-history').then((m) => m.RetentionManagerHistory),

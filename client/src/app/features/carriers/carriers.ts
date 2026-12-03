@@ -52,7 +52,7 @@ export class PaymentsWhere implements PipeTransform {
   }
 }
 
-/** Resources > Carriers, shared by ADMIN, MANAGER (who edit) and CLOSER, RETENTION (read-only). */
+/** Resources > Carriers, shared by ADMIN, MANAGER (who edit) and CLOSER, RETENTION, RETENTION_MANAGER (read-only). */
 @Component({
   selector: 'app-carriers',
   imports: [
