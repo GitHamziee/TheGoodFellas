@@ -1,0 +1,40 @@
+.team-head,
+.team-title,
+.team-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.team-head { align-items: center; justify-content: space-between; margin-bottom: 1.4rem; }
+.team-title { align-items: baseline; }
+.team-title h1 { margin: 0; font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
+.team-title span { color: var(--gray-500); }
+.team-actions { align-items: center; }
+.team-actions app-search-box { display: flex; width: 300px; max-width: 100%; }
+.team-tabs { margin-bottom: 1.1rem; }
+
+.roster { display: flex; flex-wrap: wrap; align-items: stretch; gap: 1.25rem; margin-bottom: 1.25rem; }
+.rail,
+.list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.rail { flex: 1 1 230px; display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; }
+.list { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; margin: 0; }
+.list app-pagination { display: block; margin-top: auto; }
+
+.rail-group { display: flex; flex-direction: column; gap: 2px; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.rail-group h2 { margin: 0; padding: 0 0.75rem 0.35rem; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gray-500); }
+.rail-item { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; padding: 0 0.75rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; font-size: 0.86rem; font-weight: 500; text-align: left; cursor: pointer; }
+.rail-item:hover { background: var(--gray-100); }
+.rail-item.active { background: var(--ink-900); color: var(--gold-300); font-weight: 600; }
+.rail-label { flex: 1; }
+.rail-n { color: var(--gray-500); font-variant-numeric: tabular-nums; }
+.rail-item.active .rail-n { color: inherit; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+.sort { margin-right: 0.9rem; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
+.you { margin-left: 0.4rem; padding: 0.05rem 0.45rem; border: 1px solid var(--border); border-radius: 99px; font-size: 0.68rem; color: var(--gray-500); }
+.go { width: 2.5rem; color: var(--gray-400); }
+.go svg { display: block; width: 16px; height: 16px; }
+
+.role-picker { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid var(--border); }
+.role-picker h4 { margin: 0; font-size: 0.95rem; }
+.role-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.role-dept { width: 5.5rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gray-500); }
+.role-options { flex: 1; min-width: 15rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.role-chip { flex: 1 1 0; min-width: 7.5rem; min-height: 2.75rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.role-chip.active { border-color: var(--ink-900); background: var(--ink-900); color: var(--gold-300); }

@@ -1,20 +1,25 @@
 <div class="page">
-  <app-page-hero
-    eyebrow="People"
-    title="Team"
-    sub="Internal staff accounts — Junior Closers, Closers, Team Leads, Managers, and Admins."
-    tone="moss"
-    [count]="loading() ? '–' : stats().total"
-    countLabel="team members"
-  >
-    <svg lucideUsers></svg>
+  <header class="team-head">
+    <div class="team-title">
+      <h1>Team</h1>
+      <span>{{ loading() ? '–' : team().length }} members</span>
+    </div>
+    <div class="team-actions">
+      @if (tab() === 'accounts' || !canSeeBonuses()) {
+        <app-search-box
+          [value]="view.search()"
+          placeholder="Search name, email, or phone"
+          (valueChange)="view.setSearch($event)"
+        />
+      }
       <button type="button" class="btn" (click)="openCreate()">
         <svg lucideUserPlus></svg> New account
       </button>
-  </app-page-hero>
+    </div>
+  </header>
 
   @if (canSeeBonuses()) {
-    <div class="pills">
+    <div class="pills team-tabs">
       <button type="button" class="pill" [class.active]="tab() === 'accounts'" (click)="tab.set('accounts')">Accounts</button>
       <button type="button" class="pill" [class.active]="tab() === 'bonuses'" (click)="tab.set('bonuses')">Bonuses</button>
     </div>
@@ -23,110 +28,94 @@
   @if (tab() === 'bonuses' && canSeeBonuses()) {
     <app-team-bonuses />
   } @else {
-  <div class="stats-row">
-    <app-stat-tile [value]="stats().closers" label="Closers" tone="tone-c">
-      <svg lucideUsers></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().juniors" label="Junior closers" tone="tone-d">
-      <svg lucideUsers></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().teamLeads" label="Team leads" tone="tone-e">
-      <svg lucideUsers></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().managers" label="Managers" tone="tone-gold">
-      <svg lucideShieldCheck></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().admins" label="Admins" tone="tone-b">
-      <svg lucideShieldCheck></svg>
-    </app-stat-tile>
-  </div>
-
-  @if (error() && !showCreate() && !selected()) {
-    <div class="error">{{ error() }}</div>
-  }
-
-  <div class="toolbar">
-    <app-search-box
-      [value]="view.search()"
-      placeholder="Search by name, email, or phone…"
-      (valueChange)="view.setSearch($event)"
-    />
-    <div class="pills">
-      @for (filter of roleFilters; track filter.value) {
-        <button
-          type="button"
-          class="pill"
-          [class.active]="view.status() === filter.value"
-          (click)="view.setStatus(filter.value)"
-        >
-          {{ filter.label }}
-          <span class="n">{{ roleCounts()[filter.value] }}</span>
-        </button>
-      }
-    </div>
-  </div>
-
-  <div class="card card--flush">
-    @if (loading()) {
-      <app-skeleton-rows [count]="6" />
-    } @else if (view.total() === 0) {
-      @if (view.isFiltered()) {
-        <app-empty-state title="No team members match" hint="Try a different search term or clear the filters.">
-          <svg lucideUsers></svg>
-        </app-empty-state>
-      } @else {
-        <app-empty-state title="No team members yet" hint="Create the first junior closer or closer account to get started.">
-          <svg lucideUsers></svg>
-        </app-empty-state>
-      }
-    } @else {
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th class="sortable" (click)="view.toggleSort('name')">
-                Name <span class="arrow">{{ sortArrow('name') }}</span>
-              </th>
-              <th class="sortable hide-sm" (click)="view.toggleSort('email')">
-                Email <span class="arrow">{{ sortArrow('email') }}</span>
-              </th>
-              <th class="hide-md">Phone</th>
-              <th class="sortable" (click)="view.toggleSort('role')">
-                Role <span class="arrow">{{ sortArrow('role') }}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (user of view.rows(); track user.id) {
-              <tr class="clickable" (click)="openDetail(user)">
-                <td>
-                  <div class="person">
-                    <span class="avatar-sm" [class]="getAvatarTone(user.id)">{{ getInitials(user.name) }}</span>
-                    <span class="who">
-                      <span class="cell-main">{{ user.name }}</span>
-                      @if (isSelf(user)) {
-                        <span class="cell-sub">You</span>
-                      }
-                    </span>
-                  </div>
-                </td>
-                <td class="hide-sm">{{ user.email }}</td>
-                <td class="hide-md">{{ user.phone || '—' }}</td>
-                <td><span class="badge" [class]="'badge ' + roleTone[user.role]">{{ roleLabel[user.role] }}</span></td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      <app-pagination
-        [page]="view.page()"
-        [totalPages]="view.totalPages()"
-        [total]="view.total()"
-        (pageChange)="view.page.set($event)"
-      />
+    @if (error() && !showCreate() && !selected()) {
+      <div class="error">{{ error() }}</div>
     }
-  </div>
+
+    <div class="roster">
+      <nav class="rail" aria-label="Filter by role">
+        <button type="button" class="rail-item" [class.active]="view.status() === ''" [attr.aria-pressed]="view.status() === ''" (click)="view.setStatus('')">
+          <span class="rail-label">Everyone</span>
+          <span class="rail-n">{{ roleCounts()[''] }}</span>
+        </button>
+        @for (group of roleGroups; track group.title) {
+          <div class="rail-group">
+            <h2>{{ group.title }}</h2>
+            @for (r of group.roles; track r) {
+              <button type="button" class="rail-item" [class.active]="view.status() === r" [attr.aria-pressed]="view.status() === r" (click)="view.setStatus(r)">
+                <span class="dot" [style.background]="roleDot[r]"></span>
+                <span class="rail-label">{{ roleLabel[r] }}</span>
+                <span class="rail-n">{{ roleCounts()[r] }}</span>
+              </button>
+            }
+          </div>
+        }
+      </nav>
+
+      <div class="card card--flush list">
+        @if (loading()) {
+          <app-skeleton-rows [count]="6" />
+        } @else if (view.total() === 0) {
+          @if (view.isFiltered()) {
+            <app-empty-state title="No team members match" hint="Try a different search term or clear the filters.">
+              <svg lucideUsers></svg>
+            </app-empty-state>
+          } @else {
+            <app-empty-state title="No team members yet" hint="Create the first junior closer or closer account to get started.">
+              <svg lucideUsers></svg>
+            </app-empty-state>
+          }
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>
+                    <button type="button" class="sort" (click)="view.toggleSort('name')">Name {{ sortArrow('name') }}</button>
+                    <button type="button" class="sort" (click)="view.toggleSort('email')">Email {{ sortArrow('email') }}</button>
+                  </th>
+                  <th>
+                    <button type="button" class="sort" (click)="view.toggleSort('role')">Role {{ sortArrow('role') }}</button>
+                  </th>
+                  <th class="hide-md">Phone</th>
+                  <th class="go"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (user of view.rows(); track user.id) {
+                  <tr class="clickable" tabindex="0" (click)="openDetail(user)" (keydown.enter)="openDetail(user)">
+                    <td>
+                      <div class="person">
+                        <span class="avatar-sm" [class]="roleTone[user.role]">{{ getInitials(user.name) }}</span>
+                        <span class="who">
+                          <span class="cell-main">
+                            {{ user.name }}
+                            @if (isSelf(user)) {
+                              <span class="you">You</span>
+                            }
+                          </span>
+                          <span class="cell-sub">{{ user.email }}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td><span class="badge" [class]="'badge ' + roleTone[user.role]">{{ roleLabel[user.role] }}</span></td>
+                    <td class="hide-md">{{ user.phone || '—' }}</td>
+                    <td class="go"><svg lucideChevronRight></svg></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <app-pagination
+            [page]="view.page()"
+            [totalPages]="view.totalPages()"
+            [total]="view.total()"
+            (pageChange)="view.page.set($event)"
+          />
+        }
+      </div>
+    </div>
   }
 </div>
 
@@ -134,6 +123,8 @@
 @if (showCreate()) {
   <app-modal
     title="New account"
+    closeLabel="Cancel"
+    [dark]="true"
     (close)="showCreate.set(false)"
   >
     @if (error()) {
@@ -145,19 +136,31 @@
         Full name
         <input type="text" [(ngModel)]="name" name="name" placeholder="Jane Doe" />
       </label>
-      <label class="full">
+      <label>
         Email
         <input type="email" [(ngModel)]="email" name="email" placeholder="jane@thegoodfellas.dev" />
       </label>
       <label>
         Password
         <input type="password" [(ngModel)]="password" name="password" placeholder="At least 8 characters" />
-        <span class="hint">Minimum 8 characters.</span>
       </label>
-      <label class="full">
-        Role
-        <app-select [options]="roleOptions" [(ngModel)]="role" name="role" />
-      </label>
+    </div>
+
+    <div class="role-picker">
+      <h4>Role</h4>
+      @for (group of roleGroups; track group.title) {
+        <div class="role-row" role="group" [attr.aria-label]="group.title">
+          <span class="role-dept">{{ group.title }}</span>
+          <div class="role-options">
+            @for (r of group.roles; track r) {
+              <button type="button" class="role-chip" [class.active]="role === r" [attr.aria-pressed]="role === r" (click)="role = r">
+                <span class="dot" [style.background]="roleDot[r]"></span>
+                {{ roleLabel[r] }}
+              </button>
+            }
+          </div>
+        </div>
+      }
     </div>
 
     <div footer>
@@ -180,7 +183,7 @@
     }
 
     <div class="profile-head">
-      <span class="avatar-lg" [class]="getAvatarTone(user.id)">{{ getInitials(user.name) }}</span>
+      <span class="avatar-lg" [class]="roleTone[user.role]">{{ getInitials(user.name) }}</span>
       <div class="who">
         <div class="nm">{{ user.name }}</div>
         <div class="chips">

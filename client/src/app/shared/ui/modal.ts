@@ -15,6 +15,7 @@ import { LucideX } from '@lucide/angular';
         class="modal"
         [class.modal--wide]="wide()"
         [class.modal--xl]="xl()"
+        [class.modal--dark]="dark()"
         role="dialog"
         aria-modal="true"
         (click)="$event.stopPropagation()"
@@ -37,7 +38,7 @@ import { LucideX } from '@lucide/angular';
 
         <div class="foot">
           <ng-content select="[footer]" />
-          <button type="button" class="btn btn--ghost" (click)="close.emit()">Close</button>
+          <button type="button" class="btn btn--ghost" (click)="close.emit()">{{ closeLabel() }}</button>
         </div>
       </div>
     </div>
@@ -129,6 +130,17 @@ import { LucideX } from '@lucide/angular';
       background: var(--gray-50);
     }
 
+    /* Black header band; the dismiss button leads the footer's primary action. */
+    .modal--dark { max-width: 660px; }
+    .modal--dark .head { align-items: center; padding: 1.25rem 1.6rem; border: 0; background: var(--ink-900); }
+    .modal--dark .head h3 { color: #fff; font-size: 1.3rem; }
+    .modal--dark .head p { color: var(--gray-300); }
+    .modal--dark .x { color: var(--gray-300); }
+    .modal--dark .x:hover { background: var(--ink-600); color: #fff; }
+    .modal--dark .body { padding: 1.4rem 1.6rem; }
+    .modal--dark .foot { padding-inline: 1.6rem; }
+    .modal--dark .foot > .btn--ghost { order: -1; }
+
     @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pop {
       from { opacity: 0; transform: translateY(8px) scale(0.99); }
@@ -146,5 +158,7 @@ export class Modal {
   readonly wide = input(false);
   /** Larger still — for long forms like New client. */
   readonly xl = input(false);
+  readonly dark = input(false);
+  readonly closeLabel = input('Close');
   readonly close = output<void>();
 }

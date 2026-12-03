@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
+  LucideChevronRight,
   LucideKeyRound,
   LucideMail,
   LucidePhone,
@@ -14,10 +15,9 @@ import { AuthService } from '../../../core/services/auth.service';
 import { AppUser, Role } from '../../../core/models/user.model';
 import { ROLE_LABEL } from '../../../core/nav-config';
 import { createListView } from '../../../core/list-view';
-import { getAvatarTone, getInitials } from '../../../core/format-utils';
+import { getInitials } from '../../../core/format-utils';
 import { Modal } from '../../../shared/ui/modal';
-import { PageHero, EmptyState, Pagination, SearchBox, SkeletonRows, StatTile } from '../../../shared/ui/ui';
-import { Select } from '../../../shared/ui/select';
+import { EmptyState, Pagination, SearchBox, SkeletonRows } from '../../../shared/ui/ui';
 import { isSilentReload, reloadOnChange } from '../../../core/live-reload';
 import { apiErrorMessage } from '../../../core/api';
 import { toastNotice } from '../../../core/toast-notice';
@@ -37,21 +37,33 @@ const ROLE_TONE: Record<Role, string> = {
   RETENTION_MANAGER: 'tone-gold',
 };
 
+const ROLE_DOT: Partial<Record<Role, string>> = {
+  JUNIOR_CLOSER: '#8aa05a',
+  CLOSER: '#7a93a8',
+  TEAM_LEAD: '#c9704f',
+  RETENTION: 'var(--gold-600)',
+  RETENTION_MANAGER: 'var(--gold-500)',
+  QA_JUNIOR_CLOSER: 'var(--info-600)',
+  QA_CLOSER: 'var(--gray-500)',
+  QA_RETENTION: 'var(--info-600)',
+  MANAGER: 'var(--gold-500)',
+  ADMIN: '#c08457',
+};
+
 /** Internal staff roster — Junior Closer, Closer, Team Lead, and Admin accounts. Client
  * accounts (pricing, licensed states, carriers) live on the separate Clients page instead;
  * this page has no pricing/coverage editor because none of these roles carry that data. */
 @Component({
   selector: 'app-admin-team',
-  imports: [PageHero,
+  imports: [
     FormsModule,
     Modal,
-    Select,
-    StatTile,
     SearchBox,
     Pagination,
     EmptyState,
     SkeletonRows,
     TeamBonuses,
+    LucideChevronRight,
     LucideUsers,
     LucideUserPlus,
     LucideShieldCheck,
@@ -61,6 +73,7 @@ const ROLE_TONE: Record<Role, string> = {
     LucideKeyRound,
   ],
   templateUrl: './team.html',
+  styleUrl: './team.css',
 })
 export class AdminTeam implements OnInit {
   private readonly liveReload = reloadOnChange(() => this.refresh());
@@ -91,22 +104,14 @@ export class AdminTeam implements OnInit {
   readonly roles: Role[] = ['JUNIOR_CLOSER', 'CLOSER', 'TEAM_LEAD', 'RETENTION', 'QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION', 'MANAGER', 'RETENTION_MANAGER', 'ADMIN'];
   readonly roleLabel = ROLE_LABEL;
   readonly roleTone = ROLE_TONE;
-  readonly roleOptions = this.roles.map((r) => ({ value: r, label: ROLE_LABEL[r] }));
   readonly getInitials = getInitials;
-  readonly getAvatarTone = getAvatarTone;
+  readonly roleDot = ROLE_DOT;
 
-  readonly roleFilters = [
-    { label: 'All', value: '' },
-    { label: 'Junior Closers', value: 'JUNIOR_CLOSER' },
-    { label: 'Closers', value: 'CLOSER' },
-    { label: 'Team Leads', value: 'TEAM_LEAD' },
-    { label: 'Retention', value: 'RETENTION' },
-    { label: 'QA — Junior Closer', value: 'QA_JUNIOR_CLOSER' },
-    { label: 'QA — Closer', value: 'QA_CLOSER' },
-    { label: 'QA — Retention', value: 'QA_RETENTION' },
-    { label: 'Managers', value: 'MANAGER' },
-    { label: 'Retention Managers', value: 'RETENTION_MANAGER' },
-    { label: 'Admins', value: 'ADMIN' },
+  readonly roleGroups: { title: string; roles: Role[] }[] = [
+    { title: 'Sales', roles: ['JUNIOR_CLOSER', 'CLOSER'] },
+    { title: 'Retention', roles: ['RETENTION', 'RETENTION_MANAGER'] },
+    { title: 'Quality', roles: ['QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION'] },
+    { title: 'Leadership', roles: ['TEAM_LEAD', 'MANAGER', 'ADMIN'] },
   ];
 
   name = '';
@@ -128,19 +133,6 @@ export class AdminTeam implements OnInit {
     },
     initialSort: { key: 'name', dir: 'asc' },
     pageSize: 12,
-  });
-
-  readonly stats = computed(() => {
-    const rows = this.team();
-    const count = (r: Role) => rows.filter((u) => u.role === r).length;
-    return {
-      total: rows.length,
-      closers: count('CLOSER'),
-      juniors: count('JUNIOR_CLOSER'),
-      teamLeads: count('TEAM_LEAD'),
-      managers: count('MANAGER'),
-      admins: count('ADMIN'),
-    };
   });
 
   readonly roleCounts = computed(() => {
