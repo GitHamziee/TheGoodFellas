@@ -10,18 +10,26 @@
   </app-page-hero>
 
   <div class="stats-row">
-    <app-stat-tile [value]="loading() ? '–' : stats().total" label="Total leads" tone="tone-gold">
-      <svg lucideDatabase></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="loading() ? '–' : stats().today" label="Imported today" tone="tone-c">
-      <svg lucideCalendarDays></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="loading() ? '–' : stats().assigned" label="Assigned" tone="tone-success">
-      <svg lucideUserCheck></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="loading() ? '–' : stats().unassigned" label="Unassigned" tone="tone-warning">
-      <svg lucideUserX></svg>
-    </app-stat-tile>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="activeTile() === 'all'" (click)="selectTile('all')">
+      <app-stat-tile [value]="loading() ? '–' : stats().total" label="Total leads" tone="tone-gold">
+        <svg lucideDatabase></svg>
+      </app-stat-tile>
+    </button>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="activeTile() === 'today'" (click)="selectTile('today')">
+      <app-stat-tile [value]="loading() ? '–' : stats().today" label="Imported today" tone="tone-c">
+        <svg lucideCalendarDays></svg>
+      </app-stat-tile>
+    </button>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="activeTile() === 'assigned'" (click)="selectTile('assigned')">
+      <app-stat-tile [value]="loading() ? '–' : stats().assigned" label="Assigned" tone="tone-success">
+        <svg lucideUserCheck></svg>
+      </app-stat-tile>
+    </button>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="activeTile() === 'unassigned'" (click)="selectTile('unassigned')">
+      <app-stat-tile [value]="loading() ? '–' : stats().unassigned" label="Unassigned" tone="tone-warning">
+        <svg lucideUserX></svg>
+      </app-stat-tile>
+    </button>
   </div>
 
   @if (error()) {
@@ -46,6 +54,16 @@
       placeholder="Search by name, phone, state, carrier or Lead ID…"
       (valueChange)="view.setSearch($event)"
     />
+    <app-day-bar
+      compact
+      [day]="day()"
+      (dayChange)="day.set($event); view.page.set(1)"
+      [dayTo]="dayTo()"
+      (dayToChange)="dayTo.set($event); view.page.set(1)"
+      [counts]="dayCounts()"
+      [total]="scopedTotal()"
+      [span]="2"
+    />
     <button type="button" class="btn toolbar-end" [disabled]="syncing()" (click)="syncSheet()">
       <svg lucideRefreshCw [class.spin]="syncing()"></svg>{{ syncing() ? 'Syncing…' : 'Sync sheet' }}
     </button>
@@ -59,8 +77,12 @@
         <app-empty-state title="No leads match" hint="Try a different search term.">
           <svg lucideInbox></svg>
         </app-empty-state>
+      } @else if (day() && scopedTotal() > 0) {
+        <app-empty-state title="No leads for these dates" hint="">
+          <svg lucideInbox></svg>
+        </app-empty-state>
       } @else {
-        <app-empty-state title="Nothing unassigned" hint="Nothing's come in through the intake form yet, or everything's already handed out.">
+        <app-empty-state [title]="scope() === 'unassigned' ? 'Nothing unassigned' : 'No leads yet'" hint="">
           <svg lucideInbox></svg>
         </app-empty-state>
       }
@@ -86,6 +108,9 @@
               <th class="sortable hide-sm" (click)="view.toggleSort('createdAt')">
                 Imported <span class="arrow">{{ sortArrow('createdAt') }}</span>
               </th>
+              @if (scope() !== 'unassigned') {
+                <th>Assigned to</th>
+              }
               <th class="right">Actions</th>
             </tr>
           </thead>
@@ -93,12 +118,14 @@
             @for (lead of view.rows(); track lead.id) {
               <tr class="clickable" (click)="detailLead.set(lead)">
                 <td class="checkbox-col" (click)="$event.stopPropagation()">
-                  <input
-                    type="checkbox"
-                    [checked]="isSelected(lead)"
-                    (change)="toggleSelect(lead)"
-                    [attr.aria-label]="'Select ' + lead.customerName"
-                  />
+                  @if (!lead.retentionId) {
+                    <input
+                      type="checkbox"
+                      [checked]="isSelected(lead)"
+                      (change)="toggleSelect(lead)"
+                      [attr.aria-label]="'Select ' + lead.customerName"
+                    />
+                  }
                 </td>
                 <td>
                   <div class="person">
@@ -112,27 +139,32 @@
                 <td class="hide-sm">
                   <span class="chip">{{ formatDateTime(lead.createdAt) }}</span>
                 </td>
+                @if (scope() !== 'unassigned') {
+                  <td>{{ lead.retention?.name ?? '—' }}</td>
+                }
                 <td>
-                  <div class="row-actions">
-                    <button
-                      type="button"
-                      class="btn btn--sm btn--ghost"
-                      title="Edit"
-                      aria-label="Edit"
-                      (click)="openEdit(lead, $event)"
-                    >
-                      <svg lucidePencil></svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn--sm"
-                      title="Assign"
-                      aria-label="Assign"
-                      (click)="openAssign(lead, $event)"
-                    >
-                      <svg lucideUserCheck></svg> Assign
-                    </button>
-                  </div>
+                  @if (!lead.retentionId) {
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="btn btn--sm btn--ghost"
+                        title="Edit"
+                        aria-label="Edit"
+                        (click)="openEdit(lead, $event)"
+                      >
+                        <svg lucidePencil></svg>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn--sm"
+                        title="Assign"
+                        aria-label="Assign"
+                        (click)="openAssign(lead, $event)"
+                      >
+                        <svg lucideUserCheck></svg> Assign
+                      </button>
+                    </div>
+                  }
                 </td>
               </tr>
             }
@@ -155,12 +187,14 @@
   <app-modal title="Lead details" [subtitle]="lead.customerName" [wide]="true" (close)="detailLead.set(null)">
     <app-lead-detail [lead]="lead" [unmasked]="true" />
     <div footer>
-      <button type="button" class="btn btn--ghost" title="Edit" aria-label="Edit" (click)="openEdit(lead)">
-        <svg lucidePencil></svg>
-      </button>
-      <button type="button" class="btn" (click)="detailLead.set(null); openAssign(lead)">
-        <svg lucideUserCheck></svg> Assign
-      </button>
+      @if (!lead.retentionId) {
+        <button type="button" class="btn btn--ghost" title="Edit" aria-label="Edit" (click)="openEdit(lead)">
+          <svg lucidePencil></svg>
+        </button>
+        <button type="button" class="btn" (click)="detailLead.set(null); openAssign(lead)">
+          <svg lucideUserCheck></svg> Assign
+        </button>
+      }
     </div>
   </app-modal>
 }

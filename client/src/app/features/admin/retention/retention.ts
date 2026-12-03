@@ -15,9 +15,10 @@ import { LeadService } from '../../../core/services/lead.service';
 import { UserService } from '../../../core/services/user.service';
 import { Lead } from '../../../core/models/lead.model';
 import { createListView } from '../../../core/list-view';
-import { formatDateTime, formatPhone, getAvatarTone, getInitials, isToday } from '../../../core/format-utils';
+import { formatDateTime, formatPhone, getAvatarTone, getInitials, isToday, pacificIsoDate, todayDateInput } from '../../../core/format-utils';
 import { Modal } from '../../../shared/ui/modal';
 import { PageHero, EmptyState, Pagination, SearchBox, SkeletonRows, StatTile } from '../../../shared/ui/ui';
+import { DayBar, rangeBounds } from '../../../shared/ui/day-bar';
 import { LeadDetail } from '../../../shared/lead-detail';
 import { isSilentReload, reloadOnChange } from '../../../core/live-reload';
 import { apiErrorMessage } from '../../../core/api';
@@ -38,6 +39,7 @@ interface LookupUser {
   imports: [
     PageHero,
     StatTile,
+    DayBar,
     FormsModule,
     Modal,
     LeadDetail,
@@ -87,8 +89,51 @@ export class AdminRetention implements OnInit {
   readonly formatPhone = formatPhone;
   readonly formatDateTime = formatDateTime;
 
+  /** Which imports the table lists — picked with the stat tiles. */
+  readonly scope = signal<'unassigned' | 'assigned' | 'all'>('unassigned');
+  private readonly scoped = computed(() => {
+    const scope = this.scope();
+    if (scope === 'unassigned') return this.leads();
+    return scope === 'assigned' ? this.imports().filter((l) => !!l.retentionId) : this.imports();
+  });
+  /** No card is highlighted until one is clicked, even though the table opens on unassigned. */
+  private readonly tilePicked = signal(false);
+  readonly activeTile = computed(() => {
+    if (!this.tilePicked()) return null;
+    if (this.scope() !== 'all') return this.scope();
+    return this.day() === todayDateInput() && !this.dayTo() ? 'today' : 'all';
+  });
+  readonly scopedTotal = computed(() => this.scoped().length);
+
+  /** Import day shown in the table — Pacific yyyy-MM-dd, '' for every day. Starts on every day:
+   * this is a queue, so older unassigned leads must not be hidden by default. */
+  readonly day = signal('');
+  /** End of a date range (inclusive); '' means just `day`. */
+  readonly dayTo = signal('');
+
+  /** Lead count per Pacific day, for the day tabs. */
+  readonly dayCounts = computed(() => {
+    const counts: Record<string, number> = {};
+    for (const l of this.scoped()) {
+      const iso = pacificIsoDate(l.createdAt);
+      counts[iso] = (counts[iso] ?? 0) + 1;
+    }
+    return counts;
+  });
+
+  private readonly byDay = computed((): Lead[] => {
+    const rows = this.scoped();
+    // Searching looks across every day, as on the other pages.
+    if (!this.day() || this.view.search().trim()) return rows;
+    const [from, to] = rangeBounds(this.day(), this.dayTo());
+    return rows.filter((l) => {
+      const t = new Date(l.createdAt).getTime();
+      return t >= from && t < to;
+    });
+  });
+
   readonly view = createListView<Lead>({
-    source: this.leads,
+    source: this.byDay,
     searchFields: (l) => [l.customerName, l.clientLeadId, l.phone, l.state, l.carrierName],
     sorters: {
       customerName: (l) => l.customerName,
@@ -114,7 +159,8 @@ export class AdminRetention implements OnInit {
 
   readonly allVisibleSelected = computed(() => {
     const rows = this.view.rows();
-    return rows.length > 0 && rows.every((l) => this.selectedIds().has(l.id));
+    const open = rows.filter((l) => !l.retentionId);
+    return open.length > 0 && open.every((l) => this.selectedIds().has(l.id));
   });
 
   readonly filteredPeople = computed(() => {
@@ -163,6 +209,16 @@ export class AdminRetention implements OnInit {
     }
   }
 
+  /** A tile shows the leads behind its number, so it also resets the date filter and search. */
+  selectTile(tile: 'all' | 'today' | 'assigned' | 'unassigned'): void {
+    this.tilePicked.set(true);
+    this.scope.set(tile === 'today' ? 'all' : tile);
+    this.day.set(tile === 'today' ? todayDateInput() : '');
+    this.dayTo.set('');
+    this.view.clearFilters();
+    this.clearSelection();
+  }
+
   sortArrow(key: string): string {
     if (this.view.sortKey() !== key) return '';
     return this.view.sortDir() === 'asc' ? '↑' : '↓';
@@ -182,7 +238,7 @@ export class AdminRetention implements OnInit {
   }
 
   toggleSelectAllVisible(): void {
-    const rows = this.view.rows();
+    const rows = this.view.rows().filter((l) => !l.retentionId);
     const allSelected = this.allVisibleSelected();
     this.selectedIds.update((ids) => {
       const next = new Set(ids);
@@ -237,7 +293,9 @@ export class AdminRetention implements OnInit {
       this.leads.update((rows) => rows.filter((l) => !assignedIds.has(l.id)));
       this.imports.update((rows) =>
         rows.map((l) =>
-          assignedIds.has(l.id) ? { ...l, retentionId, retentionAssignedAt: new Date().toISOString() } : l
+          assignedIds.has(l.id)
+            ? { ...l, retentionId, retention: person ?? null, retentionAssignedAt: new Date().toISOString() }
+            : l
         )
       );
       this.selectedIds.update((ids) => new Set([...ids].filter((id) => !assignedIds.has(id))));
