@@ -259,3 +259,39 @@
     </div>
   </app-modal>
 }
+
+<!-- Sync results -->
+@if (syncResult(); as result) {
+  <app-modal title="Sync results" [wide]="true" (close)="syncResult.set(null)">
+    <div class="pills">
+      <button type="button" class="pill" [class.active]="syncTab() === 'added'" (click)="syncTab.set('added')">
+        Imported <span class="n">{{ result.added.length }}</span>
+      </button>
+      <button type="button" class="pill" [class.active]="syncTab() === 'failed'" (click)="syncTab.set('failed')">
+        Failed <span class="n">{{ result.invalid.length }}</span>
+      </button>
+    </div>
+
+    @let items = syncTab() === 'added' ? result.added : result.invalid;
+    <ul class="sync-list">
+      @for (item of items; track item.row) {
+        <li>
+          <span class="avatar-sm" [class]="getAvatarTone(item.phone || item.name)">{{ item.name ? getInitials(item.name) : '?' }}</span>
+          <span class="sync-who">
+            <span class="cell-main">{{ item.name || 'No name' }}</span>
+            <span class="cell-sub">#{{ item.row }} · {{ item.phone || 'No phone' }}</span>
+          </span>
+          @if (syncTab() === 'added') {
+            <span class="badge badge--accepted">Imported</span>
+          } @else {
+            <span class="badge badge--rejected sync-reason">{{ reasonOf(item) }}</span>
+          }
+        </li>
+      } @empty {
+        <app-empty-state [title]="syncTab() === 'added' ? 'No new leads' : 'No failed leads'" hint="">
+          <svg lucideInbox></svg>
+        </app-empty-state>
+      }
+    </ul>
+  </app-modal>
+}

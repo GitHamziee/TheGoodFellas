@@ -101,6 +101,13 @@ const RETENTION_INTAKE_KEYS = [
  *  AI-sourced call types these in directly. */
 export type RetentionIntakeInput = Partial<Pick<Lead, (typeof RETENTION_INTAKE_KEYS)[number]>>;
 
+export interface SheetSyncResult {
+  imported: number;
+  added: { row: number; name: string; phone: string }[];
+  alreadyImported: number;
+  invalid: { row: number; name: string; phone: string; reason: string }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class LeadService {
   private readonly http = inject(HttpClient);
@@ -375,9 +382,9 @@ export class LeadService {
   // ─── Admin: Retention imports ─────────────────────────────────
   /** Form-submitted leads not yet handed to a Retention person. */
   /** Admin: pull new leads from the Google Sheet right now (it also syncs on its own timer). */
-  async syncRetentionSheet(): Promise<{ imported: number; alreadyImported: number; invalid: { row: number; reason: string }[] }> {
+  async syncRetentionSheet(): Promise<SheetSyncResult> {
     const res = await firstValueFrom(
-      this.http.post<ApiSuccess<{ imported: number; alreadyImported: number; invalid: { row: number; reason: string }[] }>>(`${BASE}/retention/sync`, {})
+      this.http.post<ApiSuccess<SheetSyncResult>>(`${BASE}/retention/sync`, {})
     );
     return res.data;
   }

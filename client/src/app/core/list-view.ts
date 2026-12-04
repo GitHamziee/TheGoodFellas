@@ -1,4 +1,5 @@
 import { Signal, WritableSignal, computed, signal } from '@angular/core';
+import { US_STATE_OPTIONS } from './lead-options';
 
 export type SortDir = 'asc' | 'desc';
 
@@ -8,14 +9,16 @@ const NUMBER_LIKE = /^[\d\s()+.-]+$/;
 /**
  * Case-insensitive substring match of `term` against any of `fields`. A numeric term also
  * matches a numeric field on digits alone, so a phone is found with or without dashes.
+ * A state's short form ("TN") also matches a field holding its full name.
  */
 export function matchesSearch(fields: (string | null | undefined)[], term: string): boolean {
   const needle = term.trim().toLowerCase();
   const digits = NUMBER_LIKE.test(needle) ? needle.replace(/\D/g, '') : '';
+  const state = US_STATE_OPTIONS.find((o) => o.keywords.toLowerCase() === needle)?.value.toLowerCase();
   return fields.some((field) => {
     if (field == null) return false;
     const value = String(field).toLowerCase();
-    if (value.includes(needle)) return true;
+    if (value.includes(needle) || value === state) return true;
     return digits !== '' && NUMBER_LIKE.test(value) && value.replace(/\D/g, '').includes(digits);
   });
 }

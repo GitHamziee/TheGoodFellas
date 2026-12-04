@@ -9,7 +9,7 @@ const LAYOUT = [
   'WA ID MT ND MN IL WI MI NY MA .',
   'OR NV WY SD IA IN OH PA NJ CT RI',
   'CA UT CO NE MO KY WV VA MD DE .',
-  '. AZ NM KS AR TN NC SC . . .',
+  '. AZ NM KS AR TN NC SC DC . .',
   '. . . OK LA MS AL GA . . .',
   'HI . . TX . . . . FL . .',
 ];

@@ -11,7 +11,7 @@ import {
   LucideUserCheck,
   LucideUserX,
 } from '@lucide/angular';
-import { LeadService } from '../../../core/services/lead.service';
+import { LeadService, SheetSyncResult } from '../../../core/services/lead.service';
 import { UserService } from '../../../core/services/user.service';
 import { Lead } from '../../../core/models/lead.model';
 import { createListView } from '../../../core/list-view';
@@ -57,6 +57,12 @@ interface LookupUser {
     LucideCalendarDays,
   ],
   templateUrl: './retention.html',
+  styles: `
+    .sync-list { list-style: none; margin: 0.9rem 0 0; padding: 0; }
+    .sync-list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 0; border-top: 1px solid var(--border); }
+    .sync-who { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
+    .sync-reason { white-space: normal; text-align: right; max-width: 55%; }
+  `,
 })
 export class AdminRetention implements OnInit {
   private readonly liveReload = reloadOnChange(() => this.refresh());
@@ -75,6 +81,9 @@ export class AdminRetention implements OnInit {
   readonly notice = toastNotice();
 
   readonly syncing = signal(false);
+  /** Outcome of the last manual sync — the popup is open while set. */
+  readonly syncResult = signal<SheetSyncResult | null>(null);
+  readonly syncTab = signal<'added' | 'failed'>('added');
 
   readonly detailLead = signal<Lead | null>(null);
   /** Leads the assign modal is open for — one from a row button, or the ticked batch. */
@@ -199,7 +208,10 @@ export class AdminRetention implements OnInit {
     this.syncing.set(true);
     try {
       const r = await this.leadService.syncRetentionSheet();
-      const skipped = r.invalid.length ? ` · ${r.invalid.length} skipped (rows ${r.invalid.slice(0, 10).map((i) => i.row).join(', ')}${r.invalid.length > 10 ? '…' : ''})` : '';
+      const skipped = r.invalid.length ? ` · ${r.invalid.length} failed` : '';
+      r.invalid.sort((a, b) => a.row - b.row);
+      this.syncTab.set(r.added.length ? 'added' : 'failed');
+      this.syncResult.set(r.added.length || r.invalid.length ? r : null);
       this.notice.set(`${r.imported} new ${r.imported === 1 ? 'lead' : 'leads'} imported${skipped}`);
       await this.refresh();
     } catch (err) {
@@ -207,6 +219,10 @@ export class AdminRetention implements OnInit {
     } finally {
       this.syncing.set(false);
     }
+  }
+
+  reasonOf(item: object): string {
+    return 'reason' in item ? String(item.reason) : '';
   }
 
   /** A tile shows the leads behind its number, so it also resets the date filter and search. */
