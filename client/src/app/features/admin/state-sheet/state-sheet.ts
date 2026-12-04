@@ -189,6 +189,9 @@ export class StateSheet implements OnInit {
 
     const q = this.search().trim().toLowerCase();
     if (!q) return rows;
+    // A short form ("AK") means that one state, not every name containing those letters.
+    const byCode = this.rows().some((r) => r.code.toLowerCase() === q);
+    if (byCode) return rows.filter((r) => r.code.toLowerCase() === q);
     return rows.filter(
       (r) =>
         r.state.toLowerCase().includes(q) ||
