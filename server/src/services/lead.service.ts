@@ -645,6 +645,27 @@ function normalizeDraftReason(data: Record<string, unknown>): string | null {
   return null;
 }
 
+const DRAFT_REASON_LABEL: Record<string, string> = {
+  LOST_ON_SOCIAL: 'Lost on social',
+  LOST_ON_ACCOUNT: 'Lost on account',
+  LOST_ON_PRICES: 'Lost on prices',
+  DEMENTIA_ALZHEIMERS: "Dementia/Alzheimer's",
+  NOT_A_DM: 'Not a DM',
+  DNC: 'DNC',
+  BAD_STATE: 'Bad state',
+  CALLBACK: 'Callback',
+  HUNGUP: 'Hungup',
+  OVER_AGE: 'Over age',
+  CLOSED_DEAD_DEAL: 'Closed - dead deal',
+  NOT_IN_SERVICE: 'Not in service',
+};
+
+/** Timeline note for a draft save: the custom text for Other, otherwise the reason's label. */
+function draftReasonText(data: Record<string, unknown>): string | undefined {
+  if (data.draftReason === 'OTHER') return (data.draftReasonNote as string | null) ?? undefined;
+  return DRAFT_REASON_LABEL[data.draftReason as string] ?? undefined;
+}
+
 // ─── Admin ──────────────────────────────────────────────────────
 const ASSIGNABLE_STATUSES = ['SUBMITTED', 'REJECTED', 'CHARGED_BACK'] as const;
 
@@ -1436,6 +1457,7 @@ export async function createDraftByRetention(
     include: FULL_INCLUDE,
   });
   void recordRetentionEvents([lead.id], 'CREATED', { actorId: retentionId });
+  void recordRetentionEvents([lead.id], 'SAVED_AS_DRAFT', { actorId: retentionId, note: draftReasonText(data) });
 
   return { data: { lead } };
 }
@@ -1547,13 +1569,13 @@ export async function saveRetentionLeadAsDraft(
       ...suggested,
       status: 'DRAFT',
       rejectionReason: null,
-      // A teammate working a returned (declined / charged-back) lead takes it over, same as
-      // submitting it does — otherwise it drops into the owner's drafts and, inside the exclusive
-      // window, the teammate who just saved it can no longer see it.
-      ...(lead.status === 'RETURNED_TO_RETENTION' ? { retentionId: requesterId } : {}),
+      // Whoever saves the draft takes the lead over, same as submitting it does — so it lands in
+      // their own Drafts to resume, and the admin sees who actually worked it.
+      retentionId: requesterId,
     },
   });
   if (updated.count === 0) return { error: 'Lead was already updated', status: 409 };
+  void recordRetentionEvents([leadId], 'SAVED_AS_DRAFT', { actorId: requesterId, note: draftReasonText(data) });
 
   const result = await prisma.lead.findUnique({ where: { id: leadId }, include: FULL_INCLUDE });
   return { data: { lead: result } };

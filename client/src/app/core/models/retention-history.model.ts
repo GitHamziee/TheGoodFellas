@@ -16,6 +16,7 @@ export type RetentionTimelineKind =
   | 'RETURNED_TO_JUNIOR'
   | 'STATUS_SET'
   | 'EDITED'
+  | 'SAVED_AS_DRAFT'
   | 'CHARGED_BACK';
 
 export interface RetentionHistoryRow {

@@ -563,6 +563,7 @@ enum LeadEventType {
   RETURNED_TO_JUNIOR
   STATUS_SET
   EDITED
+  SAVED_AS_DRAFT
 }
 
 model LeadEvent {

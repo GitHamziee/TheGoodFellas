@@ -22,6 +22,7 @@ export const KIND_LABEL: Record<RetentionTimelineKind, string> = {
   PAID: 'Marked paid',
   STATUS_SET: 'Status set',
   EDITED: 'Edited',
+  SAVED_AS_DRAFT: 'Saved as draft',
   CHARGED_BACK: 'Charged back',
 };
 
