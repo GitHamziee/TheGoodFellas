@@ -1,6 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { LeavesWithUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
+import { LeaveConfirm } from '../../../core/leave-confirm';
+import { LeaveConfirmModal } from '../../../shared/ui/leave-confirm-modal';
 import {
   LucideArrowLeft,
   LucideBanknote,
@@ -88,7 +91,7 @@ const TRACKED: (keyof CloserCreateLeadInput)[] = [
  */
 @Component({
   selector: 'app-new-lead',
-  imports: [DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
+  imports: [LeaveConfirmModal, DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
     FormsModule,
     RouterLink,
     Select,
@@ -106,8 +109,9 @@ const TRACKED: (keyof CloserCreateLeadInput)[] = [
     LucideArrowLeft,
   ],
   templateUrl: './new-lead.html',
+  host: { '(window:beforeunload)': 'leave.onBeforeUnload($event)' },
 })
-export class NewLead implements OnInit {
+export class NewLead implements OnInit, LeavesWithUnsavedChanges {
   private readonly leadService = inject(LeadService);
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
@@ -141,6 +145,7 @@ export class NewLead implements OnInit {
   readonly todayIso = todayDateInput();
 
   form: CloserCreateLeadInput = {};
+  readonly leave = new LeaveConfirm(() => this.form);
   /** Bumped on every field change so the completeness meter recomputes. */
   readonly revision = signal(0);
 
@@ -242,12 +247,17 @@ export class NewLead implements OnInit {
         Object.entries(this.form).filter(([, v]) => v !== '' && v !== null && v !== undefined),
       ) as CloserCreateLeadInput;
       await this.leadService.createLeadAsCloser(payload);
+      this.leave.release();
       this.router.navigateByUrl('/closer/history');
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not submit the lead.'));
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  canLeave(): boolean | Promise<boolean> {
+    return this.leave.ask();
   }
 
   openDraftModal(): void {
@@ -258,6 +268,7 @@ export class NewLead implements OnInit {
 
   closeDraftModal(): void {
     this.draftModalOpen.set(false);
+    this.leave.settle(false);
   }
 
   /** Parks the call as a draft instead of submitting it — resumable from Drafts. */
@@ -275,8 +286,10 @@ export class NewLead implements OnInit {
         Object.entries(this.form).filter(([, v]) => v !== '' && v !== null && v !== undefined),
       ) as CloserCreateLeadInput;
       await this.leadService.createLeadAsCloserDraft(payload);
+      this.leave.release();
       this.draftModalOpen.set(false);
-      this.router.navigateByUrl('/closer/drafts');
+      if (this.leave.pending) this.leave.settle(true);
+      else this.router.navigateByUrl('/closer/drafts');
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not save this as a draft.'));
     } finally {

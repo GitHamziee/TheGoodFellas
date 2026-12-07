@@ -378,14 +378,6 @@
   />
 }
 
-@if (leaveModalOpen()) {
-  <app-modal title="Leave this lead?" [subtitle]="form.customerName ?? ''" [dark]="true" closeLabel="Keep editing" (close)="keepEditing()">
-    <p style="margin: 0">What you've entered will be lost unless you save it as a draft.</p>
-    <button footer class="btn btn--danger" type="button" (click)="discardAndLeave()">
-      <svg lucideTrash2></svg> Discard
-    </button>
-    <button footer class="btn" type="button" (click)="saveDraftFromLeave()">
-      <svg lucideNotebookPen></svg> Save as draft
-    </button>
-  </app-modal>
+@if (leave.open()) {
+  <app-leave-confirm [customer]="form.customerName" [canDraft]="true" (stay)="leave.stay()" (discard)="leave.discard()" (draft)="leave.hold(); openDraftModal()" />
 }

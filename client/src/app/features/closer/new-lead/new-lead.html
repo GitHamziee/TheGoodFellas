@@ -353,3 +353,7 @@
     (close)="closeDraftModal()"
   />
 }
+
+@if (leave.open()) {
+  <app-leave-confirm [customer]="form.customerName" [canDraft]="true" (stay)="leave.stay()" (discard)="leave.discard()" (draft)="leave.hold(); openDraftModal()" />
+}

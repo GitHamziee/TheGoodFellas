@@ -44,6 +44,7 @@ export const routes: Routes = [
       {
         path: 'submit-lead',
         loadComponent: () => import('./features/junior-closer/submit-lead/submit-lead').then((m) => m.SubmitLead),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'my-leads',
@@ -57,6 +58,7 @@ export const routes: Routes = [
         // Correction mode of the intake form — same component as submit-lead.
         path: 'leads/:id/edit',
         loadComponent: () => import('./features/junior-closer/submit-lead/submit-lead').then((m) => m.SubmitLead),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'chat',
@@ -85,6 +87,7 @@ export const routes: Routes = [
       {
         path: 'new-lead',
         loadComponent: () => import('./features/closer/new-lead/new-lead').then((m) => m.NewLead),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'drafts',
@@ -93,6 +96,7 @@ export const routes: Routes = [
       {
         path: 'leads/:id',
         loadComponent: () => import('./features/closer/enrich-lead/enrich-lead').then((m) => m.EnrichLead),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'history',
@@ -150,6 +154,7 @@ export const routes: Routes = [
       {
         path: 'retention/:id',
         loadComponent: () => import('./features/retention/lead-edit/lead-edit').then((m) => m.RetentionLeadEdit),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'retention-history',
@@ -299,6 +304,7 @@ export const routes: Routes = [
       {
         path: 'retention/:id',
         loadComponent: () => import('./features/retention/lead-edit/lead-edit').then((m) => m.RetentionLeadEdit),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'retention-history',
@@ -610,6 +616,7 @@ export const routes: Routes = [
       {
         path: 'leads/:id',
         loadComponent: () => import('./features/retention/lead-edit/lead-edit').then((m) => m.RetentionLeadEdit),
+        canDeactivate: [unsavedChangesGuard],
       },
       { path: 'queue', redirectTo: 'leads', pathMatch: 'full' },
       {
@@ -663,6 +670,7 @@ export const routes: Routes = [
       {
         path: 'leads/:id',
         loadComponent: () => import('./features/retention/lead-edit/lead-edit').then((m) => m.RetentionLeadEdit),
+        canDeactivate: [unsavedChangesGuard],
       },
       { path: 'cpl-leads', redirectTo: 'charge-backs' },
       {

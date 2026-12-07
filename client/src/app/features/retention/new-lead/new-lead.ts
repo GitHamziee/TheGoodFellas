@@ -8,7 +8,6 @@ import {
   LucideCircleCheck,
   LucideCircleX,
   LucideHeartPulse,
-  LucideTrash2,
   LucideNotebookPen,
   LucideSend,
   LucideShieldCheck,
@@ -36,7 +35,6 @@ import {
 } from '../../../core/lead-options';
 import { Select } from '../../../shared/ui/select';
 import { FormSections } from '../../../shared/ui/form-sections';
-import { Modal } from '../../../shared/ui/modal';
 import { DraftReasonModal } from '../../../shared/ui/draft-reason-modal';
 import { NoCopy } from '../../../shared/no-copy.directive';
 import { PhoneInput } from '../../../shared/ui/phone-input';
@@ -48,6 +46,8 @@ import { INITIAL_DRAFT_MAX_DAYS, clientNeedsLeadId, retentionMissing, scrollToFi
 import { dateInputFromToday } from '../../../core/format-utils';
 import { ClientCoverage } from '../../../core/models/user.model';
 import { LeavesWithUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
+import { LeaveConfirm } from '../../../core/leave-confirm';
+import { LeaveConfirmModal } from '../../../shared/ui/leave-confirm-modal';
 
 /** Fields tracked for the completeness meter — same set as Closer's new-lead form. */
 const TRACKED: (keyof RetentionSubmitInput)[] = [
@@ -90,12 +90,11 @@ const TRACKED: (keyof RetentionSubmitInput)[] = [
  */
 @Component({
   selector: 'app-retention-new-lead',
-  imports: [DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
+  imports: [LeaveConfirmModal, DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
     FormsModule,
     RouterLink,
     Select,
     FormSections,
-    Modal,
     NoCopy,
     LucideSend,
     LucideUser,
@@ -109,10 +108,9 @@ const TRACKED: (keyof RetentionSubmitInput)[] = [
     LucideCircleCheck,
     LucideCircleX,
     LucideArrowLeft,
-    LucideTrash2,
   ],
   templateUrl: './new-lead.html',
-  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
+  host: { '(window:beforeunload)': 'leave.onBeforeUnload($event)' },
 })
 export class RetentionNewLead implements OnInit, LeavesWithUnsavedChanges {
   private readonly leadService = inject(LeadService);
@@ -125,11 +123,6 @@ export class RetentionNewLead implements OnInit, LeavesWithUnsavedChanges {
   readonly showErrors = signal(false);
   readonly showDraftReasonError = signal(false);
   readonly draftModalOpen = signal(false);
-  readonly leaveModalOpen = signal(false);
-  /** Set once the lead is submitted or saved, so the leave check stops asking. */
-  private done = false;
-  /** Resolves the pending navigation the leave dialog is holding. */
-  private leaveDecision: ((leave: boolean) => void) | null = null;
 
   readonly coverage = signal<ClientCoverage[]>([]);
   /** Clients licensed in the chosen state; all clients until a state is picked. */
@@ -186,6 +179,7 @@ export class RetentionNewLead implements OnInit, LeavesWithUnsavedChanges {
   readonly todayIso = todayDateInput();
 
   form: RetentionSubmitInput = {};
+  readonly leave = new LeaveConfirm(() => this.form);
   /** Bumped on every field change so the completeness meter recomputes. */
   readonly revision = signal(0);
 
@@ -316,7 +310,7 @@ export class RetentionNewLead implements OnInit, LeavesWithUnsavedChanges {
         Object.entries(this.form).filter(([, v]) => v !== '' && v !== null && v !== undefined),
       ) as RetentionSubmitInput;
       const lead = await this.leadService.createLeadAsRetention(payload);
-      this.done = true;
+      this.leave.release();
       this.router.navigate(['/retention/history'], { queryParams: { highlight: lead.id } });
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not submit the lead.'));
@@ -333,49 +327,11 @@ export class RetentionNewLead implements OnInit, LeavesWithUnsavedChanges {
 
   closeDraftModal(): void {
     this.draftModalOpen.set(false);
-    this.resolveLeave(false);
-  }
-
-  /** Anything typed into the form yet. */
-  private hasEntries(): boolean {
-    return Object.values(this.form).some((v) =>
-      Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && v !== '',
-    );
+    this.leave.settle(false);
   }
 
   canLeave(): boolean | Promise<boolean> {
-    if (this.done || !this.hasEntries()) return true;
-    this.resolveLeave(false);
-    this.leaveModalOpen.set(true);
-    return new Promise<boolean>((resolve) => (this.leaveDecision = resolve));
-  }
-
-  keepEditing(): void {
-    this.leaveModalOpen.set(false);
-    this.resolveLeave(false);
-  }
-
-  discardAndLeave(): void {
-    this.leaveModalOpen.set(false);
-    this.done = true;
-    this.resolveLeave(true);
-  }
-
-  /** Leave dialog → draft-reason dialog; the held navigation continues once the draft is saved. */
-  saveDraftFromLeave(): void {
-    this.leaveModalOpen.set(false);
-    this.openDraftModal();
-  }
-
-  private resolveLeave(leave: boolean): void {
-    const decide = this.leaveDecision;
-    this.leaveDecision = null;
-    decide?.(leave);
-  }
-
-  /** Browser refresh / tab close — only the browser's own prompt is possible here. */
-  onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (!this.done && this.hasEntries()) event.preventDefault();
+    return this.leave.ask();
   }
 
   /** Parks the call as a draft instead of submitting it — resumable from the Retention queue. */
@@ -393,9 +349,9 @@ export class RetentionNewLead implements OnInit, LeavesWithUnsavedChanges {
         Object.entries(this.form).filter(([, v]) => v !== '' && v !== null && v !== undefined),
       ) as RetentionSubmitInput;
       await this.leadService.createLeadAsRetentionDraft(payload);
-      this.done = true;
+      this.leave.release();
       this.draftModalOpen.set(false);
-      if (this.leaveDecision) this.resolveLeave(true);
+      if (this.leave.pending) this.leave.settle(true);
       else this.router.navigateByUrl('/retention/leads');
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not save this as a draft.'));

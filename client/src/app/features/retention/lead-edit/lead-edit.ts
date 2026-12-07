@@ -1,6 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LeavesWithUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
+import { LeaveConfirm } from '../../../core/leave-confirm';
+import { LeaveConfirmModal } from '../../../shared/ui/leave-confirm-modal';
 import {
   LucideArrowLeft,
   LucideBanknote,
@@ -94,7 +97,7 @@ const TRACKED: (keyof RetentionSubmitInput)[] = [
  */
 @Component({
   selector: 'app-retention-lead-edit',
-  imports: [DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
+  imports: [LeaveConfirmModal, DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
     FormsModule,
     RouterLink,
     SkeletonRows,
@@ -115,8 +118,9 @@ const TRACKED: (keyof RetentionSubmitInput)[] = [
     LucidePhoneForwarded,
   ],
   templateUrl: './lead-edit.html',
+  host: { '(window:beforeunload)': 'leave.onBeforeUnload($event)' },
 })
-export class RetentionLeadEdit implements OnInit {
+export class RetentionLeadEdit implements OnInit, LeavesWithUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly leadService = inject(LeadService);
@@ -223,6 +227,7 @@ export class RetentionLeadEdit implements OnInit {
   readonly todayIso = todayDateInput();
 
   form: RetentionSubmitInput = {};
+  readonly leave = new LeaveConfirm(() => this.form);
   /** Bumped on every field change so the completeness meter recomputes. */
   readonly revision = signal(0);
 
@@ -341,6 +346,7 @@ export class RetentionLeadEdit implements OnInit {
         draftReason: lead.draftReason ?? undefined,
         draftReasonNote: lead.draftReasonNote ?? undefined,
       };
+      this.leave.markClean();
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not load this lead.'));
     } finally {
@@ -436,16 +442,22 @@ export class RetentionLeadEdit implements OnInit {
       ) as RetentionSubmitInput;
       if (this.editOnly()) {
         await this.leadService.editLead(this.leadId, payload);
+        this.leave.release();
         this.router.navigateByUrl(this.backPath());
         return;
       }
       const lead = await this.leadService.retentionSubmit(this.leadId, payload);
+      this.leave.release();
       this.router.navigate(['/retention/history'], { queryParams: { highlight: lead.id } });
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not submit the lead.'));
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  canLeave(): boolean | Promise<boolean> {
+    return this.leave.ask();
   }
 
   openDraftModal(): void {
@@ -456,6 +468,7 @@ export class RetentionLeadEdit implements OnInit {
 
   closeDraftModal(): void {
     this.draftModalOpen.set(false);
+    this.leave.settle(false);
   }
 
   /** Parks the lead instead of submitting it — reappears in the shared queue for any
@@ -474,8 +487,10 @@ export class RetentionLeadEdit implements OnInit {
         Object.entries(this.form).filter(([, v]) => v !== '' && v !== null && v !== undefined),
       ) as RetentionSubmitInput;
       await this.leadService.retentionSaveDraft(this.leadId, payload);
+      this.leave.release();
       this.draftModalOpen.set(false);
-      this.router.navigateByUrl('/retention/leads');
+      if (this.leave.pending) this.leave.settle(true);
+      else this.router.navigateByUrl('/retention/leads');
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not save this as a draft.'));
     } finally {
@@ -494,6 +509,7 @@ export class RetentionLeadEdit implements OnInit {
       } else {
         await this.leadService.retentionMarkCallback(this.leadId);
       }
+      this.leave.release();
       this.router.navigateByUrl('/retention/leads');
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not update the callback.'));

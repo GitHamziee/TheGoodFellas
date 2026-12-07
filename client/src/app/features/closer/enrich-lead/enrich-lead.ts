@@ -1,6 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LeavesWithUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
+import { LeaveConfirm } from '../../../core/leave-confirm';
+import { LeaveConfirmModal } from '../../../shared/ui/leave-confirm-modal';
 import {
   LucideArrowLeft,
   LucideBanknote,
@@ -88,7 +91,7 @@ const TRACKED: (keyof CloserCreateLeadInput)[] = [
 
 @Component({
   selector: 'app-enrich-lead',
-  imports: [DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
+  imports: [LeaveConfirmModal, DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
     FormsModule,
     RouterLink,
     SkeletonRows,
@@ -107,8 +110,9 @@ const TRACKED: (keyof CloserCreateLeadInput)[] = [
     LucideArrowLeft,
   ],
   templateUrl: './enrich-lead.html',
+  host: { '(window:beforeunload)': 'leave.onBeforeUnload($event)' },
 })
-export class EnrichLead implements OnInit {
+export class EnrichLead implements OnInit, LeavesWithUnsavedChanges {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly leadService = inject(LeadService);
@@ -161,6 +165,7 @@ export class EnrichLead implements OnInit {
   readonly todayIso = todayDateInput();
 
   form: CloserCreateLeadInput = {};
+  readonly leave = new LeaveConfirm(() => this.form);
   /** Bumped on every field change so the completeness meter recomputes. */
   readonly revision = signal(0);
 
@@ -277,6 +282,7 @@ export class EnrichLead implements OnInit {
         draftReason: lead.draftReason ?? undefined,
         draftReasonNote: lead.draftReasonNote ?? undefined,
       };
+      this.leave.markClean();
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not load this lead.'));
     } finally {
@@ -339,9 +345,11 @@ export class EnrichLead implements OnInit {
       ) as CloserCreateLeadInput;
       if (this.isCorrection()) {
         await this.leadService.resubmitEnrichment(this.leadId, payload);
+        this.leave.release();
         this.router.navigateByUrl('/closer/returned');
       } else {
         await this.leadService.enrichLead(this.leadId, payload);
+        this.leave.release();
         this.router.navigateByUrl('/closer/inbox');
       }
     } catch (err) {
@@ -349,6 +357,10 @@ export class EnrichLead implements OnInit {
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  canLeave(): boolean | Promise<boolean> {
+    return this.leave.ask();
   }
 
   openDraftModal(): void {
@@ -359,6 +371,7 @@ export class EnrichLead implements OnInit {
 
   closeDraftModal(): void {
     this.draftModalOpen.set(false);
+    this.leave.settle(false);
   }
 
   /** Parks the lead instead of submitting it — only available while it's actively theirs (not a correction). */
@@ -376,8 +389,10 @@ export class EnrichLead implements OnInit {
         Object.entries(this.form).filter(([, v]) => v !== '' && v !== null && v !== undefined),
       ) as CloserCreateLeadInput;
       await this.leadService.saveDraft(this.leadId, payload);
+      this.leave.release();
       this.draftModalOpen.set(false);
-      this.router.navigateByUrl('/closer/drafts');
+      if (this.leave.pending) this.leave.settle(true);
+      else this.router.navigateByUrl('/closer/drafts');
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not save this as a draft.'));
     } finally {

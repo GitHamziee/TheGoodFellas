@@ -280,3 +280,7 @@
     </div>
   </form>
 </div>
+
+@if (leave.open()) {
+  <app-leave-confirm [customer]="form.customerName" [canDraft]="false" (stay)="leave.stay()" (discard)="leave.discard()" />
+}

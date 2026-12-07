@@ -1,6 +1,9 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LeavesWithUnsavedChanges } from '../../../core/guards/unsaved-changes.guard';
+import { LeaveConfirm } from '../../../core/leave-confirm';
+import { LeaveConfirmModal } from '../../../shared/ui/leave-confirm-modal';
 import {
   LucideArrowLeft,
   LucideCircleAlert,
@@ -71,7 +74,7 @@ interface LookupUser {
 
 @Component({
   selector: 'app-submit-lead',
-  imports: [DateInput, PhoneInput, ZipInput, 
+  imports: [LeaveConfirmModal, DateInput, PhoneInput, ZipInput, 
     FormsModule,
     RouterLink,
     Select,
@@ -87,8 +90,9 @@ interface LookupUser {
     LucideArrowLeft,
   ],
   templateUrl: './submit-lead.html',
+  host: { '(window:beforeunload)': 'leave.onBeforeUnload($event)' },
 })
-export class SubmitLead implements OnInit {
+export class SubmitLead implements OnInit, LeavesWithUnsavedChanges {
   private readonly leadService = inject(LeadService);
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
@@ -131,6 +135,7 @@ export class SubmitLead implements OnInit {
   readonly leadType = signal<LeadType>('CPA');
 
   form: IntakeForm = {};
+  readonly leave = new LeaveConfirm(() => this.form);
   /** Mirrors form.closerId — kept as a signal so the picker highlight is reactive. */
   readonly closerId = signal('');
 
@@ -183,6 +188,7 @@ export class SubmitLead implements OnInit {
           bankAccount: lead.bankAccount ?? undefined,
           dCode: lead.dCode ?? undefined,
         };
+        this.leave.markClean();
       } catch (err) {
         this.error.set(apiErrorMessage(err, 'Could not load this lead.'));
       }
@@ -212,6 +218,10 @@ export class SubmitLead implements OnInit {
     this.touch();
   }
 
+  canLeave(): boolean | Promise<boolean> {
+    return this.leave.ask();
+  }
+
   async submit(): Promise<void> {
     this.showErrors.set(true);
     if (this.missing().length > 0) {
@@ -229,14 +239,17 @@ export class SubmitLead implements OnInit {
       if (this.isCorrection) {
         const intake = strip(this.form) as Omit<JuniorLeadInput, 'closerId'>;
         await this.leadService.resubmitIntake(this.editId!, intake);
+        this.leave.release();
         this.router.navigateByUrl('/junior/returned');
       } else if (this.leadType() === 'CPL') {
         const payload = strip(this.form) as CplLeadInput;
         await this.leadService.submitCplLead(payload);
+        this.leave.release();
         this.router.navigateByUrl('/junior/my-leads');
       } else {
         const payload = strip({ ...this.form, closerId: this.closerId() }) as JuniorLeadInput;
         await this.leadService.submitLead(payload);
+        this.leave.release();
         this.router.navigateByUrl('/junior/my-leads');
       }
     } catch (err) {
