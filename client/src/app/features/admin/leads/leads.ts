@@ -177,11 +177,17 @@ export class AdminLeads implements OnInit {
   chargeBackReasonNote = '';
   readonly chargeBackReasonOptions = CHARGE_BACK_REASON_OPTIONS;
 
+  /** The person shown in the Closer column: the retention person on a Retention lead. */
+  private workerOf(lead: Lead) {
+    return lead.leadType === 'RETENTION' ? lead.retention : lead.closer;
+  }
+
   /** Closers that actually appear on a lead — drives the "filter by closer" dropdown. */
   readonly closers = computed(() => {
     const seen = new Map<string, string>();
     for (const lead of this.cpaLeads()) {
-      if (lead.closer) seen.set(lead.closer.id, lead.closer.name);
+      const who = this.workerOf(lead);
+      if (who) seen.set(who.id, who.name);
     }
     return [...seen].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   });
@@ -211,7 +217,7 @@ export class AdminLeads implements OnInit {
     const source = this.sourceFilter();
     let rows = this.cpaLeads();
     if (source) rows = rows.filter((l) => l.leadType === source);
-    return closerId ? rows.filter((l) => l.closer?.id === closerId) : rows;
+    return closerId ? rows.filter((l) => this.workerOf(l)?.id === closerId) : rows;
   });
 
   /** Waiting on the admin: freshly submitted or bounced back by a client. These sit on top
