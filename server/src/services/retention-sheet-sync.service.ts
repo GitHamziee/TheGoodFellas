@@ -3,6 +3,7 @@ import prisma from "../lib/prisma";
 import { env } from "../lib/env";
 import { readSheetColumn } from "../lib/google-sheets";
 import { parseSheetLead, ROUTING_ERROR } from "../lib/sheet-lead-parser";
+import { extractPhones } from "../lib/confirmed-sales";
 import { emitDataChanged } from "../realtime/chat-gateway";
 import { reportError } from "../lib/rollbar";
 import * as leadService from "./lead.service";
@@ -12,6 +13,8 @@ export interface SheetSyncResult {
   /** The leads this run created. */
   added: { row: number; name: string; phone: string }[];
   alreadyImported: number;
+  /** Leads skipped because their phone is on the confirmed-sales tab (see docs/sheet-sync.md). */
+  confirmedSales: number;
   /** Rows that couldn't become a lead. Name and phone only, so Admin can find them. */
   invalid: SheetSyncFailure[];
 }
@@ -24,6 +27,13 @@ export interface SheetSyncFailure {
 }
 
 const DATE_HEADER = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+
+/** A `mm/dd/yyyy` date row as noon UTC, which keeps the calendar day stable in any
+ * timezone the admin views it from. */
+function headerDate(cell: string | undefined): Date | null {
+  const m = cell ? DATE_HEADER.exec(cell) : null;
+  return m ? new Date(Date.UTC(+m[3], +m[1] - 1, +m[2], 12)) : null;
+}
 
 export function isSheetSyncConfigured(): boolean {
   return !!(env.googleSheetId && env.googleServiceAccountEmail && env.googlePrivateKey);
@@ -50,25 +60,30 @@ export function syncRetentionSheet(): Promise<SheetSyncResult> {
 }
 
 async function runSync(): Promise<SheetSyncResult> {
-  const cells = await readSheetColumn();
-  const result: SheetSyncResult = { imported: 0, added: [], alreadyImported: 0, invalid: [] };
+  // Both reads must succeed: if the confirmed-sales tab can't be read the whole run fails,
+  // rather than importing leads that may already be sold.
+  const [cells, salesCells] = await Promise.all([
+    readSheetColumn(),
+    env.googleSheetSalesTab ? readSheetColumn(env.googleSheetSalesTab, env.googleSheetSalesColumn, true) : Promise.resolve([]),
+  ]);
+  const soldPhones = extractPhones(salesCells);
+  const result: SheetSyncResult = { imported: 0, added: [], alreadyImported: 0, confirmedSales: 0, invalid: [] };
 
   // Pass 1: walk the column, tracking the black date-header rows, and parse each lead cell.
   const candidates: { row: number; key: string; fields: Record<string, string | number>; date: Date | null; error?: string }[] = [];
-  let date: Date | null = null;
+  // Leads above the sheet's first date row belong to that first day.
+  let date: Date | null = headerDate(cells.map((c) => c.trim()).find((c) => DATE_HEADER.test(c)));
   const importFrom = env.googleSheetImportFrom ? new Date(`${env.googleSheetImportFrom}T00:00:00Z`) : null;
 
   cells.forEach((raw, i) => {
     const cell = raw.trim();
     if (!cell) return;
 
-    const header = DATE_HEADER.exec(cell);
-    if (header) {
-      // Noon UTC keeps the calendar day stable in any timezone the admin views it from.
-      date = new Date(Date.UTC(+header[3], +header[1] - 1, +header[2], 12));
+    if (DATE_HEADER.test(cell)) {
+      date = headerDate(cell);
       return;
     }
-    // Leads above the first date header have no day, so a cutoff can't be applied — skip them.
+    // Only a sheet with no date rows at all leaves a lead without a day — a cutoff can't apply.
     if (importFrom && (!date || date < importFrom)) return;
 
     const parsed = parseSheetLead(cell);
@@ -80,6 +95,10 @@ async function runSync(): Promise<SheetSyncResult> {
     if (missing.length) {
       const reason = [`Missing ${missing.map((f) => (f === "customerName" ? "name" : f)).join(", ")}`, ...parsed.warnings.filter((w) => /^(Phone|State) /.test(w))].join(". ");
       result.invalid.push({ row: i + 1, ...identify(parsed.fields), reason });
+      return;
+    }
+    if (soldPhones.has(String(parsed.fields.phone))) {
+      result.confirmedSales++;
       return;
     }
     candidates.push({ row: i + 1, key: sheetKeyFor(parsed.fields), fields: parsed.fields, date, error: parsed.warnings.find((w) => w === ROUTING_ERROR) });

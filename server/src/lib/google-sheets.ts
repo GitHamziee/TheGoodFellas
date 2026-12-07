@@ -29,15 +29,19 @@ async function getAccessToken(): Promise<string> {
   return cached.token;
 }
 
-/** Column A of the configured sheet, one string per row. Row N of the sheet is index N-1;
- * blank rows come back as "". */
-export async function readSheetColumn(): Promise<string[]> {
+/** One column of the configured spreadsheet, one string per row. Row N of the sheet is
+ * index N-1; blank rows come back as "". Defaults to column A of the lead tab
+ * (GOOGLE_SHEET_TAB, or the first tab when blank). `raw` reads the stored values instead of
+ * the displayed text — a phone typed into a date- or comma-formatted cell still comes back
+ * as its plain digits. */
+export async function readSheetColumn(tab = env.googleSheetTab, column = "A", raw = false): Promise<string[]> {
   const token = await getAccessToken();
-  const range = encodeURIComponent(env.googleSheetTab ? `'${env.googleSheetTab}'!A:A` : "A:A");
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${env.googleSheetId}/values/${range}?valueRenderOption=FORMATTED_VALUE`;
+  const range = encodeURIComponent(tab ? `'${tab.replace(/'/g, "''")}'!${column}:${column}` : `${column}:${column}`);
+  const render = raw ? "UNFORMATTED_VALUE" : "FORMATTED_VALUE";
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${env.googleSheetId}/values/${range}?valueRenderOption=${render}`;
 
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error(`Google Sheets read failed (${res.status})`);
-  const body = (await res.json()) as { values?: string[][] };
-  return (body.values ?? []).map((row) => row[0] ?? "");
+  if (!res.ok) throw new Error(`Google Sheets read failed (${res.status}${tab ? `, tab "${tab}"` : ""})`);
+  const body = (await res.json()) as { values?: (string | number | boolean)[][] };
+  return (body.values ?? []).map((row) => String(row[0] ?? ""));
 }

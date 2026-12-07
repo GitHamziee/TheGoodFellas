@@ -105,6 +105,8 @@ export interface SheetSyncResult {
   imported: number;
   added: { row: number; name: string; phone: string }[];
   alreadyImported: number;
+  /** Skipped: phone is on the sheet's confirmed-sales tab. */
+  confirmedSales: number;
   invalid: { row: number; name: string; phone: string; reason: string }[];
 }
 

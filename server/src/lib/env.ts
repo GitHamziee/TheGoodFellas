@@ -29,6 +29,10 @@ export const env = {
   // sheet's whole history into Admin's queue.
   googleSheetImportFrom: process.env.GOOGLE_SHEET_IMPORT_FROM ?? "",
   googleSheetSyncMinutes: Number(process.env.GOOGLE_SHEET_SYNC_MINUTES ?? 5),
+  // Tab + column of confirmed-sale phone numbers; a lead with one of these phones is never
+  // imported. Unset → "Submitted Leads" column B. Set the tab to blank to turn the check off.
+  googleSheetSalesTab: process.env.GOOGLE_SHEET_SALES_TAB ?? "Submitted Leads",
+  googleSheetSalesColumn: process.env.GOOGLE_SHEET_SALES_COLUMN || "B",
   // Error reporting — leave the token blank to keep Rollbar off (see lib/rollbar.ts).
   rollbarAccessToken: process.env.ROLLBAR_ACCESS_TOKEN ?? "",
   rollbarEnvironment: process.env.ROLLBAR_ENVIRONMENT ?? "development",

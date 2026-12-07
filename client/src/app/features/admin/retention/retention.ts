@@ -208,7 +208,8 @@ export class AdminRetention implements OnInit {
     this.syncing.set(true);
     try {
       const r = await this.leadService.syncRetentionSheet();
-      const skipped = r.invalid.length ? ` · ${r.invalid.length} failed` : '';
+      const sold = r.confirmedSales ? ` · ${r.confirmedSales} confirmed ${r.confirmedSales === 1 ? 'sale' : 'sales'} skipped` : '';
+      const skipped = sold + (r.invalid.length ? ` · ${r.invalid.length} failed` : '');
       r.invalid.sort((a, b) => a.row - b.row);
       this.syncTab.set(r.added.length ? 'added' : 'failed');
       this.syncResult.set(r.added.length || r.invalid.length ? r : null);
