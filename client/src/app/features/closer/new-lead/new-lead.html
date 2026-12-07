@@ -34,7 +34,7 @@
         </label>
         <label>
           <span>State <span class="req" title="Required">*</span></span>
-          <app-select [options]="stateOptions" [searchable]="true" name="state" [(ngModel)]="form.state" [invalid]="showErrors() && !form.state" />
+          <app-select [options]="stateOptions" [searchable]="true" name="state" [ngModel]="form.state" (ngModelChange)="form.state = $event; touch()" [invalid]="showErrors() && !form.state" />
           @if (showErrors() && !form.state) {
             <span class="field-error">Enter the customer's state.</span>
           }
@@ -58,7 +58,7 @@
         </label>
         <label>
           Birth state
-          <app-select [options]="stateOptions" [searchable]="true" name="birthState" [(ngModel)]="form.birthState" />
+          <app-select [options]="stateOptions" [searchable]="true" name="birthState" [ngModel]="form.birthState" (ngModelChange)="form.birthState = $event; touch()" />
         </label>
         <label>
           Gender
@@ -263,7 +263,7 @@
             </label>
             <label>
               Account opening state
-              <app-select [options]="stateOptions" [searchable]="true" name="accountOpeningState" [(ngModel)]="form.accountOpeningState" />
+              <app-select [options]="stateOptions" [searchable]="true" name="accountOpeningState" [ngModel]="form.accountOpeningState" (ngModelChange)="form.accountOpeningState = $event; touch()" />
             </label>
             <label>
               Routing number
