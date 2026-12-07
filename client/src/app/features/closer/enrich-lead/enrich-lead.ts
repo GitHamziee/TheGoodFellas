@@ -20,7 +20,6 @@ import {
   ACCOUNT_OWNERSHIP_OPTIONS,
   ACCOUNT_TYPE_OPTIONS,
   CARD_TYPE_OPTIONS,
-  DRAFT_REASON_OPTIONS,
   GENDER_OPTIONS,
   INCOME_SOURCE_OPTIONS,
   MARITAL_STATUS_OPTIONS,
@@ -42,7 +41,7 @@ import {
   todayDateInput,
 } from '../../../core/format-utils';
 import { SkeletonRows } from '../../../shared/ui/ui';
-import { Modal } from '../../../shared/ui/modal';
+import { DraftReasonModal } from '../../../shared/ui/draft-reason-modal';
 import { Select } from '../../../shared/ui/select';
 import { FormSections } from '../../../shared/ui/form-sections';
 import { NoCopy } from '../../../shared/no-copy.directive';
@@ -89,11 +88,10 @@ const TRACKED: (keyof CloserCreateLeadInput)[] = [
 
 @Component({
   selector: 'app-enrich-lead',
-  imports: [DateInput, DraftDate, PhoneInput, ZipInput, 
+  imports: [DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
     FormsModule,
     RouterLink,
     SkeletonRows,
-    Modal,
     Select,
     FormSections,
     NoCopy,
@@ -145,7 +143,6 @@ export class EnrichLead implements OnInit {
   readonly accountTypeOptions = ACCOUNT_TYPE_OPTIONS;
   readonly payerOptions = PAYER_OPTIONS;
   readonly planTypeOptions = PLAN_TYPE_OPTIONS;
-  readonly draftReasonOptions = DRAFT_REASON_OPTIONS;
   readonly maritalStatusOptions = MARITAL_STATUS_OPTIONS;
   readonly stateOptions = US_STATE_OPTIONS;
   readonly genderOptions = GENDER_OPTIONS;
@@ -356,6 +353,7 @@ export class EnrichLead implements OnInit {
 
   openDraftModal(): void {
     this.showDraftReasonError.set(false);
+    this.error.set(null);
     this.draftModalOpen.set(true);
   }
 

@@ -1,6 +1,7 @@
 ﻿import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
+import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 
 export const routes: Routes = [
   {
@@ -600,6 +601,7 @@ export const routes: Routes = [
       {
         path: 'new-lead',
         loadComponent: () => import('./features/retention/new-lead/new-lead').then((m) => m.RetentionNewLead),
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'leads',

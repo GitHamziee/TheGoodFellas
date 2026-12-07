@@ -20,7 +20,6 @@ import {
   ACCOUNT_OWNERSHIP_OPTIONS,
   ACCOUNT_TYPE_OPTIONS,
   CARD_TYPE_OPTIONS,
-  DRAFT_REASON_OPTIONS,
   GENDER_OPTIONS,
   INCOME_SOURCE_OPTIONS,
   MARITAL_STATUS_OPTIONS,
@@ -34,7 +33,7 @@ import {
 } from '../../../core/lead-options';
 import { Select } from '../../../shared/ui/select';
 import { FormSections } from '../../../shared/ui/form-sections';
-import { Modal } from '../../../shared/ui/modal';
+import { DraftReasonModal } from '../../../shared/ui/draft-reason-modal';
 import { NoCopy } from '../../../shared/no-copy.directive';
 import { PhoneInput } from '../../../shared/ui/phone-input';
 import { ZipInput } from '../../../shared/ui/zip-input';
@@ -89,12 +88,11 @@ const TRACKED: (keyof CloserCreateLeadInput)[] = [
  */
 @Component({
   selector: 'app-new-lead',
-  imports: [DateInput, DraftDate, PhoneInput, ZipInput, 
+  imports: [DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
     FormsModule,
     RouterLink,
     Select,
     FormSections,
-    Modal,
     NoCopy,
     LucideSend,
     LucideUser,
@@ -124,7 +122,6 @@ export class NewLead implements OnInit {
   readonly clients = signal<LookupUser[]>([]);
   readonly clientOptions = computed(() => this.clients().map((c) => ({ value: c.id, label: c.name })));
 
-  readonly draftReasonOptions = DRAFT_REASON_OPTIONS;
   readonly maritalStatusOptions = MARITAL_STATUS_OPTIONS;
   readonly stateOptions = US_STATE_OPTIONS;
   readonly genderOptions = GENDER_OPTIONS;
@@ -255,6 +252,7 @@ export class NewLead implements OnInit {
 
   openDraftModal(): void {
     this.showDraftReasonError.set(false);
+    this.error.set(null);
     this.draftModalOpen.set(true);
   }
 

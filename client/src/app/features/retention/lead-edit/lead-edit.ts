@@ -26,7 +26,6 @@ import {
   ACCOUNT_OWNERSHIP_OPTIONS,
   ACCOUNT_TYPE_OPTIONS,
   CARD_TYPE_OPTIONS,
-  DRAFT_REASON_OPTIONS,
   GENDER_OPTIONS,
   INCOME_SOURCE_OPTIONS,
   MARITAL_STATUS_OPTIONS,
@@ -40,7 +39,7 @@ import {
 } from '../../../core/lead-options';
 import { formatCardExpiry, formatMoney, formatDateTime, getInitials, sanitizeDigits, toDateInput, todayDateInput } from '../../../core/format-utils';
 import { SkeletonRows } from '../../../shared/ui/ui';
-import { Modal } from '../../../shared/ui/modal';
+import { DraftReasonModal } from '../../../shared/ui/draft-reason-modal';
 import { Select } from '../../../shared/ui/select';
 import { FormSections } from '../../../shared/ui/form-sections';
 import { PhoneInput } from '../../../shared/ui/phone-input';
@@ -95,11 +94,10 @@ const TRACKED: (keyof RetentionSubmitInput)[] = [
  */
 @Component({
   selector: 'app-retention-lead-edit',
-  imports: [DateInput, DraftDate, PhoneInput, ZipInput, 
+  imports: [DraftReasonModal, DateInput, DraftDate, PhoneInput, ZipInput, 
     FormsModule,
     RouterLink,
     SkeletonRows,
-    Modal,
     Select,
     FormSections,
     LucideSend,
@@ -205,7 +203,6 @@ export class RetentionLeadEdit implements OnInit {
     return names.map((c) => ({ value: c, label: c }));
   });
 
-  readonly draftReasonOptions = DRAFT_REASON_OPTIONS;
   readonly maritalStatusOptions = MARITAL_STATUS_OPTIONS;
   readonly stateOptions = US_STATE_OPTIONS;
   readonly genderOptions = GENDER_OPTIONS;
@@ -453,6 +450,7 @@ export class RetentionLeadEdit implements OnInit {
 
   openDraftModal(): void {
     this.showDraftReasonError.set(false);
+    this.error.set(null);
     this.draftModalOpen.set(true);
   }
 

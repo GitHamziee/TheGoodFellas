@@ -386,47 +386,13 @@
 </div>
 
 @if (draftModalOpen()) {
-  <app-modal title="Save as draft" subtitle="Pick a reason so admin can see why this lead is parked." (close)="closeDraftModal()">
-    <label>
-      Reason
-      <app-select
-        [options]="draftReasonOptions"
-        [ngModel]="form.draftReason"
-        [invalid]="showDraftReasonError() && !form.draftReason"
-        placeholder="Select a reason…"
-        name="draftReason"
-        (ngModelChange)="form.draftReason = $event; showDraftReasonError.set(false)"
-      />
-      @if (showDraftReasonError() && !form.draftReason) {
-        <span class="field-error">Pick a reason to save this as a draft.</span>
-      }
-    </label>
-
-    @if (form.draftReason === 'OTHER') {
-      <label>
-        Custom reason
-        <input
-          type="text"
-          name="draftReasonNote"
-          maxlength="200"
-          placeholder="Type the reason…"
-          [(ngModel)]="form.draftReasonNote"
-          (ngModelChange)="showDraftReasonError.set(false)"
-        />
-        @if (showDraftReasonError() && !form.draftReasonNote?.trim()) {
-          <span class="field-error">Type a reason to save this as a draft.</span>
-        }
-      </label>
-    }
-
-    <div footer>
-      <button class="btn" type="button" [disabled]="savingDraft()" (click)="saveDraft()">
-        @if (savingDraft()) {
-          <span class="spinner"></span> Saving…
-        } @else {
-          <svg lucideNotebookPen></svg> Save draft
-        }
-      </button>
-    </div>
-  </app-modal>
+  <app-draft-reason-modal
+    [(reason)]="form.draftReason"
+    [(note)]="form.draftReasonNote"
+    [customer]="form.customerName"
+    [saving]="savingDraft()"
+    [error]="error()"
+    (save)="saveDraft()"
+    (close)="closeDraftModal()"
+  />
 }
