@@ -213,7 +213,9 @@ export class AdminRetention implements OnInit {
       r.invalid.sort((a, b) => a.row - b.row);
       this.syncTab.set(r.added.length ? 'added' : 'failed');
       this.syncResult.set(r.added.length || r.invalid.length ? r : null);
-      this.notice.set(`${r.imported} new ${r.imported === 1 ? 'lead' : 'leads'} imported${skipped}`);
+      // Green only for a clean import; amber when rows failed, neutral when nothing was new.
+      const kind = r.invalid.length ? 'warning' : r.imported ? 'success' : 'info';
+      this.notice.set(`${r.imported} new ${r.imported === 1 ? 'lead' : 'leads'} imported${skipped}`, kind);
       await this.refresh();
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not sync the sheet.'));
