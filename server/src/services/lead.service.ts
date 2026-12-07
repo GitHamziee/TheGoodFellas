@@ -669,6 +669,13 @@ function draftReasonText(data: Record<string, unknown>): string | undefined {
 // ─── Admin ──────────────────────────────────────────────────────
 const ASSIGNABLE_STATUSES = ['SUBMITTED', 'REJECTED', 'CHARGED_BACK'] as const;
 
+/** Approval Confirmed picked in the queue, before a buyer was chosen: assigning such a lead
+ * completes the approval straight away, the same as picking the label after assigning.
+ * Not for a charged-back lead — a label it still carries is from its previous buyer. */
+function approvedBeforeAssign(lead: { status: string; adminStatus: string | null }): boolean {
+  return lead.adminStatus === 'APPROVAL_CONFIRMED' && lead.status !== 'CHARGED_BACK';
+}
+
 export async function assignLeadToClient(leadId: string, clientId: string, actorId?: string): Promise<ServiceResult<{ lead: unknown }>> {
   const lead = await prisma.lead.findUnique({ where: { id: leadId } });
   if (!lead) return { error: 'Lead not found', status: 404 };
@@ -686,13 +693,18 @@ export async function assignLeadToClient(leadId: string, clientId: string, actor
   if (updated.count === 0) return { error: 'Lead was already updated', status: 409 };
 
   void recordRetentionEvents([leadId], 'ASSIGNED_TO_CLIENT', { actorId, targetId: clientId, note: client.name });
-  void notifyUsers([clientId], {
-    kind: 'success',
-    title: 'New lead for you',
-    message: `${who(lead.customerName)} has been assigned to you — review and accept or reject.`,
-    page: lead.leadType === 'CPL' ? 'CLIENT_CPL' : 'CLIENT_CPA',
-    leadId: lead.id,
-  });
+  if (approvedBeforeAssign(lead)) {
+    const accepted = await batchDecideAsAdmin([leadId], 'ACCEPT', null, actorId);
+    if ('error' in accepted) return accepted;
+  } else {
+    void notifyUsers([clientId], {
+      kind: 'success',
+      title: 'New lead for you',
+      message: `${who(lead.customerName)} has been assigned to you — review and accept or reject.`,
+      page: lead.leadType === 'CPL' ? 'CLIENT_CPL' : 'CLIENT_CPA',
+      leadId: lead.id,
+    });
+  }
 
   const result = await prisma.lead.findUnique({ where: { id: leadId }, include: FULL_INCLUDE });
   return { data: { lead: result } };
@@ -719,6 +731,10 @@ export async function assignLeadToExternalClient(
   });
   if (updated.count === 0) return { error: 'Lead was already updated', status: 409 };
   void recordRetentionEvents([leadId], 'ASSIGNED_EXTERNAL', { actorId, note: externalClient.name });
+  if (approvedBeforeAssign(lead)) {
+    const accepted = await batchDecideAsAdmin([leadId], 'ACCEPT', null, actorId);
+    if ('error' in accepted) return accepted;
+  }
 
   const result = await prisma.lead.findUnique({ where: { id: leadId }, include: FULL_INCLUDE });
   return { data: { lead: result } };
