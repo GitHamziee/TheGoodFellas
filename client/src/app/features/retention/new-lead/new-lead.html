@@ -48,7 +48,7 @@
         </label>
         <label>
           Birth state
-          <app-select [options]="stateOptions" [searchable]="true" name="birthState" [invalid]="err('birthState')" [(ngModel)]="form.birthState" />
+          <app-select [options]="stateOptions" [searchable]="true" name="birthState" [invalid]="err('birthState')" [ngModel]="form.birthState" (ngModelChange)="form.birthState = $event; touch()" />
         </label>
         <label>
           Gender
@@ -285,7 +285,7 @@
             </label>
             <label>
               Account opening state
-              <app-select [options]="stateOptions" [searchable]="true" name="accountOpeningState" [invalid]="err('accountOpeningState')" [(ngModel)]="form.accountOpeningState" />
+              <app-select [options]="stateOptions" [searchable]="true" name="accountOpeningState" [invalid]="err('accountOpeningState')" [ngModel]="form.accountOpeningState" (ngModelChange)="form.accountOpeningState = $event; touch()" />
             </label>
             <label>
               Routing number
