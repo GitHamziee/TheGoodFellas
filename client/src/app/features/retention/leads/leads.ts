@@ -14,7 +14,8 @@ import { ZoomPhoneService } from '../../../core/services/zoom-phone.service';
 import { Lead } from '../../../core/models/lead.model';
 import { highlightFromQuery } from '../../../core/highlight';
 import { ListView, createListView } from '../../../core/list-view';
-import { getAvatarTone, getInitials, timeAgo } from '../../../core/format-utils';
+import { getAvatarTone, getInitials, pacificIsoDate, timeAgo } from '../../../core/format-utils';
+import { DayBar, rangeBounds } from '../../../shared/ui/day-bar';
 import { DRAFT_REASON_LABEL } from '../../../core/lead-options';
 import { EmptyState, SearchBox, SkeletonRows, StatusBadge } from '../../../shared/ui/ui';
 import { Select } from '../../../shared/ui/select';
@@ -36,7 +37,8 @@ const isRejected = (l: Lead): boolean => l.status === 'RETURNED_TO_RETENTION' &&
 
 @Component({
   selector: 'app-retention-leads',
-  imports: [AdminStatusBadge, 
+  imports: [AdminStatusBadge,
+    DayBar,
     FormsModule,
     RouterLink,
     Select,
@@ -67,7 +69,7 @@ export class RetentionLeads implements OnInit {
   private readonly sharedChargeBacks = signal<Lead[]>([]);
   /** Follows the teammate filter like New Leads / Drafts / Declined: "me" = own, a teammate or
    *  "All teammates" brings in the shared ones too. */
-  private readonly chargeBackLeads = computed(() => {
+  private readonly allChargeBackLeads = computed(() => {
     const filter = this.teammateFilter();
     const seen = new Set<string>();
     return [...this.ownChargeBacks(), ...this.sharedChargeBacks()].filter((l) => {
@@ -76,7 +78,29 @@ export class RetentionLeads implements OnInit {
       return true;
     });
   });
+  private readonly chargeBackLeads = computed(() => this.allChargeBackLeads().filter((l) => this.inDay(l)));
   readonly chargeBackCount = computed(() => this.chargeBackLeads().length);
+
+  /** Date filter — Pacific yyyy-MM-dd, '' for every day. Starts on every day: this is a work
+   *  queue, so older leads must not be hidden by default. */
+  readonly day = signal('');
+  /** End of a date range (inclusive); '' means just `day`. */
+  readonly dayTo = signal('');
+  /** [from, to) bounds of the picked day(s), or null when unfiltered. Searching looks across
+   *  every day, as on the other pages. */
+  private readonly dayRange = computed((): [number, number] | null =>
+    this.day() && !this.pendingView.search().trim() ? rangeBounds(this.day(), this.dayTo()) : null,
+  );
+  /** The date the row shows: the charge-back date on Charge-backs, otherwise when it came in. */
+  private dateOf(l: Lead): string {
+    return this.chargeBacksOnly() && l.chargeBacks?.length ? l.chargeBacks[0].createdAt : l.createdAt;
+  }
+  private inDay(l: Lead): boolean {
+    const range = this.dayRange();
+    if (!range) return true;
+    const t = new Date(this.dateOf(l)).getTime();
+    return t >= range[0] && t < range[1];
+  }
   /** Declined toggle: leads an admin/client turned down, back in the queue for a re-write.
    *  Follows the teammate filter like New Leads and Drafts. */
   readonly declinedOnly = signal(false);
@@ -120,7 +144,7 @@ export class RetentionLeads implements OnInit {
   readonly pendingTab = signal<PendingTab>('new');
 
   /** The server only returns callbacks the caller marked, so any callbackById here is "mine". */
-  readonly pendingSplit = computed(() => {
+  private readonly allPendingSplit = computed(() => {
     const filter = this.teammateFilter();
     const split: Record<PendingTab | 'declined', Lead[]> = { new: [], drafts: [], callbacks: [], declined: [] };
     for (const l of this.pending()) {
@@ -134,6 +158,36 @@ export class RetentionLeads implements OnInit {
     return split;
   });
 
+  /** The split narrowed to the picked day(s) — what the tabs count and the table lists. */
+  readonly pendingSplit = computed(() => {
+    const all = this.allPendingSplit();
+    if (!this.dayRange()) return all;
+    return {
+      new: all.new.filter((l) => this.inDay(l)),
+      drafts: all.drafts.filter((l) => this.inDay(l)),
+      callbacks: all.callbacks.filter((l) => this.inDay(l)),
+      declined: all.declined.filter((l) => this.inDay(l)),
+    };
+  });
+
+  /** The current tab's rows on every day — feeds the day bar's per-day counts. */
+  private readonly tabRowsAllDays = computed(() =>
+    this.chargeBacksOnly()
+      ? this.allChargeBackLeads()
+      : this.declinedOnly()
+        ? this.allPendingSplit().declined
+        : this.allPendingSplit()[this.pendingTab()],
+  );
+  readonly dayCounts = computed(() => {
+    const counts: Record<string, number> = {};
+    for (const l of this.tabRowsAllDays()) {
+      const iso = pacificIsoDate(this.dateOf(l));
+      counts[iso] = (counts[iso] ?? 0) + 1;
+    }
+    return counts;
+  });
+  readonly dayTotal = computed(() => this.tabRowsAllDays().length);
+
   private readonly pendingRows = computed(() =>
     this.chargeBacksOnly()
       ? this.chargeBackLeads()
@@ -141,6 +195,12 @@ export class RetentionLeads implements OnInit {
         ? this.pendingSplit().declined
         : this.pendingSplit()[this.pendingTab()],
   );
+
+  setDay(day: string, to: string): void {
+    this.day.set(day);
+    this.dayTo.set(to);
+    this.pendingView.page.set(1);
+  }
 
   toggleChargeBacks(): void {
     this.chargeBacksOnly.update((v) => !v);
@@ -182,6 +242,7 @@ export class RetentionLeads implements OnInit {
       this.chargeBacksOnly.set(false);
       this.declinedOnly.set(false);
       this.teammateFilter.set('');
+      this.setDay('', '');
       if (this.pending().some((l) => l.id === lead.id)) {
         this.declinedOnly.set(isRejected(lead) && !lead.callbackById);
         this.pendingTab.set(lead.callbackById ? 'callbacks' : lead.status === 'DRAFT' ? 'drafts' : 'new');

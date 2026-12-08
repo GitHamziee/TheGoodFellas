@@ -9,6 +9,16 @@
       placeholder="Search leads or Lead ID…"
       (valueChange)="pendingView.setSearch($event)"
     />
+    <app-day-bar
+      compact
+      [day]="day()"
+      (dayChange)="setDay($event, dayTo())"
+      [dayTo]="dayTo()"
+      (dayToChange)="setDay(day(), $event)"
+      [counts]="dayCounts()"
+      [total]="dayTotal()"
+      [span]="2"
+    />
   </div>
 
   <div class="card card--flush">
