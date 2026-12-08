@@ -16,7 +16,7 @@ import { highlightFromQuery } from '../../../core/highlight';
 import { ListView, createListView } from '../../../core/list-view';
 import { getAvatarTone, getInitials, pacificIsoDate, timeAgo } from '../../../core/format-utils';
 import { DayBar, rangeBounds } from '../../../shared/ui/day-bar';
-import { DRAFT_REASON_LABEL } from '../../../core/lead-options';
+import { DRAFT_REASON_LABEL, US_STATE_OPTIONS } from '../../../core/lead-options';
 import { EmptyState, SearchBox, SkeletonRows, StatusBadge } from '../../../shared/ui/ui';
 import { Select } from '../../../shared/ui/select';
 import { NotePeek } from '../../../shared/ui/lead-notes';
@@ -35,6 +35,21 @@ type PendingTab = 'new' | 'drafts' | 'callbacks';
  *  with a rejectionReason (cleared on resubmit) — that is what separates it from a sent-back
  *  or charge-back return, and it belongs under Declined, not New Leads. */
 const isRejected = (l: Lead): boolean => l.status === 'RETURNED_TO_RETENTION' && !!l.rejectionReason;
+
+const STATE_KEYWORDS = new Map(US_STATE_OPTIONS.map((o) => [o.value, o.keywords]));
+/** Lower-cased full name or postal code → full name. */
+const STATE_BY_ALIAS = new Map(
+  US_STATE_OPTIONS.flatMap((o) => [
+    [o.value.toLowerCase(), o.value],
+    [o.keywords.toLowerCase(), o.value],
+  ]),
+);
+/** Sheet imports store a state as its code ("TX"), forms as its name ("Texas") — both group
+ *  under the full name. Anything unrecognised is kept as typed. */
+const stateKey = (state: string | null | undefined): string => {
+  const raw = state?.trim() ?? '';
+  return STATE_BY_ALIAS.get(raw.toLowerCase()) ?? raw;
+};
 
 @Component({
   selector: 'app-retention-leads',
@@ -75,7 +90,7 @@ export class RetentionLeads implements OnInit {
     const filter = this.teammateFilter();
     const seen = new Set<string>();
     return [...this.ownChargeBacks(), ...this.sharedChargeBacks()].filter((l) => {
-      if (seen.has(l.id) || (filter && l.retention?.id !== filter)) return false;
+      if (seen.has(l.id) || (filter && l.retention?.id !== filter) || !this.inState(l)) return false;
       seen.add(l.id);
       return true;
     });
@@ -113,6 +128,26 @@ export class RetentionLeads implements OnInit {
   readonly currentUserId = computed(() => this.auth.user()?.id ?? null);
   /** '' = everyone, otherwise a specific teammate's user id — defaults to "me". */
   readonly teammateFilter = signal('');
+  /** '' = every state, otherwise a state's full name. Applies to every tab. */
+  readonly stateFilter = signal('');
+  private inState(l: Lead): boolean {
+    const state = this.stateFilter();
+    return !state || stateKey(l.state) === state;
+  }
+  /** Only states that appear on loaded leads, so a pick never lands on an empty list. */
+  readonly stateOptions = computed(() => {
+    const present = new Set<string>();
+    for (const l of [...this.pending(), ...this.ownChargeBacks(), ...this.sharedChargeBacks()]) {
+      const key = stateKey(l.state);
+      if (key) present.add(key);
+    }
+    return [
+      { value: '', label: 'All states' },
+      ...[...present]
+        .sort((a, b) => a.localeCompare(b))
+        .map((s) => ({ value: s, label: s, keywords: STATE_KEYWORDS.get(s) })),
+    ];
+  });
 
   readonly isRejected = isRejected;
   readonly getInitials = getInitials;
@@ -150,6 +185,7 @@ export class RetentionLeads implements OnInit {
     const filter = this.teammateFilter();
     const split: Record<PendingTab | 'declined', Lead[]> = { new: [], drafts: [], callbacks: [], declined: [] };
     for (const l of this.pending()) {
+      if (!this.inState(l)) continue;
       if (l.callbackById) {
         // Callbacks ignore the teammate filter — they can sit on anyone's assignment.
         split.callbacks.push(l);
@@ -198,6 +234,11 @@ export class RetentionLeads implements OnInit {
         : this.pendingSplit()[this.pendingTab()],
   );
 
+  setState(state: string): void {
+    this.stateFilter.set(state);
+    this.pendingView.page.set(1);
+  }
+
   setDay(day: string, to: string): void {
     this.day.set(day);
     this.dayTo.set(to);
@@ -244,6 +285,7 @@ export class RetentionLeads implements OnInit {
       this.chargeBacksOnly.set(false);
       this.declinedOnly.set(false);
       this.teammateFilter.set('');
+      this.stateFilter.set('');
       this.setDay('', '');
       if (this.pending().some((l) => l.id === lead.id)) {
         this.declinedOnly.set(isRejected(lead) && !lead.callbackById);

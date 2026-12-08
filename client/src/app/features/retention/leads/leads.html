@@ -56,15 +56,25 @@
           <span class="n">{{ chargeBackCount() }}</span>
         </button>
       </div>
-      @if (pendingTab() !== 'callbacks') {
+      <div class="head-filters">
         <app-select
-          [options]="teammateOptions()"
-          [ngModel]="teammateFilter()"
-          (ngModelChange)="teammateFilter.set($event)"
-          ariaLabel="Filter by teammate"
-          name="teammateFilter"
+          [options]="stateOptions()"
+          [ngModel]="stateFilter()"
+          (ngModelChange)="setState($event)"
+          ariaLabel="Filter by state"
+          name="stateFilter"
+          [searchable]="true"
         />
-      }
+        @if (pendingTab() !== 'callbacks') {
+          <app-select
+            [options]="teammateOptions()"
+            [ngModel]="teammateFilter()"
+            (ngModelChange)="teammateFilter.set($event)"
+            ariaLabel="Filter by teammate"
+            name="teammateFilter"
+          />
+        }
+      </div>
     </div>
 
     @if (loading()) {
