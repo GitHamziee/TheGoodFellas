@@ -37,7 +37,6 @@ import {
 import { Select } from '../../../shared/ui/select';
 import { FormSections } from '../../../shared/ui/form-sections';
 import { DraftReasonModal } from '../../../shared/ui/draft-reason-modal';
-import { NoCopy } from '../../../shared/no-copy.directive';
 import { PhoneInput } from '../../../shared/ui/phone-input';
 import { ZipInput } from '../../../shared/ui/zip-input';
 import { DateInput } from '../../../shared/ui/date-input';
@@ -96,7 +95,6 @@ const TRACKED: (keyof CloserCreateLeadInput)[] = [
     RouterLink,
     Select,
     FormSections,
-    NoCopy,
     LucideSend,
     LucideUser,
     LucideUsers,

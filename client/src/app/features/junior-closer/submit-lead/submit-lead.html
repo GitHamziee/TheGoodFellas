@@ -17,7 +17,7 @@
     <div class="warn"><strong>Admin asked you to fix:</strong> {{ reason }}</div>
   }
 
-  <form class="form-layout" appNoCopy (ngSubmit)="submit()">
+  <form class="form-layout" (ngSubmit)="submit()">
     <app-form-sections />
     <div class="card">
     <!-- Lead type — creation only; a returned lead keeps the type it already has. -->

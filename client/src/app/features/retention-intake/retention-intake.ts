@@ -13,7 +13,6 @@ import {
 import { formatCardExpiry, sanitizeDigits, todayDateInput } from '../../core/format-utils';
 import { parseLeadPaste } from '../../core/lead-paste-parser';
 import { Select } from '../../shared/ui/select';
-import { NoCopy } from '../../shared/no-copy.directive';
 import { PhoneInput } from '../../shared/ui/phone-input';
 import { DateInput } from '../../shared/ui/date-input';
 import { apiErrorMessage } from '../../core/api';
@@ -28,7 +27,7 @@ import { apiErrorMessage } from '../../core/api';
  */
 @Component({
   selector: 'app-retention-intake',
-  imports: [DateInput, PhoneInput, FormsModule, Select, NoCopy, LucideSend, LucideCircleCheck],
+  imports: [DateInput, PhoneInput, FormsModule, Select, LucideSend, LucideCircleCheck],
   templateUrl: './retention-intake.html',
   styleUrl: './retention-intake.css'
 })

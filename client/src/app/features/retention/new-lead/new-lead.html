@@ -9,7 +9,7 @@
     <div class="error"><svg lucideCircleAlert></svg>{{ error() }}</div>
   }
 
-  <form class="form-layout" appNoCopy (ngSubmit)="submit()" (input)="touch()" (change)="touch()">
+  <form class="form-layout" (ngSubmit)="submit()" (input)="touch()" (change)="touch()">
     <app-form-sections [percent]="completeness()" />
     <div class="card">
     <!-- Personal -->
