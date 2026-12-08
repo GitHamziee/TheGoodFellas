@@ -589,6 +589,8 @@ model LeadNote {
   authorId  String
   body      String
   createdAt DateTime @default(now())
+  /// Set when the author edits the text; null if never edited.
+  editedAt  DateTime?
 
   lead   Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
   author User @relation(fields: [authorId], references: [id], onDelete: Cascade)

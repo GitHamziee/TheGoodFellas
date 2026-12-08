@@ -91,6 +91,8 @@ export interface LeadNote {
   leadId?: string;
   body: string;
   createdAt: string;
+  /** Set once the author has edited the text. */
+  editedAt?: string | null;
   author: { id: string; name: string };
 }
 

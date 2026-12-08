@@ -27,7 +27,7 @@
     <div class="card manager-notes">
       <h3>Comments</h3>
       @for (n of notes(); track n.id) {
-        <p><strong>{{ n.author.name }}</strong> · {{ formatDateTime(n.createdAt) }}<br />{{ n.body }}</p>
+        <p><strong>{{ n.author.name }}</strong> · {{ formatDateTime(n.createdAt) }}@if (n.editedAt) { · edited }<br />{{ n.body }}</p>
       }
     </div>
   }

@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const prisma = vi.hoisted(() => ({
   lead: { findUnique: vi.fn() },
-  leadNote: { create: vi.fn(), findMany: vi.fn() },
+  leadNote: { create: vi.fn(), findMany: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
 }));
 vi.mock('../src/lib/prisma', () => ({ default: prisma }));
 
-import { addNote, listNotes } from '../src/services/lead-note.service';
+import { addNote, editNote, listNotes } from '../src/services/lead-note.service';
 
 const RM = { id: 'u1', role: 'RETENTION_MANAGER' };
 const ME = { id: 'me', role: 'RETENTION' };
@@ -104,5 +104,44 @@ describe('RETENTION access to notes (Comments)', () => {
     prisma.lead.findUnique.mockResolvedValue(retentionLead({ leadType: 'CPA', retentionAssignedAt: new Date() }));
     expect(await listNotes('l1', { id: 'a', role: 'ADMIN' })).toHaveProperty('data');
     expect(await addNote('l1', RM, 'hi')).toHaveProperty('data');
+  });
+});
+
+describe('editNote', () => {
+  beforeEach(() => {
+    prisma.lead.findUnique.mockResolvedValue({ id: 'l1', leadType: 'RETENTION', retentionId: 'me', retentionAssignedAt: null, callbackById: null, status: 'NEW' });
+    prisma.leadNote.update.mockResolvedValue({ id: 'n1' });
+  });
+
+  it('lets the author change the text and stamps editedAt', async () => {
+    prisma.leadNote.findUnique.mockResolvedValue({ leadId: 'l1', authorId: 'me' });
+    expect(await editNote('l1', 'n1', ME, '  fixed  ')).toMatchObject({ data: { note: { id: 'n1' } } });
+    const call = prisma.leadNote.update.mock.calls[0][0];
+    expect(call.where).toEqual({ id: 'n1' });
+    expect(call.data.body).toBe('fixed');
+    expect(call.data.editedAt).toBeInstanceOf(Date);
+  });
+
+  it("403s on someone else's note", async () => {
+    prisma.leadNote.findUnique.mockResolvedValue({ leadId: 'l1', authorId: 'other' });
+    expect(await editNote('l1', 'n1', ME, 'x')).toMatchObject({ status: 403 });
+    expect(prisma.leadNote.update).not.toHaveBeenCalled();
+  });
+
+  it('404s when the note belongs to another lead', async () => {
+    prisma.leadNote.findUnique.mockResolvedValue({ leadId: 'l2', authorId: 'me' });
+    expect(await editNote('l1', 'n1', ME, 'x')).toMatchObject({ status: 404 });
+    expect(prisma.leadNote.update).not.toHaveBeenCalled();
+  });
+
+  it('rejects an empty body', async () => {
+    expect(await editNote('l1', 'n1', ME, '  ')).toMatchObject({ status: 400 });
+    expect(prisma.leadNote.update).not.toHaveBeenCalled();
+  });
+
+  it("403s a RETENTION author who can no longer see the lead", async () => {
+    prisma.lead.findUnique.mockResolvedValue({ id: 'l1', leadType: 'RETENTION', retentionId: 'other', retentionAssignedAt: null, callbackById: 'other', status: 'NEW' });
+    prisma.leadNote.findUnique.mockResolvedValue({ leadId: 'l1', authorId: 'me' });
+    expect(await editNote('l1', 'n1', ME, 'x')).toMatchObject({ status: 403 });
   });
 });

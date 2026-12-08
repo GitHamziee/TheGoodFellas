@@ -1,6 +1,6 @@
 import { Component, booleanAttribute, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideMessageSquare, LucidePlus, LucideSend, LucideStickyNote } from '@lucide/angular';
+import { LucideMessageSquare, LucidePencil, LucidePlus, LucideSend, LucideStickyNote } from '@lucide/angular';
 import { apiErrorMessage } from '../../core/api';
 import { formatDate, formatDateTime, getAvatarTone, getInitials } from '../../core/format-utils';
 import { LeadNote } from '../../core/models/lead.model';
@@ -16,7 +16,7 @@ import { Modal } from './modal';
  */
 @Component({
   selector: 'app-note-peek',
-  imports: [FormsModule, Modal, LucideMessageSquare, LucidePlus, LucideSend, LucideStickyNote],
+  imports: [FormsModule, Modal, LucideMessageSquare, LucidePencil, LucidePlus, LucideSend, LucideStickyNote],
   host: { '(click)': '$event.stopPropagation()', '[class.is-compact]': 'compact()' },
   template: `
     @if (compact()) {
@@ -73,9 +73,28 @@ import { Modal } from './modal';
             <div class="note-meta">
               <span class="avatar-sm" [class]="getAvatarTone(note.author.id)">{{ getInitials(note.author.name) }}</span>
               <strong>{{ note.author.name }}</strong>
-              <span class="when">{{ formatDateTime(note.createdAt) }}</span>
+              <span class="when">{{ formatDateTime(note.createdAt) }}@if (note.editedAt) { · edited }</span>
+              @if (isMine(note) && editingId() !== note.id) {
+                <button type="button" class="edit-link" (click)="startEdit(note)"><svg lucidePencil></svg> Edit</button>
+              }
             </div>
-            <p class="note-body">{{ note.body }}</p>
+            @if (editingId() === note.id) {
+              <form (ngSubmit)="saveEdit(note)" class="composer composer--edit">
+                <textarea
+                  rows="3"
+                  name="edit"
+                  maxlength="2000"
+                  [ngModel]="editText()"
+                  (ngModelChange)="editText.set($event)"
+                ></textarea>
+                <div class="edit-actions">
+                  <button type="submit" class="btn btn--sm" [disabled]="saving() || !editText().trim()">Save</button>
+                  <button type="button" class="btn btn--sm btn--ghost" (click)="editingId.set(null)">Cancel</button>
+                </div>
+              </form>
+            } @else {
+              <p class="note-body">{{ note.body }}</p>
+            }
           </div>
         } @empty {
           @if (!loading()) {
@@ -115,6 +134,14 @@ import { Modal } from './modal';
     .note { border-top: 1px solid var(--border); padding: 0.75rem 0; }
     .note-meta { display: flex; align-items: center; gap: 0.5rem; }
     .note-body { margin: 0.375rem 0 0; white-space: pre-wrap; }
+    .edit-link {
+      display: inline-flex; align-items: center; gap: 0.25rem; margin-left: auto; padding: 0.15rem 0.4rem;
+      border: 0; background: transparent; color: var(--gray-500); font: inherit; font-size: 0.75rem; cursor: pointer;
+    }
+    .edit-link:hover { color: var(--text); }
+    .edit-link svg { width: 12px; height: 12px; }
+    .composer--edit { margin: 0.5rem 0 0; }
+    .edit-actions { display: flex; gap: 0.5rem; }
   `,
 })
 export class NotePeek {
@@ -140,7 +167,15 @@ export class NotePeek {
 
   /** Notes added from here since the row last loaded — shown immediately, dropped on the next reload. */
   private readonly added = signal<LeadNote[]>([]);
-  readonly latest = computed(() => this.added()[0] ?? this.notes()?.[0] ?? null);
+  /** Notes edited from here since the row last loaded, by id — so the row's preview shows the new text. */
+  private readonly edited = signal<Record<string, LeadNote>>({});
+  readonly latest = computed(() => {
+    const n = this.added()[0] ?? this.notes()?.[0] ?? null;
+    return n ? (this.edited()[n.id] ?? n) : null;
+  });
+
+  readonly editingId = signal<string | null>(null);
+  readonly editText = signal('');
   readonly total = computed(() => (this.count() ?? this.notes()?.length ?? 0) + this.added().length);
 
   readonly modalOpen = signal(false);
@@ -158,7 +193,10 @@ export class NotePeek {
   constructor() {
     effect(() => {
       this.notes();
-      untracked(() => this.added.set([]));
+      untracked(() => {
+        this.added.set([]);
+        this.edited.set({});
+      });
     });
   }
 
@@ -166,6 +204,7 @@ export class NotePeek {
     this.modalOpen.set(true);
     this.error.set(null);
     this.text.set('');
+    this.editingId.set(null);
     this.loading.set(true);
     try {
       this.history.set(await this.leadService.leadNotes(this.leadId()));
@@ -186,6 +225,38 @@ export class NotePeek {
       this.history.update((h) => [note, ...h]);
       this.added.update((a) => [note, ...a]);
       this.text.set('');
+    } catch (err) {
+      this.error.set(apiErrorMessage(err, 'Could not save the comment.'));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  isMine(note: LeadNote): boolean {
+    return this.canAdd() && note.author.id === this.auth.user()?.id;
+  }
+
+  startEdit(note: LeadNote): void {
+    this.error.set(null);
+    this.editText.set(note.body);
+    this.editingId.set(note.id);
+  }
+
+  async saveEdit(note: LeadNote): Promise<void> {
+    const body = this.editText().trim();
+    if (!body || this.saving()) return;
+    if (body === note.body) {
+      this.editingId.set(null);
+      return;
+    }
+    this.saving.set(true);
+    this.error.set(null);
+    try {
+      const updated = await this.leadService.editLeadNote(this.leadId(), note.id, body);
+      this.history.update((h) => h.map((n) => (n.id === updated.id ? updated : n)));
+      this.added.update((a) => a.map((n) => (n.id === updated.id ? updated : n)));
+      this.edited.update((e) => ({ ...e, [updated.id]: updated }));
+      this.editingId.set(null);
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not save the comment.'));
     } finally {

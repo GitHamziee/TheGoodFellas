@@ -231,7 +231,15 @@ export class LeadService {
     return res.data.notes;
   }
 
-  /** Appends a note — never edits an earlier one. */
+  /** Author-only: changes the text of one of your own notes. */
+  async editLeadNote(id: string, noteId: string, body: string): Promise<LeadNote> {
+    const res = await firstValueFrom(
+      this.http.patch<ApiSuccess<{ note: LeadNote }>>(`${BASE}/${id}/notes/${noteId}`, { body })
+    );
+    return res.data.note;
+  }
+
+  /** Appends a new note. */
   async addLeadNote(id: string, body: string): Promise<LeadNote> {
     const res = await firstValueFrom(this.http.post<ApiSuccess<{ note: LeadNote }>>(`${BASE}/${id}/notes`, { body }));
     return res.data.note;

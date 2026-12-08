@@ -182,7 +182,7 @@ const NOTES_PREVIEW = {
   notes: {
     orderBy: { createdAt: 'desc' },
     take: 1,
-    select: { id: true, body: true, createdAt: true, author: { select: { id: true, name: true } } },
+    select: { id: true, body: true, createdAt: true, editedAt: true, author: { select: { id: true, name: true } } },
   },
   _count: { select: { notes: true } },
 } as const;
