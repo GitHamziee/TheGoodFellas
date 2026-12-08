@@ -9,10 +9,10 @@ import { LeadService } from '../../core/services/lead.service';
 import { Modal } from './modal';
 
 /**
- * Latest follow-up note on a lead, shown in place on the admin-style lists so Admin sees it at
- * a glance. Clicking opens the full note history; for a Retention Manager the same modal also
- * has the composer, and a lead with no notes yet shows an "Add note" link — so notes can be
- * added straight from the list without opening the lead.
+ * Latest comment (a `LeadNote`) on a lead, shown in place on the admin-style and Retention lists
+ * so it is seen at a glance. Clicking opens the full history; for a Retention Manager or Retention
+ * person the same modal also has the composer, and a lead with none yet shows an "Add comment"
+ * link — so comments can be added straight from the list without opening the lead.
  */
 @Component({
   selector: 'app-note-peek',
@@ -26,14 +26,14 @@ import { Modal } from './modal';
           <svg lucideMessageSquare></svg> {{ total() }}
         </button>
       } @else if (canAdd()) {
-        <button type="button" class="count count--add" (click)="open()" title="Add note" aria-label="Add note">
+        <button type="button" class="count count--add" (click)="open()" [title]="addLabel()" [attr.aria-label]="addLabel()">
           <svg lucidePlus></svg>
         </button>
       } @else {
         <span class="none">—</span>
       }
     } @else if (latest(); as n) {
-      <button type="button" class="peek" (click)="open()" title="Open notes">
+      <button type="button" class="peek" (click)="open()" [title]="'Open ' + plural().toLowerCase()">
         <svg lucideStickyNote></svg>
         <span class="txt">
           <span class="body">{{ n.body }}</span>
@@ -44,12 +44,12 @@ import { Modal } from './modal';
       </button>
     } @else if (canAdd()) {
       <button type="button" class="peek peek--add" (click)="open()">
-        <svg lucidePlus></svg> Add note
+        <svg lucidePlus></svg> {{ addLabel() }}
       </button>
     }
 
     @if (modalOpen()) {
-      <app-modal title="Notes" [subtitle]="name()" (close)="modalOpen.set(false)">
+      <app-modal [title]="plural()" [subtitle]="name()" (close)="modalOpen.set(false)">
         @if (error()) {
           <div class="error">{{ error() }}</div>
         }
@@ -59,12 +59,12 @@ import { Modal } from './modal';
               rows="3"
               name="note"
               maxlength="2000"
-              placeholder="Add a note…"
+              [placeholder]="placeholder()"
               [ngModel]="text()"
               (ngModelChange)="text.set($event)"
             ></textarea>
             <button type="submit" class="btn" [disabled]="saving() || !text().trim()">
-              <svg lucideSend></svg> Add note
+              <svg lucideSend></svg> {{ addLabel() }}
             </button>
           </form>
         }
@@ -79,7 +79,7 @@ import { Modal } from './modal';
           </div>
         } @empty {
           @if (!loading()) {
-            <p class="when">No notes yet.</p>
+            <p class="when">No {{ plural().toLowerCase() }} yet.</p>
           }
         }
       </app-modal>
@@ -99,7 +99,7 @@ import { Modal } from './modal';
     .count--add { color: var(--gray-500); border-style: dashed; }
     .none { color: var(--gray-400); }
     .peek {
-      display: inline-flex; align-items: flex-start; gap: 0.4rem; max-width: 22rem; padding: 0.25rem 0.5rem;
+      display: inline-flex; align-items: flex-start; gap: 0.4rem; max-width: var(--note-peek-max, 22rem); padding: 0.25rem 0.5rem;
       border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--gray-50);
       color: var(--text); font: inherit; font-size: 0.75rem; text-align: left; cursor: pointer;
     }
@@ -130,7 +130,13 @@ export class NotePeek {
   /** Table-cell variant: a count button instead of the latest note's text. */
   readonly compact = input(false, { transform: booleanAttribute });
 
-  readonly canAdd = computed(() => this.auth.role() === 'RETENTION_MANAGER');
+  readonly canAdd = computed(() => {
+    const role = this.auth.role();
+    return role === 'RETENTION_MANAGER' || role === 'RETENTION';
+  });
+  readonly plural = (): string => 'Comments';
+  readonly addLabel = (): string => 'Add comment';
+  readonly placeholder = (): string => 'Add a comment…';
 
   /** Notes added from here since the row last loaded — shown immediately, dropped on the next reload. */
   private readonly added = signal<LeadNote[]>([]);
@@ -164,7 +170,7 @@ export class NotePeek {
     try {
       this.history.set(await this.leadService.leadNotes(this.leadId()));
     } catch (err) {
-      this.error.set(apiErrorMessage(err, 'Could not load notes.'));
+      this.error.set(apiErrorMessage(err, `Could not load ${this.plural().toLowerCase()}.`));
     } finally {
       this.loading.set(false);
     }
@@ -181,7 +187,7 @@ export class NotePeek {
       this.added.update((a) => [note, ...a]);
       this.text.set('');
     } catch (err) {
-      this.error.set(apiErrorMessage(err, 'Could not save the note.'));
+      this.error.set(apiErrorMessage(err, 'Could not save the comment.'));
     } finally {
       this.saving.set(false);
     }

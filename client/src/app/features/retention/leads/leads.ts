@@ -19,6 +19,7 @@ import { DayBar, rangeBounds } from '../../../shared/ui/day-bar';
 import { DRAFT_REASON_LABEL } from '../../../core/lead-options';
 import { EmptyState, SearchBox, SkeletonRows, StatusBadge } from '../../../shared/ui/ui';
 import { Select } from '../../../shared/ui/select';
+import { NotePeek } from '../../../shared/ui/lead-notes';
 import { isSilentReload, reloadOnChange } from '../../../core/live-reload';
 import { apiErrorMessage } from '../../../core/api';
 
@@ -40,6 +41,7 @@ const isRejected = (l: Lead): boolean => l.status === 'RETURNED_TO_RETENTION' &&
   imports: [AdminStatusBadge,
     DayBar,
     FormsModule,
+    NotePeek,
     RouterLink,
     Select,
     StatusBadge,

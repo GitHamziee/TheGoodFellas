@@ -110,6 +110,7 @@
               <th class="hide-sm">Closer</th>
               <th>Status</th>
               <th class="hide-md">Reason</th>
+              <th class="hide-md">Comments</th>
               <th>Waiting</th>
               <th></th>
             </tr>
@@ -153,6 +154,13 @@
                   </div>
                 </td>
                 <td class="hide-md lp-reason">{{ reasonFor(lead) || '—' }}</td>
+                <td class="hide-md lp-comments">
+                  @if (lead._count?.notes) {
+                    <app-note-peek [leadId]="lead.id" [name]="lead.customerName" [notes]="lead.notes" [count]="lead._count?.notes" />
+                  } @else {
+                    <span class="empty">—</span>
+                  }
+                </td>
                 <td>
                   <span class="lp-age" [class.lp-age--warn]="waitDays(lead) >= 2 && waitDays(lead) < 5" [class.lp-age--late]="waitDays(lead) >= 5">{{ waitLabel(lead) }}</span>
                   <div class="lp-sub">{{ formatDate(waitingSince(lead)) }}</div>
@@ -260,7 +268,7 @@
               <th class="hide-md">Buyer</th>
               <th class="hide-md">Payment</th>
               <th>Tracking</th>
-              <th class="hide-sm">Notes</th>
+              <th class="hide-sm">Comments</th>
               <th class="sortable right" (click)="view.toggleSort('updatedAt')">
                 {{ singleDay() ? 'Time' : 'Updated' }} <span class="arrow">{{ sortArrow('updatedAt') }}</span>
               </th>

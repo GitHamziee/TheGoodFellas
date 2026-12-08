@@ -83,3 +83,11 @@
   background: var(--danger-50);
   color: #7f1d1d;
 }
+
+.comments-cell {
+  --note-peek-max: 16rem;
+}
+
+.comments-cell app-note-peek {
+  margin-top: 0;
+}

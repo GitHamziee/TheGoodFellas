@@ -178,7 +178,9 @@
 .lp-table td { white-space: nowrap; }
 .lp-table th:first-child, .lp-table td:first-child { padding-left: 1.25rem; }
 .lp-table th:last-child, .lp-table td:last-child { padding-right: 1.25rem; }
-.lp-table td.lp-reason { white-space: normal; }
+.lp-table td.lp-reason, .lp-table td.lp-comments { white-space: normal; }
+.lp-comments { --note-peek-max: 16rem; }
+.lp-comments app-note-peek { margin-top: 0; }
 .lp-name { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.4rem; font-weight: 700; color: var(--text); }
 .lp-name .name-text { white-space: nowrap; }
 /* Retention marker on the phone/state line, so every row keeps the same two-line height. */

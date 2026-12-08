@@ -680,8 +680,10 @@ router.patch(
 
 // ─── Shared — any authenticated role, ownership + masking enforced in service layer ──
 // ─── Retention Manager notes ────────────────────────────────────
-// Append-only follow-up notes on any lead. ADMIN/MANAGER can read them; only RETENTION_MANAGER
-// writes. Manager scope (router.param) only gates non-GET, so reads stay open to MANAGER.
+// Append-only follow-up notes on any lead. ADMIN/MANAGER can read them; RETENTION_MANAGER and
+// RETENTION write. A RETENTION person reads and adds them ("Comments") only on Retention leads
+// they can see in the team queue — enforced in lead-note.service. Manager scope (router.param)
+// only gates non-GET, so reads stay open to MANAGER.
 router.get(
   '/:id/notes',
   requireRole('RETENTION_MANAGER', 'ADMIN', 'MANAGER', 'RETENTION'),
@@ -693,9 +695,9 @@ router.get(
 
 router.post(
   '/:id/notes',
-  requireRole('RETENTION_MANAGER'),
+  requireRole('RETENTION_MANAGER', 'RETENTION'),
   asyncHandler(async (req, res) => {
-    const result = await leadNotes.addNote(req.params.id, req.user!.id, req.body?.body);
+    const result = await leadNotes.addNote(req.params.id, req.user!, req.body?.body);
     return sendResult(res, result, 'Note added', 201);
   })
 );

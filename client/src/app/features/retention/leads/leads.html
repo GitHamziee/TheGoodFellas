@@ -86,6 +86,7 @@
               <th class="sortable hide-sm" (click)="pendingView.toggleSort('createdAt')">
                 {{ chargeBacksOnly() ? 'Charged back' : 'Date' }} <span class="arrow">{{ sortArrow(pendingView, 'createdAt') }}</span>
               </th>
+              <th class="hide-md">Comments</th>
               <th class="right">Action</th>
             </tr>
           </thead>
@@ -140,6 +141,9 @@
                 </td>
                 <td class="hide-sm">
                   <span class="chip"><svg lucideClock></svg>{{ timeAgo(chargeBacksOnly() ? lead.chargeBacks[0].createdAt : lead.createdAt) }}</span>
+                </td>
+                <td class="hide-md comments-cell">
+                  <app-note-peek [leadId]="lead.id" [name]="lead.customerName" [notes]="lead.notes" [count]="lead._count?.notes" />
                 </td>
                 <td>
                   @if (!chargeBacksOnly() || lead.status === 'RETURNED_TO_RETENTION') {

@@ -22,6 +22,7 @@ const JUNIOR_EDIT_FIELDS = Array.from(new Set<string>([...JUNIOR_INTAKE_FIELDS, 
 import { notifyRoles, notifyUsers } from './notification.service';
 import { recordRetentionEvents } from './lead-event.service';
 import { parseQaChecks } from '../lib/qa-checks';
+import { RETENTION_EXCLUSIVE_HOURS, isHiddenFromRetentionTeammate, retentionWindowStart } from '../lib/retention-access';
 import type { ServiceResult } from '../lib/service-result';
 
 const ADMIN_TEAM = ['ADMIN', 'MANAGER'] as ('ADMIN' | 'MANAGER')[];
@@ -266,6 +267,7 @@ const RETENTION_QUEUE_PREVIEW_SELECT = {
   callbackById: true,
   callbackAt: true,
   retention: { select: { id: true, name: true } },
+  ...NOTES_PREVIEW,
 } as const;
 
 // ─── Junior Closer ──────────────────────────────────────────────
@@ -1378,28 +1380,8 @@ export async function listLeadsForTeamLead() {
 // The one exception to the shared queue: for the first RETENTION_EXCLUSIVE_HOURS after Admin
 // hands a lead to someone, only that person can see or work it — teammates were calling
 // each other's freshly assigned customers. After the window it rejoins the shared queue.
-export const RETENTION_EXCLUSIVE_HOURS = 4;
-
-function retentionWindowStart(): Date {
-  return new Date(Date.now() - RETENTION_EXCLUSIVE_HOURS * 60 * 60 * 1000);
-}
-
-/** True when `requesterId` may not see the lead: someone else marked it as a Callback (only
- * they see it, even over the assignee), or it is still inside its assignee's exclusive window. */
-function isHiddenFromRetentionTeammate(
-  lead: { retentionId: string | null; retentionAssignedAt: Date | null; callbackById: string | null; status?: LeadStatus },
-  requesterId: string
-): boolean {
-  if (lead.callbackById) return lead.callbackById !== requesterId;
-  // Declined / charged-back leads come back as RETURNED_TO_RETENTION and are shared with the
-  // whole team straight away — the exclusive window only covers a freshly handed-out lead.
-  if (lead.status === 'RETURNED_TO_RETENTION') return false;
-  return (
-    lead.retentionId !== requesterId &&
-    lead.retentionAssignedAt !== null &&
-    lead.retentionAssignedAt > retentionWindowStart()
-  );
-}
+// The window rule itself lives in lib/retention-access.ts (shared with the notes service).
+export { RETENTION_EXCLUSIVE_HOURS };
 
 const RETENTION_QUEUE_STATUSES: LeadStatus[] = ['NEW', 'DRAFT', 'RETURNED_TO_RETENTION'];
 
@@ -1724,7 +1706,7 @@ export async function expireRetentionCallbacks(): Promise<number> {
 export async function listRetentionHistory(requesterId: string) {
   const leads = await prisma.lead.findMany({
     where: { leadType: 'RETENTION', retentionId: requesterId, status: { notIn: ['NEW', 'DRAFT'] } },
-    select: { ...RETENTION_HISTORY_SELECT, paymentStatus: true, chargeBacks: { select: { createdAt: true, chargeMonth: true }, orderBy: { createdAt: 'desc' } } },
+    select: { ...RETENTION_HISTORY_SELECT, ...NOTES_PREVIEW, paymentStatus: true, chargeBacks: { select: { createdAt: true, chargeMonth: true }, orderBy: { createdAt: 'desc' } } },
     orderBy: { updatedAt: 'desc' },
   });
   return shapeRetentionHistory(leads);
@@ -1742,7 +1724,7 @@ export async function listSharedRetentionHistory(requesterId: string) {
       callbackById: null,
       OR: [{ rejectionReason: { not: null } }, { chargeBacks: { some: {} } }],
     },
-    select: { ...RETENTION_HISTORY_SELECT, paymentStatus: true, chargeBacks: { select: { createdAt: true, chargeMonth: true }, orderBy: { createdAt: 'desc' } } },
+    select: { ...RETENTION_HISTORY_SELECT, ...NOTES_PREVIEW, paymentStatus: true, chargeBacks: { select: { createdAt: true, chargeMonth: true }, orderBy: { createdAt: 'desc' } } },
     orderBy: { updatedAt: 'desc' },
   });
   return shapeRetentionHistory(leads);
