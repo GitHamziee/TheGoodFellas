@@ -437,6 +437,14 @@ export class LeadService {
     return res.data.lead;
   }
 
+  /** Admin/Manager: move an assigned retention lead to a different Retention person. */
+  async reassignRetention(id: string, retentionId: string): Promise<Lead> {
+    const res = await firstValueFrom(
+      this.http.patch<ApiSuccess<{ lead: Lead }>>(`${BASE}/retention/${id}/reassign`, { retentionId })
+    );
+    return res.data.lead;
+  }
+
   /** Hands many unworked retention leads to one person; ineligible ids are skipped server-side. */
   async batchAssignRetention(leadIds: string[], retentionId: string): Promise<{ count: number }> {
     const res = await firstValueFrom(

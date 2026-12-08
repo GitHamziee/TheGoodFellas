@@ -164,6 +164,12 @@
                         <svg lucideUserCheck></svg> Assign
                       </button>
                     </div>
+                  } @else {
+                    <div class="row-actions">
+                      <button type="button" class="btn btn--sm btn--ghost" (click)="openAssign(lead, $event)">
+                        <svg lucideUserCheck></svg> Reassign
+                      </button>
+                    </div>
                   }
                 </td>
               </tr>
@@ -194,6 +200,10 @@
         <button type="button" class="btn" (click)="detailLead.set(null); openAssign(lead)">
           <svg lucideUserCheck></svg> Assign
         </button>
+      } @else {
+        <button type="button" class="btn" (click)="detailLead.set(null); openAssign(lead)">
+          <svg lucideUserCheck></svg> Reassign
+        </button>
       }
     </div>
   </app-modal>
@@ -202,7 +212,7 @@
 <!-- Assign -->
 @if (assignLeads().length > 0) {
   <app-modal
-    title="Assign to retention"
+    [title]="assignLeads().length === 1 && assignLeads()[0].retentionId ? 'Reassign to retention' : 'Assign to retention'"
     [subtitle]="
       'Choose who works ' +
       (assignLeads().length === 1 ? assignLeads()[0].customerName : assignLeads().length + ' leads')

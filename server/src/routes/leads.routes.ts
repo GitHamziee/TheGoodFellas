@@ -456,6 +456,16 @@ router.patch(
   })
 );
 
+// Mistaken pick on Retention Imports: move an assigned lead to a different Retention person.
+router.patch(
+  '/retention/:id/reassign',
+  requireRole('ADMIN', 'MANAGER'),
+  asyncHandler(async (req, res) => {
+    const result = await leadService.reassignRetentionPerson(req.params.id, req.body?.retentionId, req.user!.id);
+    return sendResult(res, result, 'Lead reassigned');
+  })
+);
+
 router.patch(
   '/retention/batch-assign',
   requireRole('ADMIN', 'MANAGER'),

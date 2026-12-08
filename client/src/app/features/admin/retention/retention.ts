@@ -174,8 +174,12 @@ export class AdminRetention implements OnInit {
 
   readonly filteredPeople = computed(() => {
     const term = this.personSearch().trim().toLowerCase();
-    if (!term) return this.retentionPeople();
-    return this.retentionPeople().filter(
+    // On a reassign, whoever already has the lead is not an option.
+    const leads = this.assignLeads();
+    const current = leads.length === 1 ? leads[0].retentionId : null;
+    const pool = this.retentionPeople().filter((p) => p.id !== current);
+    if (!term) return pool;
+    return pool.filter(
       (p) => p.name.toLowerCase().includes(term) || p.email.toLowerCase().includes(term)
     );
   });
@@ -297,6 +301,19 @@ export class AdminRetention implements OnInit {
     this.assignLeads.set(leads);
   }
 
+  private async confirmReassign(lead: Lead, retentionId: string): Promise<void> {
+    try {
+      const updated = await this.leadService.reassignRetention(lead.id, retentionId);
+      this.imports.update((rows) => rows.map((l) => (l.id === lead.id ? updated : l)));
+      this.assignLeads.set([]);
+      this.notice.set(`${lead.customerName} reassigned to ${updated.retention?.name ?? 'retention'}.`);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err, 'Could not reassign the lead.'));
+    } finally {
+      this.assigning.set(false);
+    }
+  }
+
   async confirmAssign(): Promise<void> {
     const leads = this.assignLeads();
     const retentionId = this.chosenRetentionId();
@@ -304,6 +321,8 @@ export class AdminRetention implements OnInit {
 
     this.error.set(null);
     this.assigning.set(true);
+    // An already-assigned lead goes through reassign, which works in any status and tells both people.
+    if (leads.length === 1 && leads[0].retentionId) return this.confirmReassign(leads[0], retentionId);
     try {
       const { count } = await this.leadService.batchAssignRetention(leads.map((l) => l.id), retentionId);
       const person = this.retentionPeople().find((p) => p.id === retentionId);

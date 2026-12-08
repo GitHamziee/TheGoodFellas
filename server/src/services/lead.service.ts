@@ -859,6 +859,61 @@ export async function batchAssignToRetention(
   return { data: { count: updated.count } };
 }
 
+/** Statuses where the lead is still in the Retention person's hands — reassigning moves it to the new person's queue. */
+const RETENTION_WORK_STATUSES = ['NEW', 'DRAFT', 'RETURNED_TO_RETENTION'];
+
+/**
+ * Admin/Manager moves a Retention lead to a different Retention person after a mistaken pick
+ * (Retention Imports). Any status: while the lead is still being worked it moves to the new
+ * person's queue with a fresh exclusive window; afterwards only the attribution changes.
+ */
+export async function reassignRetentionPerson(
+  leadId: string,
+  retentionId: unknown,
+  actorId?: string
+): Promise<ServiceResult<{ lead: unknown }>> {
+  if (!isNonEmptyString(retentionId)) return { error: 'retentionId is required', status: 400 };
+
+  const lead = await prisma.lead.findUnique({ where: { id: leadId } });
+  if (!lead) return { error: 'Lead not found', status: 404 };
+  if (lead.leadType !== 'RETENTION') return { error: 'Not a retention lead', status: 400 };
+  if (!lead.retentionId) return { error: 'Lead is not assigned yet', status: 400 };
+  if (lead.retentionId === retentionId) return { error: 'Lead is already with this retention person', status: 400 };
+
+  const person = await prisma.user.findUnique({ where: { id: retentionId } });
+  if (!person || person.role !== 'RETENTION') return { error: 'Selected retention person is invalid', status: 400 };
+
+  const working = RETENTION_WORK_STATUSES.includes(lead.status);
+  const updated = await prisma.lead.updateMany({
+    where: { id: leadId, status: lead.status, retentionId: lead.retentionId },
+    data: {
+      retentionId,
+      // A Callback someone else set would hide the lead from the new person, so it goes too.
+      ...(working ? { retentionAssignedAt: new Date(), callbackById: null, callbackAt: null } : {}),
+    },
+  });
+  if (updated.count === 0) return { error: 'Lead was already updated', status: 409 };
+
+  void recordRetentionEvents([leadId], 'ASSIGNED_TO_RETENTION', { actorId, targetId: retentionId, note: person.name });
+  if (working) {
+    void notifyUsers([retentionId], {
+      kind: 'info',
+      title: 'Lead reassigned to you',
+      message: `${who(lead.customerName)} was reassigned to you.`,
+      page: 'INBOX',
+      leadId: lead.id,
+    });
+    void notifyUsers([lead.retentionId], {
+      kind: 'info',
+      title: 'Lead reassigned',
+      message: `${who(lead.customerName)} was moved to another team member.`,
+    });
+  }
+
+  const result = await prisma.lead.findUnique({ where: { id: leadId }, include: FULL_INCLUDE });
+  return { data: { lead: result } };
+}
+
 const EDITABLE_STATUSES = ['REJECTED', 'CHARGED_BACK'] as const;
 
 const fieldLabel = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());

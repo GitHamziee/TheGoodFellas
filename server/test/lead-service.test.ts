@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // exercise only the service's own access-control and transaction logic.
 const db = vi.hoisted(() => ({
   lead: { findUnique: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
+  user: { findUnique: vi.fn() },
+  externalClient: { findUnique: vi.fn() },
   leadEvent: { findMany: vi.fn() },
   leadNote: { findMany: vi.fn() },
   incomePayment: { create: vi.fn() },
@@ -27,6 +29,7 @@ import {
   markLeadChargedBack,
   markRetentionCallback,
   removeRetentionCallback,
+  reassignRetentionPerson,
 } from '../src/services/lead.service';
 
 const FULL_LEAD = {
@@ -334,5 +337,43 @@ describe('listRetentionManagerHistory', () => {
     db.leadNote.findMany.mockResolvedValue([]);
     expect(await listRetentionManagerHistory('mgr-1')).toEqual([]);
     expect(db.lead.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('reassigning a retention lead to another retention person', () => {
+  const RET = { ...FULL_LEAD, leadType: 'RETENTION', retentionId: 'ret-1' };
+
+  it('moves a queued lead, restarts its window and clears a callback', async () => {
+    db.lead.findUnique.mockResolvedValueOnce({ ...RET, status: 'RETURNED_TO_RETENTION' }).mockResolvedValueOnce({ id: 'lead-1' });
+    db.user.findUnique.mockResolvedValueOnce({ id: 'ret-2', role: 'RETENTION', name: 'Ret Two' });
+    db.lead.updateMany.mockResolvedValueOnce({ count: 1 });
+
+    expect(await reassignRetentionPerson('lead-1', 'ret-2', 'admin-1')).toEqual({ data: { lead: { id: 'lead-1' } } });
+    const { where, data } = db.lead.updateMany.mock.calls[0][0];
+    expect(where).toEqual({ id: 'lead-1', status: 'RETURNED_TO_RETENTION', retentionId: 'ret-1' });
+    expect(data).toMatchObject({ retentionId: 'ret-2', callbackById: null, callbackAt: null });
+    expect(data.retentionAssignedAt).toBeInstanceOf(Date);
+  });
+
+  it('only changes the attribution once the lead has left the queue', async () => {
+    db.lead.findUnique.mockResolvedValueOnce({ ...RET, status: 'ACCEPTED' }).mockResolvedValueOnce({ id: 'lead-1' });
+    db.user.findUnique.mockResolvedValueOnce({ id: 'ret-2', role: 'RETENTION', name: 'Ret Two' });
+    db.lead.updateMany.mockResolvedValueOnce({ count: 1 });
+
+    await reassignRetentionPerson('lead-1', 'ret-2');
+    expect(db.lead.updateMany.mock.calls[0][0].data).toEqual({ retentionId: 'ret-2' });
+  });
+
+  it('refuses a non-retention lead, an unassigned one, the same person and a wrong role', async () => {
+    db.lead.findUnique.mockResolvedValueOnce(FULL_LEAD);
+    expect(await reassignRetentionPerson('lead-1', 'ret-2')).toEqual({ error: 'Not a retention lead', status: 400 });
+    db.lead.findUnique.mockResolvedValueOnce({ ...RET, retentionId: null });
+    expect(await reassignRetentionPerson('lead-1', 'ret-2')).toEqual({ error: 'Lead is not assigned yet', status: 400 });
+    db.lead.findUnique.mockResolvedValueOnce(RET);
+    expect(await reassignRetentionPerson('lead-1', 'ret-1')).toEqual({ error: 'Lead is already with this retention person', status: 400 });
+    db.lead.findUnique.mockResolvedValueOnce(RET);
+    db.user.findUnique.mockResolvedValueOnce({ id: 'closer-2', role: 'CLOSER', name: 'C' });
+    expect(await reassignRetentionPerson('lead-1', 'closer-2')).toEqual({ error: 'Selected retention person is invalid', status: 400 });
+    expect(db.lead.updateMany).not.toHaveBeenCalled();
   });
 });
