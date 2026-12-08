@@ -131,15 +131,13 @@ export function leadCopyText(l: Lead, show: boolean): string {
           @if (lead().status === 'ACCEPTED') {
             <app-payment-badge [status]="lead().paymentStatus" />
           }
-          @if (allowCopy()) {
-            <button type="button" class="copy-btn" (click)="copyDetails()">
-              @if (copied()) {
-                <svg lucideCheck></svg> Copied
-              } @else {
-                <svg lucideClipboardCopy></svg> Copy details
-              }
-            </button>
-          }
+          <button type="button" class="copy-btn" (click)="copyDetails()">
+            @if (copied()) {
+              <svg lucideCheck></svg> Copied
+            } @else {
+              <svg lucideClipboardCopy></svg> Copy details
+            }
+          </button>
         </div>
       </div>
 
@@ -251,11 +249,6 @@ export class LeadDetail {
   /** Admin always sees full lead data server-side (FULL_INCLUDE) — set this to skip the
    * dot-masked reveal toggle entirely and show SSN/routing/account numbers plainly. */
   readonly unmasked = input(true);
-  /** "Copy details" writes straight to the clipboard via `navigator.clipboard`, so it isn't
-   * caught by an `appNoCopy` wrapper (that only blocks the browser's copy/cut events) — set
-   * this false to hide the button entirely on a page where copying lead data out is meant
-   * to be blocked, not just discouraged. */
-  readonly allowCopy = input(true);
   /** Hides the "Notes & routing" section (notes, decline reason, client, charge-backs…) —
    * for reviewers who only judge the lead's own data, not where it went afterwards. */
   readonly hideRouting = input(false);

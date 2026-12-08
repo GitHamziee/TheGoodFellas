@@ -15,7 +15,6 @@ import { createListView } from '../../../core/list-view';
 import { getAvatarTone, getInitials, pacificIsoDate, pacificToday, timeAgo } from '../../../core/format-utils';
 import { EmptyState, Pagination, SearchBox, SkeletonRows, StatTile, StatusBadge } from '../../../shared/ui/ui';
 import { Period, PeriodFilter, inPeriod } from '../../../shared/ui/period-filter';
-import { NoCopy } from '../../../shared/no-copy.directive';
 import { isSilentReload, reloadOnChange } from '../../../core/live-reload';
 
 /** Admin/client rejection of a Retention lead: sent back to the queue with a rejectionReason. */
@@ -29,7 +28,6 @@ const isRejected = (l: Lead): boolean => l.status === 'RETURNED_TO_RETENTION' &&
   selector: 'app-retention-history',
   imports: [AdminStatusBadge, RouterLink,
     PeriodFilter,
-    NoCopy,
     StatTile,
     StatusBadge,
     SearchBox,
