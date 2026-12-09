@@ -1,4 +1,4 @@
-import { Signal, WritableSignal, computed, signal } from '@angular/core';
+import { Signal, WritableSignal, computed, effect, signal } from '@angular/core';
 import { US_STATE_OPTIONS } from './lead-options';
 
 export type SortDir = 'asc' | 'desc';
@@ -23,11 +23,42 @@ export function matchesSearch(fields: (string | null | undefined)[], term: strin
   });
 }
 
+/**
+ * For lists that are masked (no phone on the rows): when the search looks like a phone number
+ * (4+ digits), asks the server which row ids match and exposes them as a set. Debounced; call
+ * from a field initializer (it uses effect()).
+ */
+export function phoneSearchIds(search: Signal<string>, lookup: (q: string) => Promise<string[]>): Signal<Set<string>> {
+  const ids = signal(new Set<string>());
+  effect((onCleanup) => {
+    const term = search().trim();
+    const digits = NUMBER_LIKE.test(term) ? term.replace(/\D/g, '') : '';
+    if (digits.length < 4) {
+      ids.set(new Set());
+      return;
+    }
+    let stale = false;
+    const timer = setTimeout(() => {
+      lookup(digits).then(
+        (found) => !stale && ids.set(new Set(found)),
+        () => !stale && ids.set(new Set()),
+      );
+    }, 250);
+    onCleanup(() => {
+      stale = true;
+      clearTimeout(timer);
+    });
+  });
+  return ids;
+}
+
 export interface ListViewOptions<T> {
   /** The loaded rows. */
   source: Signal<T[]>;
   /** Values a free-text search should match against. */
   searchFields: (item: T) => (string | null | undefined)[];
+  /** Extra search match beyond searchFields — e.g. a server-side phone lookup on a masked list. */
+  matches?: (item: T, term: string) => boolean;
   /** Value the status pills filter on. Omit for lists with no status filter. */
   statusOf?: (item: T) => string;
   /** Sortable columns → the value to compare. */
@@ -84,7 +115,7 @@ export function createListView<T>(opts: ListViewOptions<T>): ListView<T> {
     }
 
     if (term) {
-      rows = rows.filter((item) => matchesSearch(opts.searchFields(item), term));
+      rows = rows.filter((item) => matchesSearch(opts.searchFields(item), term) || !!opts.matches?.(item, term));
     }
 
     const key = sortKey();

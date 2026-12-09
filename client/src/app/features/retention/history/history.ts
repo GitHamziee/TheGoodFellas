@@ -11,7 +11,7 @@ import {
 } from '@lucide/angular';
 import { LeadService } from '../../../core/services/lead.service';
 import { Lead } from '../../../core/models/lead.model';
-import { createListView } from '../../../core/list-view';
+import { createListView, phoneSearchIds } from '../../../core/list-view';
 import { getAvatarTone, getInitials, pacificIsoDate, pacificToday, timeAgo } from '../../../core/format-utils';
 import { EmptyState, Pagination, SearchBox, SkeletonRows, StatTile, StatusBadge } from '../../../shared/ui/ui';
 import { Period, PeriodFilter, inPeriod } from '../../../shared/ui/period-filter';
@@ -109,6 +109,7 @@ export class RetentionHistory implements OnInit {
   readonly view = createListView<Lead>({
     source: this.past,
     searchFields: (l) => [l.customerName, l.clientLeadId, l.retention?.name, l.client?.name],
+    matches: (l) => this.phoneHits().has(l.id),
     statusOf: (l) => (isRejected(l) ? 'REJECTED' : l.status),
     sorters: {
       customerName: (l) => l.customerName,
@@ -119,6 +120,8 @@ export class RetentionHistory implements OnInit {
     initialSort: { key: 'updatedAt', dir: 'desc' },
     pageSize: 10,
   });
+  /** The list carries no phone, so a phone search is matched server-side. */
+  private readonly phoneHits = phoneSearchIds(this.view.search, (q) => this.leadService.retentionPhoneSearch(q));
 
   readonly statusCounts = computed(() => {
     const rows = this.past();

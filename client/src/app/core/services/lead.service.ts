@@ -475,6 +475,15 @@ export class LeadService {
     return res.data.leads;
   }
 
+  /** Ids of Retention leads the caller can see whose phone contains these digits — the masked
+   *  lists carry no phone, so the match runs server-side. */
+  async retentionPhoneSearch(q: string): Promise<string[]> {
+    const res = await firstValueFrom(
+      this.http.get<ApiSuccess<{ ids: string[] }>>(`${BASE}/retention/phone-search`, { params: { q } })
+    );
+    return res.data.ids;
+  }
+
   /** Edits + submits a retention lead — any Retention teammate may act on any other's lead. */
   async retentionSubmit(id: string, input: RetentionSubmitInput): Promise<Lead> {
     const res = await firstValueFrom(

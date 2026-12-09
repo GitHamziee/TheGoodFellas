@@ -13,7 +13,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ZoomPhoneService } from '../../../core/services/zoom-phone.service';
 import { Lead } from '../../../core/models/lead.model';
 import { highlightFromQuery } from '../../../core/highlight';
-import { ListView, createListView } from '../../../core/list-view';
+import { ListView, createListView, phoneSearchIds } from '../../../core/list-view';
 import { getAvatarTone, getInitials, pacificIsoDate, timeAgo } from '../../../core/format-utils';
 import { DayBar, rangeBounds } from '../../../shared/ui/day-bar';
 import { DRAFT_REASON_LABEL, US_STATE_OPTIONS } from '../../../core/lead-options';
@@ -267,6 +267,7 @@ export class RetentionLeads implements OnInit {
   readonly pendingView = createListView<Lead>({
     source: this.pendingRows,
     searchFields: (l) => [l.customerName, l.clientLeadId, l.state, l.retention?.name],
+    matches: (l) => this.phoneHits().has(l.id),
     sorters: {
       customerName: (l) => l.customerName,
       createdAt: (l) => new Date(l.createdAt).getTime(),
@@ -276,6 +277,8 @@ export class RetentionLeads implements OnInit {
     // The team's queue is shown in full — no pager on this page.
     pageSize: 1000,
   });
+  /** The list carries no phone, so a phone search is matched server-side. */
+  private readonly phoneHits = phoneSearchIds(this.pendingView.search, (q) => this.leadService.retentionPhoneSearch(q));
 
   // A charge-back notification can arrive after the lead was already resubmitted, so it is no
   // longer in the work queue — fall back to the Charge-backs view, where it still lives.

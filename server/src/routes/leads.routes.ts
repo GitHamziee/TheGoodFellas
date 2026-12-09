@@ -507,6 +507,16 @@ router.get(
   })
 );
 
+// Phone search for the masked Leads / History lists — returns matching lead ids only.
+router.get(
+  '/retention/phone-search',
+  requireRole('RETENTION'),
+  asyncHandler(async (req, res) => {
+    const ids = await leadService.findRetentionLeadIdsByPhone(req.user!.id, req.query.q);
+    return apiSuccess(res, { ids });
+  })
+);
+
 router.patch(
   '/retention/:id/submit',
   requireRole('RETENTION'),

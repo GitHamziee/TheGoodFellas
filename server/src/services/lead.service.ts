@@ -1521,25 +1521,29 @@ export async function createDraftByRetention(
  * separate "sent back to me" page, same shared-queue model as everything else Retention
  * works). The "filter to Person A" UX is client-side over this one list, same pattern as
  * admin/leads.ts's closerFilter. */
+function retentionQueueWhere(requesterId: string): Prisma.LeadWhereInput {
+  return {
+    leadType: 'RETENTION',
+    retentionId: { not: null },
+    status: { in: RETENTION_QUEUE_STATUSES },
+    OR: [
+      { callbackById: requesterId },
+      {
+        callbackById: null,
+        OR: [
+          { retentionId: requesterId },
+          { status: 'RETURNED_TO_RETENTION' },
+          { retentionAssignedAt: null },
+          { retentionAssignedAt: { lte: retentionWindowStart() } },
+        ],
+      },
+    ],
+  };
+}
+
 export async function listRetentionQueue(requesterId: string) {
   return prisma.lead.findMany({
-    where: {
-      leadType: 'RETENTION',
-      retentionId: { not: null },
-      status: { in: RETENTION_QUEUE_STATUSES },
-      OR: [
-        { callbackById: requesterId },
-        {
-          callbackById: null,
-          OR: [
-            { retentionId: requesterId },
-            { status: 'RETURNED_TO_RETENTION' },
-            { retentionAssignedAt: null },
-            { retentionAssignedAt: { lte: retentionWindowStart() } },
-          ],
-        },
-      ],
-    },
+    where: retentionQueueWhere(requesterId),
     select: RETENTION_QUEUE_PREVIEW_SELECT,
     orderBy: { updatedAt: 'desc' },
   });
@@ -1758,9 +1762,15 @@ export async function expireRetentionCallbacks(): Promise<number> {
  * so each person sees only their own. Workers never see a submitted lead's details — only
  * the list-row fields in RETENTION_HISTORY_SELECT.
  */
+const retentionHistoryWhere = (requesterId: string): Prisma.LeadWhereInput => ({
+  leadType: 'RETENTION',
+  retentionId: requesterId,
+  status: { notIn: ['NEW', 'DRAFT'] },
+});
+
 export async function listRetentionHistory(requesterId: string) {
   const leads = await prisma.lead.findMany({
-    where: { leadType: 'RETENTION', retentionId: requesterId, status: { notIn: ['NEW', 'DRAFT'] } },
+    where: retentionHistoryWhere(requesterId),
     select: { ...RETENTION_HISTORY_SELECT, ...NOTES_PREVIEW, paymentStatus: true, chargeBacks: { select: { createdAt: true, chargeMonth: true }, orderBy: { createdAt: 'desc' } } },
     orderBy: { updatedAt: 'desc' },
   });
@@ -1770,19 +1780,34 @@ export async function listRetentionHistory(requesterId: string) {
 /** The History page's Shared tab: declined and 1st-draft charged-back leads (RETURNED_TO_RETENTION)
  * belonging to a teammate. Open to the whole team to edit and resubmit; a lead someone holds as a
  * Callback stays theirs alone. */
+const sharedRetentionHistoryWhere = (requesterId: string): Prisma.LeadWhereInput => ({
+  leadType: 'RETENTION',
+  retentionId: { not: requesterId },
+  status: 'RETURNED_TO_RETENTION',
+  callbackById: null,
+  OR: [{ rejectionReason: { not: null } }, { chargeBacks: { some: {} } }],
+});
+
 export async function listSharedRetentionHistory(requesterId: string) {
   const leads = await prisma.lead.findMany({
-    where: {
-      leadType: 'RETENTION',
-      retentionId: { not: requesterId },
-      status: 'RETURNED_TO_RETENTION',
-      callbackById: null,
-      OR: [{ rejectionReason: { not: null } }, { chargeBacks: { some: {} } }],
-    },
+    where: sharedRetentionHistoryWhere(requesterId),
     select: { ...RETENTION_HISTORY_SELECT, ...NOTES_PREVIEW, paymentStatus: true, chargeBacks: { select: { createdAt: true, chargeMonth: true }, orderBy: { createdAt: 'desc' } } },
     orderBy: { updatedAt: 'desc' },
   });
   return shapeRetentionHistory(leads);
+}
+
+/** Retention's lists are masked (no phone), so a phone search runs here: the ids of leads the
+ * caller can see on the Leads or History page whose phone contains these digits. Ids only —
+ * the number never leaves the server, and a search needs at least 4 digits. */
+export async function findRetentionLeadIdsByPhone(requesterId: string, query: unknown): Promise<string[]> {
+  const digits = typeof query === 'string' ? query.replace(/\D/g, '') : '';
+  if (digits.length < 4) return [];
+  const leads = await prisma.lead.findMany({
+    where: { OR: [retentionQueueWhere(requesterId), retentionHistoryWhere(requesterId), sharedRetentionHistoryWhere(requesterId)] },
+    select: { id: true, phone: true },
+  });
+  return leads.filter((l) => l.phone.replace(/\D/g, '').includes(digits)).map((l) => l.id);
 }
 
 type HistoryBase = { status: LeadStatus; paymentStatus: unknown; chargeBacks: { createdAt: Date; chargeMonth: number | null }[] };
