@@ -3921,30 +3921,35 @@ tr.row-highlight td {
   margin-top: 0;
 }
 
-/* Retention Leads: a visible, slim black scrollbar on the page's scroll area
-   (overrides the site-wide hidden scrollbar from styles.css). */
-.content:has(> app-retention-leads) {
+/* Retention Leads and CPA & Retention Leads: a visible, slim black scrollbar on the page's
+   scroll area (overrides the site-wide hidden scrollbar from styles.css). */
+.content:has(> app-retention-leads),
+.content:has(> app-admin-leads) {
   scrollbar-width: thin;
   scrollbar-color: #111 transparent;
 }
 
-.content:has(> app-retention-leads)::-webkit-scrollbar {
+.content:has(> app-retention-leads)::-webkit-scrollbar,
+.content:has(> app-admin-leads)::-webkit-scrollbar {
   display: block;
   width: 10px;
 }
 
-.content:has(> app-retention-leads)::-webkit-scrollbar-track {
+.content:has(> app-retention-leads)::-webkit-scrollbar-track,
+.content:has(> app-admin-leads)::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.content:has(> app-retention-leads)::-webkit-scrollbar-thumb {
+.content:has(> app-retention-leads)::-webkit-scrollbar-thumb,
+.content:has(> app-admin-leads)::-webkit-scrollbar-thumb {
   background: #111;
   border: 2px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
 }
 
-.content:has(> app-retention-leads)::-webkit-scrollbar-thumb:hover {
+.content:has(> app-retention-leads)::-webkit-scrollbar-thumb:hover,
+.content:has(> app-admin-leads)::-webkit-scrollbar-thumb:hover {
   background: #000;
   background-clip: padding-box;
 }

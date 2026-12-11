@@ -16,7 +16,8 @@ import { highlightFromQuery } from '../../../core/highlight';
 import { ListView, createListView, phoneSearchIds } from '../../../core/list-view';
 import { getAvatarTone, getInitials, pacificIsoDate, timeAgo } from '../../../core/format-utils';
 import { DayBar, rangeBounds } from '../../../shared/ui/day-bar';
-import { DRAFT_REASON_LABEL, US_STATE_OPTIONS } from '../../../core/lead-options';
+import { DRAFT_REASON_LABEL } from '../../../core/lead-options';
+import { buyerFilterOptions, matchesBuyer, matchesState, stateFilterOptions } from '../../../core/lead-filters';
 import { EmptyState, SearchBox, SkeletonRows, StatusBadge } from '../../../shared/ui/ui';
 import { Select } from '../../../shared/ui/select';
 import { NotePeek } from '../../../shared/ui/lead-notes';
@@ -35,21 +36,6 @@ type PendingTab = 'new' | 'drafts' | 'callbacks';
  *  with a rejectionReason (cleared on resubmit) — that is what separates it from a sent-back
  *  or charge-back return, and it belongs under Declined, not New Leads. */
 const isRejected = (l: Lead): boolean => l.status === 'RETURNED_TO_RETENTION' && !!l.rejectionReason;
-
-const STATE_KEYWORDS = new Map(US_STATE_OPTIONS.map((o) => [o.value, o.keywords]));
-/** Lower-cased full name or postal code → full name. */
-const STATE_BY_ALIAS = new Map(
-  US_STATE_OPTIONS.flatMap((o) => [
-    [o.value.toLowerCase(), o.value],
-    [o.keywords.toLowerCase(), o.value],
-  ]),
-);
-/** Sheet imports store a state as its code ("TX"), forms as its name ("Texas") — both group
- *  under the full name. Anything unrecognised is kept as typed. */
-const stateKey = (state: string | null | undefined): string => {
-  const raw = state?.trim() ?? '';
-  return STATE_BY_ALIAS.get(raw.toLowerCase()) ?? raw;
-};
 
 @Component({
   selector: 'app-retention-leads',
@@ -131,46 +117,16 @@ export class RetentionLeads implements OnInit {
   /** '' = every state, otherwise a state's full name. Applies to every tab. */
   readonly stateFilter = signal('');
   private inState(l: Lead): boolean {
-    const state = this.stateFilter();
-    return !state || stateKey(l.state) === state;
+    return matchesState(l, this.stateFilter());
   }
   /** '' = every buyer, '-' = no suggested buyer, otherwise the buyer's id. Applies to every tab. */
   readonly buyerFilter = signal('');
   private inBuyer(l: Lead): boolean {
-    const buyer = this.buyerFilter();
-    if (!buyer) return true;
-    return buyer === '-' ? !l.suggestedClient : l.suggestedClient?.id === buyer;
+    return matchesBuyer(l, this.buyerFilter());
   }
-  /** Only buyers that appear on loaded leads, so a pick never lands on an empty list. */
-  readonly buyerOptions = computed(() => {
-    const present = new Map<string, string>();
-    let anyUnset = false;
-    for (const l of [...this.pending(), ...this.ownChargeBacks(), ...this.sharedChargeBacks()]) {
-      if (l.suggestedClient) present.set(l.suggestedClient.id, l.suggestedClient.name);
-      else anyUnset = true;
-    }
-    return [
-      { value: '', label: 'All buyers' },
-      ...[...present]
-        .sort((a, b) => a[1].localeCompare(b[1]))
-        .map(([value, label]) => ({ value, label })),
-      ...(anyUnset ? [{ value: '-', label: 'No buyer' }] : []),
-    ];
-  });
-  /** Only states that appear on loaded leads, so a pick never lands on an empty list. */
-  readonly stateOptions = computed(() => {
-    const present = new Set<string>();
-    for (const l of [...this.pending(), ...this.ownChargeBacks(), ...this.sharedChargeBacks()]) {
-      const key = stateKey(l.state);
-      if (key) present.add(key);
-    }
-    return [
-      { value: '', label: 'All states' },
-      ...[...present]
-        .sort((a, b) => a.localeCompare(b))
-        .map((s) => ({ value: s, label: s, keywords: STATE_KEYWORDS.get(s) })),
-    ];
-  });
+  private readonly allLoaded = computed(() => [...this.pending(), ...this.ownChargeBacks(), ...this.sharedChargeBacks()]);
+  readonly stateOptions = computed(() => stateFilterOptions(this.allLoaded()));
+  readonly buyerOptions = computed(() => buyerFilterOptions(this.allLoaded()));
 
   readonly isRejected = isRejected;
   readonly getInitials = getInitials;

@@ -20,6 +20,7 @@ import { ExternalClient } from '../../../core/models/external-client.model';
 import { Lead, LeadStatus } from '../../../core/models/lead.model';
 import { highlightFromQuery } from '../../../core/highlight';
 import { createListView, matchesSearch } from '../../../core/list-view';
+import { buyerFilterOptions, matchesBuyer, matchesState, stateFilterOptions } from '../../../core/lead-filters';
 import {
   APP_TIME_ZONE,
   formatDate,
@@ -200,11 +201,32 @@ export class AdminLeads implements OnInit {
   /** CPA and Retention leads share this page (same admin actions, same payment flow). CPL
    * leads stay on their own page. Retention leads only show once a retention person has
    * worked them — imported/unworked ones (NEW, DRAFT) live on Retention Imports. */
-  private readonly cpaLeads = computed(() =>
+  private readonly pageLeads = computed(() =>
     this.leads().filter(
       (l) => l.leadType === 'CPA' || (l.leadType === 'RETENTION' && l.status !== 'NEW' && l.status !== 'DRAFT'),
     ),
   );
+
+  /** State and Suggested Buyer filters — shared by To do and History, and every count follows them. */
+  readonly stateFilter = signal('');
+  readonly buyerFilter = signal('');
+  readonly stateOptions = computed(() => stateFilterOptions(this.pageLeads()));
+  readonly buyerOptions = computed(() => buyerFilterOptions(this.pageLeads()));
+  private readonly cpaLeads = computed(() => {
+    const state = this.stateFilter();
+    const buyer = this.buyerFilter();
+    return this.pageLeads().filter((l) => matchesState(l, state) && matchesBuyer(l, buyer));
+  });
+
+  setStateFilter(state: string): void {
+    this.stateFilter.set(state);
+    this.view.page.set(1);
+  }
+
+  setBuyerFilter(buyer: string): void {
+    this.buyerFilter.set(buyer);
+    this.view.page.set(1);
+  }
 
   readonly sourceOptions = [
     { value: '', label: 'Source: All' },
@@ -468,13 +490,23 @@ export class AdminLeads implements OnInit {
   }
 
   readonly hasFilters = computed(
-    () => !!(this.view.search().trim() || this.sourceFilter() || this.closerFilter() || this.view.status()),
+    () =>
+      !!(
+        this.view.search().trim() ||
+        this.sourceFilter() ||
+        this.closerFilter() ||
+        this.stateFilter() ||
+        this.buyerFilter() ||
+        this.view.status()
+      ),
   );
 
   clearFilters(): void {
     this.view.setSearch('');
     this.sourceFilter.set('');
     this.closerFilter.set('');
+    this.stateFilter.set('');
+    this.buyerFilter.set('');
     this.view.setStatus('');
     this.view.page.set(1);
   }

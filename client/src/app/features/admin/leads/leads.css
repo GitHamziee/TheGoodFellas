@@ -107,6 +107,8 @@
   font-variant-numeric: tabular-nums;
 }
 .lp-sort { min-width: 13rem; }
+.lp-head-filters { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.lp-head-filters app-select { min-width: 11rem; }
 
 /* CPA / Retention filter for the queue */
 .lp-seg {

@@ -93,6 +93,22 @@
             (valueChange)="pendingSearch.set($event)"
           />
         </div>
+        <div class="lp-head-filters">
+          <app-select
+            [options]="stateOptions()"
+            [ngModel]="stateFilter()"
+            (ngModelChange)="setStateFilter($event)"
+            ariaLabel="Filter by state"
+            [searchable]="true"
+          />
+          <app-select
+            [options]="buyerOptions()"
+            [ngModel]="buyerFilter()"
+            (ngModelChange)="setBuyerFilter($event)"
+            ariaLabel="Filter by suggested buyer"
+            [searchable]="true"
+          />
+        </div>
         <div class="lp-sort">
           <app-select
             [options]="pendingSortOptions"
@@ -185,7 +201,7 @@
         </table>
       </div>
       @if (!loading() && shownPending().length === 0) {
-        <app-empty-state [title]="pendingSearch().trim() || pendingSource() ? 'No leads match' : 'Nothing waiting to be assigned'">
+        <app-empty-state [title]="pendingSearch().trim() || pendingSource() || stateFilter() || buyerFilter() ? 'No leads match' : 'Nothing waiting to be assigned'">
           <svg lucideFileText></svg>
         </app-empty-state>
       }
@@ -219,6 +235,20 @@
           ariaLabel="Filter by closer"
         />
       }
+      <app-select
+        [options]="stateOptions()"
+        [ngModel]="stateFilter()"
+        (ngModelChange)="setStateFilter($event)"
+        ariaLabel="Filter by state"
+        [searchable]="true"
+      />
+      <app-select
+        [options]="buyerOptions()"
+        [ngModel]="buyerFilter()"
+        (ngModelChange)="setBuyerFilter($event)"
+        ariaLabel="Filter by suggested buyer"
+        [searchable]="true"
+      />
       <app-select
         [options]="statusOptions()"
         [ngModel]="view.status()"
