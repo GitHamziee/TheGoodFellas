@@ -90,7 +90,7 @@ export class RetentionLeads implements OnInit {
     const filter = this.teammateFilter();
     const seen = new Set<string>();
     return [...this.ownChargeBacks(), ...this.sharedChargeBacks()].filter((l) => {
-      if (seen.has(l.id) || (filter && l.retention?.id !== filter) || !this.inState(l)) return false;
+      if (seen.has(l.id) || (filter && l.retention?.id !== filter) || !this.inState(l) || !this.inBuyer(l)) return false;
       seen.add(l.id);
       return true;
     });
@@ -134,6 +134,29 @@ export class RetentionLeads implements OnInit {
     const state = this.stateFilter();
     return !state || stateKey(l.state) === state;
   }
+  /** '' = every buyer, '-' = no suggested buyer, otherwise the buyer's id. Applies to every tab. */
+  readonly buyerFilter = signal('');
+  private inBuyer(l: Lead): boolean {
+    const buyer = this.buyerFilter();
+    if (!buyer) return true;
+    return buyer === '-' ? !l.suggestedClient : l.suggestedClient?.id === buyer;
+  }
+  /** Only buyers that appear on loaded leads, so a pick never lands on an empty list. */
+  readonly buyerOptions = computed(() => {
+    const present = new Map<string, string>();
+    let anyUnset = false;
+    for (const l of [...this.pending(), ...this.ownChargeBacks(), ...this.sharedChargeBacks()]) {
+      if (l.suggestedClient) present.set(l.suggestedClient.id, l.suggestedClient.name);
+      else anyUnset = true;
+    }
+    return [
+      { value: '', label: 'All buyers' },
+      ...[...present]
+        .sort((a, b) => a[1].localeCompare(b[1]))
+        .map(([value, label]) => ({ value, label })),
+      ...(anyUnset ? [{ value: '-', label: 'No buyer' }] : []),
+    ];
+  });
   /** Only states that appear on loaded leads, so a pick never lands on an empty list. */
   readonly stateOptions = computed(() => {
     const present = new Set<string>();
@@ -185,7 +208,7 @@ export class RetentionLeads implements OnInit {
     const filter = this.teammateFilter();
     const split: Record<PendingTab | 'declined', Lead[]> = { new: [], drafts: [], callbacks: [], declined: [] };
     for (const l of this.pending()) {
-      if (!this.inState(l)) continue;
+      if (!this.inState(l) || !this.inBuyer(l)) continue;
       if (l.callbackById) {
         // Callbacks ignore the teammate filter — they can sit on anyone's assignment.
         split.callbacks.push(l);
@@ -239,6 +262,11 @@ export class RetentionLeads implements OnInit {
     this.pendingView.page.set(1);
   }
 
+  setBuyer(buyer: string): void {
+    this.buyerFilter.set(buyer);
+    this.pendingView.page.set(1);
+  }
+
   setDay(day: string, to: string): void {
     this.day.set(day);
     this.dayTo.set(to);
@@ -289,6 +317,7 @@ export class RetentionLeads implements OnInit {
       this.declinedOnly.set(false);
       this.teammateFilter.set('');
       this.stateFilter.set('');
+      this.buyerFilter.set('');
       this.setDay('', '');
       if (this.pending().some((l) => l.id === lead.id)) {
         this.declinedOnly.set(isRejected(lead) && !lead.callbackById);

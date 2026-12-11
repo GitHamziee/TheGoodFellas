@@ -65,6 +65,14 @@
           name="stateFilter"
           [searchable]="true"
         />
+        <app-select
+          [options]="buyerOptions()"
+          [ngModel]="buyerFilter()"
+          (ngModelChange)="setBuyer($event)"
+          ariaLabel="Filter by suggested buyer"
+          name="buyerFilter"
+          [searchable]="true"
+        />
         @if (pendingTab() !== 'callbacks') {
           <app-select
             [options]="teammateOptions()"

@@ -242,6 +242,7 @@ const RETENTION_HISTORY_SELECT = {
   rejectionReason: true,
   retention: { select: { id: true, name: true } },
   client: { select: { id: true, name: true } },
+  suggestedClient: { select: { id: true, name: true } },
   // Dates only — no PKR amount, no reason. Drives the History page's Charge-backs toggle.
   chargeBacks: { select: { createdAt: true }, orderBy: { createdAt: 'desc' } },
 } as const;
@@ -267,6 +268,8 @@ const RETENTION_QUEUE_PREVIEW_SELECT = {
   callbackById: true,
   callbackAt: true,
   retention: { select: { id: true, name: true } },
+  // Buyer name only — drives the queue's Suggested Buyer filter.
+  suggestedClient: { select: { id: true, name: true } },
   ...NOTES_PREVIEW,
 } as const;
 
