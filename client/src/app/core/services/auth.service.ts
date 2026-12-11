@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -7,6 +7,9 @@ import { AppUser, Role } from '../models/user.model';
 
 const TOKEN_KEY = 'tgf_token';
 const USER_KEY = 'tgf_user';
+
+/** Marks the startup session check so the interceptor doesn't navigate to /login mid-bootstrap. */
+export const SESSION_CHECK = new HttpContextToken<boolean>(() => false);
 
 interface AuthResponse {
   data: { token: string; user: AppUser };
@@ -26,6 +29,51 @@ export class AuthService {
   private readStoredUser(): AppUser | null {
     const raw = localStorage.getItem(USER_KEY);
     return raw ? (JSON.parse(raw) as AppUser) : null;
+  }
+
+  /**
+   * Run once before the first navigation (app initializer). The stored user is only a cache
+   * from the last visit — without this, a dead session renders the old portal for a moment
+   * until its first API call 401s and logs out. Expired/revoked → cleared silently; the
+   * guards then send the visitor to /login. A network/server error keeps the session.
+   */
+  async restoreSession(): Promise<void> {
+    const token = this.getToken();
+    if (!token) {
+      if (this._user()) this.clearSession();
+      return;
+    }
+    if (this.isExpired(token)) {
+      this.clearSession();
+      return;
+    }
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ data: { user: AppUser } }>(`${API_BASE_URL}/auth/me`, {
+          context: new HttpContext().set(SESSION_CHECK, true),
+        })
+      );
+      localStorage.setItem(USER_KEY, JSON.stringify(res.data.user));
+      this._user.set(res.data.user);
+    } catch (err) {
+      const status = err instanceof HttpErrorResponse ? err.status : 0;
+      if (status === 401 || status === 403 || status === 404) this.clearSession();
+    }
+  }
+
+  private isExpired(token: string): boolean {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+    } catch {
+      return true;
+    }
+  }
+
+  private clearSession(): void {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    this._user.set(null);
   }
 
   getToken(): string | null {
@@ -52,9 +100,7 @@ export class AuthService {
   }
 
   logout(): void {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    this._user.set(null);
+    this.clearSession();
     this.router.navigateByUrl('/login');
   }
 
