@@ -2,14 +2,14 @@ import { Component, ElementRef, HostListener, computed, inject, input, output, s
 import { FormsModule } from '@angular/forms';
 import { LucideChevronDown, LucideCheck, LucideCircleX } from '@lucide/angular';
 import { apiErrorMessage } from '../../core/api';
-import { ADMIN_STATUS_OPTIONS } from '../../core/lead-options';
+import { ADMIN_STATUS_OPTIONS, RETENTION_ONLY_ADMIN_STATUSES } from '../../core/lead-options';
 import { Lead, LeadAdminStatus } from '../../core/models/lead.model';
 import { AuthService } from '../../core/services/auth.service';
 import { LeadService } from '../../core/services/lead.service';
 import { uiZoom } from '../../core/ui-zoom';
 import { Modal } from './modal';
 
-const PRE_PAYMENT_STATUSES: LeadAdminStatus[] = ['UNDERWRITING_REVIEW', 'APPROVED', 'DECLINED'];
+const PRE_PAYMENT_STATUSES: LeadAdminStatus[] = ['PENDING', 'UNDERWRITING_REVIEW', 'APPROVED', 'DECLINED'];
 
 @Component({
   selector: 'app-admin-status-badge',
@@ -100,11 +100,15 @@ export class AdminStatusControl {
 
   readonly options = ADMIN_STATUS_OPTIONS;
   /** A paid lead sitting at Approval Confirmed can't go back to the pre-payment outcomes; "Approved" keeps every option. */
-  readonly choices = computed(() =>
-    this.lead().paymentStatus === 'PAID' && this.lead().adminStatus === 'APPROVAL_CONFIRMED'
-      ? this.options.filter((o) => !PRE_PAYMENT_STATUSES.includes(o.value))
-      : this.options
-  );
+  readonly choices = computed(() => {
+    const lead = this.lead();
+    const locked = lead.paymentStatus === 'PAID' && lead.adminStatus === 'APPROVAL_CONFIRMED';
+    return this.options.filter(
+      (o) =>
+        !(locked && PRE_PAYMENT_STATUSES.includes(o.value)) &&
+        (lead.leadType === 'RETENTION' || !RETENTION_ONLY_ADMIN_STATUSES.includes(o.value))
+    );
+  });
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   protected readonly open = signal(false);

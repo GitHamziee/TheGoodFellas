@@ -103,6 +103,8 @@ enum LeadAdminStatus {
   UNDERWRITING_REVIEW
   APPROVED
   DECLINED
+  // Retention only: sent to the buyer, no answer back yet.
+  PENDING
 }
 
 enum LeadNeed {

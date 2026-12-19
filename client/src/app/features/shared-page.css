@@ -1968,6 +1968,9 @@ tbody tr.clickable:hover {
 .badge--admin-underwriting_review {
   background: var(--warning-50); color: var(--warning-700); box-shadow: inset 0 0 0 1px var(--warning-600);
 }
+.badge--admin-pending {
+  background: var(--info-50); color: var(--info-600); box-shadow: inset 0 0 0 1px var(--info-600);
+}
 button.badge--admin-status { border: 0; font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; }
 button.badge--admin-status svg { width: 12px; height: 12px; }
 button.badge--admin-empty { background: transparent; color: var(--gray-500); box-shadow: none; border: 1px dashed var(--gray-400); }
@@ -1987,6 +1990,7 @@ button.badge--admin-empty { background: transparent; color: var(--gray-500); box
 .trk--client_paid .trk-dot, .trk--approved .trk-dot, .trk--approval_confirmed .trk-dot { background: var(--success-600); }
 .trk--client_unpaid .trk-dot, .trk--declined .trk-dot { background: var(--danger-600); }
 .trk--underwriting_review .trk-dot { background: var(--warning-600); }
+.trk--pending .trk-dot { background: var(--info-600); }
 .trk--empty { color: var(--gray-500); font-weight: 500; border-style: dashed; background: transparent; }
 .trk--empty .trk-dot { display: none; }
 

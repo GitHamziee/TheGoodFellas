@@ -23,6 +23,8 @@ export type LeadAdminStatus =
   | 'CLIENT_PAID'
   | 'CLIENT_UNPAID'
   | 'APPROVAL_CONFIRMED'
+  // Retention only: sent to the buyer, no answer back yet.
+  | 'PENDING'
   | 'UNDERWRITING_REVIEW'
   | 'APPROVED'
   | 'DECLINED';
