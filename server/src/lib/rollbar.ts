@@ -31,11 +31,14 @@ function scrubException(trace: unknown): void {
   if (exception.description) exception.description = stripQuotedCode(exception.description);
 }
 
-// Error reporting. With no ROLLBAR_ACCESS_TOKEN (local dev, tests) it stays disabled and every
-// call is a no-op, so nothing here needs guarding at the call site.
+// Error reporting. Off with no ROLLBAR_ACCESS_TOKEN, and off in the "development" environment even
+// with one, so local runs never reach the production project. When off every call is a no-op, so
+// nothing here needs guarding at the call site.
+const reportingEnabled = Boolean(env.rollbarAccessToken) && env.rollbarEnvironment !== "development";
+
 export const rollbar = new Rollbar({
-  accessToken: env.rollbarAccessToken || undefined,
-  enabled: Boolean(env.rollbarAccessToken),
+  accessToken: reportingEnabled ? env.rollbarAccessToken : undefined,
+  enabled: reportingEnabled,
   environment: env.rollbarEnvironment,
   captureUncaught: true,
   // Without this Rollbar keeps the process alive after an uncaught exception; report, then exit

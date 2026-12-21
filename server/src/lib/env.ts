@@ -33,7 +33,8 @@ export const env = {
   // imported. Unset → "Submitted Leads" column B. Set the tab to blank to turn the check off.
   googleSheetSalesTab: process.env.GOOGLE_SHEET_SALES_TAB ?? "Submitted Leads",
   googleSheetSalesColumn: process.env.GOOGLE_SHEET_SALES_COLUMN || "B",
-  // Error reporting — leave the token blank to keep Rollbar off (see lib/rollbar.ts).
+  // Error reporting — off when the token is blank or the environment is "development" (see
+  // lib/rollbar.ts). Production must set ROLLBAR_ENVIRONMENT=production.
   rollbarAccessToken: process.env.ROLLBAR_ACCESS_TOKEN ?? "",
   rollbarEnvironment: process.env.ROLLBAR_ENVIRONMENT ?? "development",
 };
