@@ -674,11 +674,14 @@ function draftReasonText(data: Record<string, unknown>): string | undefined {
 // ─── Admin ──────────────────────────────────────────────────────
 const ASSIGNABLE_STATUSES = ['SUBMITTED', 'REJECTED', 'CHARGED_BACK'] as const;
 
-/** Approval Confirmed picked in the queue, before a buyer was chosen: assigning such a lead
- * completes the approval straight away, the same as picking the label after assigning.
+/** Tracking labels that mean the buyer took the lead: picking either accepts it. */
+const ACCEPTING_LABELS: readonly string[] = ['APPROVAL_CONFIRMED', 'APPROVED'];
+
+/** Approved / Approval Confirmed picked in the queue, before a buyer was chosen: assigning such a
+ * lead completes the approval straight away, the same as picking the label after assigning.
  * Not for a charged-back lead — a label it still carries is from its previous buyer. */
 function approvedBeforeAssign(lead: { status: string; adminStatus: string | null }): boolean {
-  return lead.adminStatus === 'APPROVAL_CONFIRMED' && lead.status !== 'CHARGED_BACK';
+  return !!lead.adminStatus && ACCEPTING_LABELS.includes(lead.adminStatus) && lead.status !== 'CHARGED_BACK';
 }
 
 export async function assignLeadToClient(leadId: string, clientId: string, actorId?: string): Promise<ServiceResult<{ lead: unknown }>> {
@@ -1125,15 +1128,17 @@ export async function setLeadAdminStatus(
     }
   }
 
-  // Approval Confirmed / Declined carry the old accept / reject transition for a lead that is
-  // still awaiting its client's decision; on any other lead they are just the label.
-  if (adminStatus === 'APPROVAL_CONFIRMED' || adminStatus === 'DECLINED') {
+  // The label drives the pipeline status of a lead that is with a buyer: Approved / Approval
+  // Confirmed accept a lead still awaiting its buyer, Declined rejects it, and Pending (below)
+  // takes an accepted lead back to awaiting. On any other lead they are just the label.
+  const accepts = typeof adminStatus === 'string' && ACCEPTING_LABELS.includes(adminStatus);
+  if (accepts || adminStatus === 'DECLINED') {
     const awaiting = await prisma.lead.findFirst({
       where: { id: leadId, status: { in: ['ASSIGNED', 'ASSIGNED_EXTERNAL'] } },
       select: { id: true },
     });
     if (awaiting) {
-      const decided = await batchDecideAsAdmin([leadId], adminStatus === 'APPROVAL_CONFIRMED' ? 'ACCEPT' : 'REJECT', reason, actorId);
+      const decided = await batchDecideAsAdmin([leadId], accepts ? 'ACCEPT' : 'REJECT', reason, actorId);
       if ('error' in decided) return decided;
       // A declined lead leaves the tracking stage (batchDecideAsAdmin already cleared its label).
       if (adminStatus === 'DECLINED') {
@@ -1143,9 +1148,20 @@ export async function setLeadAdminStatus(
     }
   }
 
-  const updated = await prisma.lead.updateMany({
-    where: { id: leadId },
-    data: { adminStatus: adminStatus as (typeof ADMIN_STATUS_VALUES)[number] | null },
+  // Pending = sent to the buyer, no answer yet: an accepted lead goes back to awaiting that same
+  // buyer (the link stays), so it stops counting as Approved. The label and the move land together.
+  const updated = await prisma.$transaction(async (tx) => {
+    if (adminStatus === 'PENDING') {
+      await tx.lead.updateMany({ where: { id: leadId, status: 'ACCEPTED', clientId: { not: null } }, data: { status: 'ASSIGNED' } });
+      await tx.lead.updateMany({
+        where: { id: leadId, status: 'ACCEPTED', externalClientId: { not: null } },
+        data: { status: 'ASSIGNED_EXTERNAL' },
+      });
+    }
+    return tx.lead.updateMany({
+      where: { id: leadId },
+      data: { adminStatus: adminStatus as (typeof ADMIN_STATUS_VALUES)[number] | null },
+    });
   });
   if (updated.count === 0) return { error: 'Lead not found', status: 404 };
   void recordRetentionEvents([leadId], 'STATUS_SET', { actorId, note: adminStatus ? humanizeAdminStatus(adminStatus as string) : 'Cleared' });

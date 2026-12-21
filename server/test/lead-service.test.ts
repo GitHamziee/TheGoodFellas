@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // lead.service talks to Prisma and fires notifications; both are replaced so these tests
 // exercise only the service's own access-control and transaction logic.
 const db = vi.hoisted(() => ({
-  lead: { findUnique: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
+  lead: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
   user: { findUnique: vi.fn() },
   externalClient: { findUnique: vi.fn() },
   leadEvent: { findMany: vi.fn() },
@@ -30,6 +30,7 @@ import {
   markRetentionCallback,
   removeRetentionCallback,
   reassignRetentionPerson,
+  setLeadAdminStatus,
 } from '../src/services/lead.service';
 
 const FULL_LEAD = {
@@ -374,6 +375,59 @@ describe('reassigning a retention lead to another retention person', () => {
     db.lead.findUnique.mockResolvedValueOnce(RET);
     db.user.findUnique.mockResolvedValueOnce({ id: 'closer-2', role: 'CLOSER', name: 'C' });
     expect(await reassignRetentionPerson('lead-1', 'closer-2')).toEqual({ error: 'Selected retention person is invalid', status: 400 });
+    expect(db.lead.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('tracking label drives the status of a lead with a buyer', () => {
+  const base = { paymentStatus: 'UNPAID', adminStatus: null, leadType: 'RETENTION' };
+  const statusMoves = () =>
+    db.lead.updateMany.mock.calls
+      .map((c) => c[0] as { where: Record<string, unknown>; data: Record<string, unknown> })
+      .filter((c) => 'status' in c.data);
+
+  it.each(['APPROVED', 'APPROVAL_CONFIRMED'])('%s accepts a lead awaiting its buyer', async (label) => {
+    db.lead.findUnique.mockResolvedValueOnce({ ...base, status: 'ASSIGNED' }).mockResolvedValueOnce({ id: 'lead-1' });
+    db.lead.findFirst.mockResolvedValueOnce({ id: 'lead-1' });
+    db.lead.findMany.mockResolvedValueOnce([
+      { id: 'lead-1', leadType: 'RETENTION', closerId: null, juniorCloserId: null, retentionId: 'ret-1', customerName: 'Jane Doe' },
+    ]);
+    db.lead.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await setLeadAdminStatus('lead-1', label, 'admin-1');
+
+    expect('error' in result).toBe(false);
+    expect(statusMoves()).toEqual([
+      { where: { id: { in: ['lead-1'] }, status: { in: ['ASSIGNED', 'ASSIGNED_EXTERNAL'] } }, data: { status: 'ACCEPTED' } },
+    ]);
+    expect(db.lead.updateMany).toHaveBeenCalledWith({ where: { id: 'lead-1' }, data: { adminStatus: label } });
+  });
+
+  it('Pending takes an accepted lead back to awaiting its buyer, client or external', async () => {
+    db.lead.findUnique.mockResolvedValueOnce({ ...base, status: 'ACCEPTED', adminStatus: 'APPROVED' }).mockResolvedValueOnce({ id: 'lead-1' });
+    db.lead.updateMany.mockResolvedValue({ count: 1 });
+
+    expect('error' in (await setLeadAdminStatus('lead-1', 'PENDING', 'admin-1'))).toBe(false);
+    expect(statusMoves()).toEqual([
+      { where: { id: 'lead-1', status: 'ACCEPTED', clientId: { not: null } }, data: { status: 'ASSIGNED' } },
+      { where: { id: 'lead-1', status: 'ACCEPTED', externalClientId: { not: null } }, data: { status: 'ASSIGNED_EXTERNAL' } },
+    ]);
+  });
+
+  it.each(['CLIENT_PAID', 'CLIENT_UNPAID'])('%s is only a label', async (label) => {
+    db.lead.findUnique.mockResolvedValueOnce({ ...base, status: 'ACCEPTED' }).mockResolvedValueOnce({ id: 'lead-1' });
+    db.lead.updateMany.mockResolvedValue({ count: 1 });
+
+    await setLeadAdminStatus('lead-1', label, 'admin-1');
+
+    expect(statusMoves()).toEqual([]);
+    expect(db.lead.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('Pending is still refused on a CPA lead', async () => {
+    db.lead.findUnique.mockResolvedValueOnce({ ...base, status: 'ACCEPTED', leadType: 'CPA' });
+
+    expect(await setLeadAdminStatus('lead-1', 'PENDING', 'admin-1')).toEqual({ error: 'Pending is only available on Retention leads', status: 400 });
     expect(db.lead.updateMany).not.toHaveBeenCalled();
   });
 });
