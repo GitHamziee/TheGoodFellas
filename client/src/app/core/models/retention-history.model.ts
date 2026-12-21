@@ -37,6 +37,8 @@ export interface RetentionHistoryRow {
   workedBy: string[];
   reassignedTo: string | null;
   retainedBy: string | null;
+  /** Current buyer, or the last one the lead was with. */
+  buyer: { id: string; name: string; external: boolean } | null;
 }
 
 export interface RetentionTimelineEntry {

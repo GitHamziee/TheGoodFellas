@@ -32,6 +32,9 @@ export interface RetentionHistoryRow {
   workedBy: string[];
   reassignedTo: string | null;
   retainedBy: string | null;
+  /** Who has the lead now, or the last buyer it was with (a charge-back or rejection clears the
+   *  live link, so it falls back to the latest assignment or charge-back). Id + name only. */
+  buyer: { id: string; name: string; external: boolean } | null;
 }
 
 export type TimelineKind = LeadEventType | 'CHARGED_BACK';
@@ -55,8 +58,13 @@ const ROW_SELECT = {
   createdAt: true,
   closer: { select: { name: true } },
   retention: { select: { name: true } },
+  client: { select: { id: true, name: true } },
+  externalClient: { select: { id: true, name: true } },
   incomePayment: { select: { createdAt: true } },
-  chargeBacks: { select: { id: true, createdAt: true, reason: true, chargeMonth: true }, orderBy: { createdAt: 'asc' as const } },
+  chargeBacks: {
+    select: { id: true, createdAt: true, reason: true, chargeMonth: true, client: { select: { id: true, name: true } } },
+    orderBy: { createdAt: 'asc' as const },
+  },
   events: { orderBy: { createdAt: 'asc' as const } },
 } as const;
 
@@ -69,8 +77,16 @@ type LeadRecord = {
   createdAt: Date;
   closer: { name: string } | null;
   retention: { name: string } | null;
+  client: { id: string; name: string } | null;
+  externalClient: { id: string; name: string } | null;
   incomePayment: { createdAt: Date } | null;
-  chargeBacks: { id: string; createdAt: Date; reason: string; chargeMonth: number | null }[];
+  chargeBacks: {
+    id: string;
+    createdAt: Date;
+    reason: string;
+    chargeMonth: number | null;
+    client: { id: string; name: string };
+  }[];
   events: {
     type: LeadEventType;
     actorId: string | null;
@@ -100,11 +116,45 @@ async function nameMap(records: LeadRecord[]): Promise<Map<string, string>> {
   return new Map(users.map((u) => [u.id, u.name]));
 }
 
+/** External-client ids by name — an ASSIGNED_EXTERNAL event records only the buyer's name. */
+async function externalIdsByName(records: LeadRecord[]): Promise<Map<string, string>> {
+  const names = new Set<string>();
+  for (const r of records) {
+    for (const e of r.events) if (e.type === 'ASSIGNED_EXTERNAL' && e.note) names.add(e.note);
+  }
+  if (names.size === 0) return new Map();
+  const rows = await prisma.externalClient.findMany({ where: { name: { in: [...names] } }, select: { id: true, name: true } });
+  return new Map(rows.map((x) => [x.name, x.id]));
+}
+
+type Buyer = RetentionHistoryRow['buyer'];
+
+function buyerOf(r: LeadRecord, names: Map<string, string>, externalIds: Map<string, string>): Buyer {
+  if (r.client) return { ...r.client, external: false };
+  if (r.externalClient) return { ...r.externalClient, external: true };
+  // No live link (charged back / rejected): the most recent assignment or charge-back.
+  const seen: { at: Date; buyer: NonNullable<Buyer> }[] = [];
+  for (const e of r.events) {
+    if (e.type === 'ASSIGNED_TO_CLIENT' && e.targetId) {
+      seen.push({ at: e.createdAt, buyer: { id: e.targetId, name: names.get(e.targetId) ?? e.note ?? 'Unknown buyer', external: false } });
+    } else if (e.type === 'ASSIGNED_EXTERNAL' && e.note) {
+      seen.push({ at: e.createdAt, buyer: { id: externalIds.get(e.note) ?? `name:${e.note}`, name: e.note, external: true } });
+    }
+  }
+  for (const cb of r.chargeBacks) seen.push({ at: cb.createdAt, buyer: { ...cb.client, external: false } });
+  return seen.reduce<(typeof seen)[number] | null>((last, x) => (!last || x.at >= last.at ? x : last), null)?.buyer ?? null;
+}
+
 function unique(values: (string | null)[]): string[] {
   return [...new Set(values.filter((v): v is string => !!v))];
 }
 
-function summarize(r: LeadRecord, names: Map<string, string>, now: Date): RetentionHistoryRow {
+function summarize(
+  r: LeadRecord,
+  names: Map<string, string>,
+  externalIds: Map<string, string>,
+  now: Date
+): RetentionHistoryRow {
   const nameOf = (id: string | null) => (id ? names.get(id) ?? null : null);
 
   const submits = r.events.filter((e) => e.type === 'SUBMITTED');
@@ -169,6 +219,7 @@ function summarize(r: LeadRecord, names: Map<string, string>, now: Date): Retent
     ),
     reassignedTo: lastHandedBack ? nameOf(lastHandedBack.targetId) ?? lastHandedBack.note : null,
     retainedBy: state === 'RETAINED' ? nameOf(lastSubmit?.actorId ?? null) ?? r.retention?.name ?? null : null,
+    buyer: buyerOf(r, names, externalIds),
   };
 }
 
@@ -212,9 +263,9 @@ export async function listRetentionHistory(): Promise<RetentionHistoryRow[]> {
     select: ROW_SELECT,
     orderBy: { createdAt: 'desc' },
   })) as LeadRecord[];
-  const names = await nameMap(records);
+  const [names, externalIds] = await Promise.all([nameMap(records), externalIdsByName(records)]);
   const now = new Date();
-  return records.map((r) => summarize(r, names, now));
+  return records.map((r) => summarize(r, names, externalIds, now));
 }
 
 export async function getRetentionHistory(
@@ -225,8 +276,8 @@ export async function getRetentionHistory(
     select: ROW_SELECT,
   })) as LeadRecord | null;
   if (!record) return { error: 'Lead not found', status: 404 };
-  const names = await nameMap([record]);
-  return { data: { lead: summarize(record, names, new Date()), timeline: buildTimeline(record, names) } };
+  const [names, externalIds] = await Promise.all([nameMap([record]), externalIdsByName([record])]);
+  return { data: { lead: summarize(record, names, externalIds, new Date()), timeline: buildTimeline(record, names) } };
 }
 
 /** Timeline for any lead (CPA / CPL / Retention) — the admin lead popup. Same events, no leadType filter. */

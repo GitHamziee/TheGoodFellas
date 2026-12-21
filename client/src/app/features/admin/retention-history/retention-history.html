@@ -63,7 +63,7 @@
       <div class="lp-card__head">
         <div class="lp-seg" role="group" aria-label="Filter by status">
           <button type="button" class="lp-seg__btn" [attr.aria-pressed]="view.status() === ''" (click)="view.setStatus('')">
-            All <span class="lp-seg__n">{{ leads().length }}</span>
+            All <span class="lp-seg__n">{{ scoped().length }}</span>
           </button>
           @for (o of stateOptions(); track o.value) {
             <button type="button" class="lp-seg__btn" [attr.aria-pressed]="view.status() === o.value" (click)="view.setStatus(o.value)">
@@ -74,8 +74,17 @@
         <div class="lp-search">
           <app-search-box
             [value]="view.search()"
-            placeholder="Search customer, retention person or Lead ID"
+            placeholder="Search customer, retention person, buyer or Lead ID"
             (valueChange)="view.setSearch($event)"
+          />
+        </div>
+        <div class="lp-head-filters">
+          <app-select
+            [options]="buyerOptions()"
+            [ngModel]="buyerFilter()"
+            (ngModelChange)="setBuyerFilter($event)"
+            ariaLabel="Filter by buyer"
+            [searchable]="true"
           />
         </div>
         <div class="lp-sort">
@@ -94,6 +103,7 @@
               <tr>
                 <th>Customer</th>
                 <th class="hide-sm">Closer</th>
+                <th class="hide-md">Buyer</th>
                 <th>Time on book</th>
                 <th class="hide-sm">Charged back</th>
                 <th class="hide-md">Retention</th>
@@ -115,6 +125,14 @@
                       </div>
                     } @else {
                       <span class="empty">—</span>
+                    }
+                  </td>
+                  <td class="hide-md">
+                    @if (lead.buyer; as buyer) {
+                      {{ buyer.name }}
+                      @if (buyer.external) { <span class="lp-sub">(external)</span> }
+                    } @else {
+                      <span class="empty">Not assigned</span>
                     }
                   </td>
                   <td>
@@ -176,6 +194,7 @@
     <dl class="summary">
       <div><dt>Created</dt><dd>{{ formatDate(lead.createdAt) }}</dd></div>
       <div><dt>Closer</dt><dd>{{ lead.closer ?? '—' }}</dd></div>
+      <div><dt>Buyer</dt><dd>{{ lead.buyer ? lead.buyer.name + (lead.buyer.external ? ' (external)' : '') : '—' }}</dd></div>
       <div>
         <dt>Time on book</dt>
         <dd>{{ lead.monthsOnBook !== null ? lead.monthsOnBook + ' / ' + bookMonths + ' ' + pluralize(lead.monthsOnBook, 'month') : '—' }}</dd>

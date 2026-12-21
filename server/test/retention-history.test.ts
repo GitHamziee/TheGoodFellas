@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const prisma = vi.hoisted(() => ({
   lead: { findMany: vi.fn(), findFirst: vi.fn() },
   user: { findMany: vi.fn() },
+  externalClient: { findMany: vi.fn() },
 }));
 vi.mock('../src/lib/prisma', () => ({ default: prisma }));
 
@@ -18,6 +19,8 @@ const baseLead = {
   createdAt: d('2025-01-05T00:00:00Z'),
   closer: null,
   retention: { name: 'Rita' },
+  client: null,
+  externalClient: null,
   incomePayment: null,
   chargeBacks: [],
   events: [],
@@ -29,7 +32,10 @@ beforeEach(() => {
     { id: 'u-rita', name: 'Rita' },
     { id: 'u-sam', name: 'Sam' },
     { id: 'u-admin', name: 'Ada' },
+    { id: 'u-acme', name: 'Acme' },
+    { id: 'u-bolt', name: 'Bolt' },
   ]);
+  prisma.externalClient.findMany.mockResolvedValue([{ id: 'x-zen', name: 'Zen Ltd' }]);
 });
 
 describe('wholeMonthsBetween', () => {
@@ -45,7 +51,7 @@ describe('listRetentionHistory', () => {
     prisma.lead.findMany.mockResolvedValue([
       {
         ...baseLead,
-        chargeBacks: [{ id: 'c1', createdAt: d('2025-06-10T00:00:00Z'), reason: 'NSF' }],
+        chargeBacks: [{ id: 'c1', createdAt: d('2025-06-10T00:00:00Z'), reason: 'NSF', client: { id: 'u-acme', name: 'Acme' } }],
         events: [
           { type: 'CREATED', actorId: null, targetId: null, note: null, createdAt: d('2025-01-05T00:00:00Z') },
           { type: 'SUBMITTED', actorId: 'u-rita', targetId: null, note: null, createdAt: d('2025-01-06T00:00:00Z') },
@@ -75,7 +81,7 @@ describe('listRetentionHistory', () => {
         status: 'CHARGED_BACK',
         paymentStatus: 'UNPAID',
         incomePayment: { createdAt: d('2025-02-01T00:00:00Z') },
-        chargeBacks: [{ id: 'c1', createdAt: d('2025-03-20T00:00:00Z'), reason: 'x' }],
+        chargeBacks: [{ id: 'c1', createdAt: d('2025-03-20T00:00:00Z'), reason: 'x', client: { id: 'u-acme', name: 'Acme' } }],
       },
     ]);
     const [row] = await listRetentionHistory();
@@ -91,6 +97,39 @@ describe('listRetentionHistory', () => {
     expect(rows.map((r) => r.state)).toEqual(['PENDING', 'ACTIVE']);
     expect(rows[0].monthsOnBook).toBeNull();
   });
+
+  it('shows the live buyer, else the latest assignment or charge-back', async () => {
+    const assigned = (type: string, at: string, targetId: string | null, note: string) => ({
+      type, actorId: 'u-admin', targetId, note, createdAt: d(at),
+    });
+    prisma.lead.findMany.mockResolvedValue([
+      { ...baseLead, id: 'live', client: { id: 'u-bolt', name: 'Bolt' } },
+      { ...baseLead, id: 'ext', status: 'ASSIGNED_EXTERNAL', externalClient: { id: 'x-zen', name: 'Zen Ltd' } },
+      {
+        ...baseLead,
+        id: 'cb',
+        status: 'CHARGED_BACK',
+        events: [assigned('ASSIGNED_TO_CLIENT', '2025-01-20T00:00:00Z', 'u-acme', 'Acme')],
+        chargeBacks: [{ id: 'c1', createdAt: d('2025-06-10T00:00:00Z'), reason: 'NSF', client: { id: 'u-acme', name: 'Acme' } }],
+      },
+      {
+        ...baseLead,
+        id: 'moved',
+        status: 'REJECTED',
+        events: [assigned('ASSIGNED_EXTERNAL', '2025-07-01T00:00:00Z', null, 'Zen Ltd')],
+        chargeBacks: [{ id: 'c1', createdAt: d('2025-06-10T00:00:00Z'), reason: 'NSF', client: { id: 'u-acme', name: 'Acme' } }],
+      },
+      { ...baseLead, id: 'none', status: 'SUBMITTED' },
+    ]);
+    const rows = await listRetentionHistory();
+    expect(rows.map((r) => r.buyer)).toEqual([
+      { id: 'u-bolt', name: 'Bolt', external: false },
+      { id: 'x-zen', name: 'Zen Ltd', external: true },
+      { id: 'u-acme', name: 'Acme', external: false },
+      { id: 'x-zen', name: 'Zen Ltd', external: true },
+      null,
+    ]);
+  });
 });
 
 describe('getRetentionHistory', () => {
@@ -103,7 +142,7 @@ describe('getRetentionHistory', () => {
     prisma.lead.findFirst.mockResolvedValue({
       ...baseLead,
       incomePayment: { createdAt: d('2025-02-01T00:00:00Z') },
-      chargeBacks: [{ id: 'c1', createdAt: d('2025-06-10T00:00:00Z'), reason: 'NSF' }],
+      chargeBacks: [{ id: 'c1', createdAt: d('2025-06-10T00:00:00Z'), reason: 'NSF', client: { id: 'u-acme', name: 'Acme' } }],
       events: [{ type: 'ASSIGNED_TO_CLIENT', actorId: 'u-admin', targetId: null, note: 'Acme', createdAt: d('2025-01-20T00:00:00Z') }],
     });
     const result = await getRetentionHistory('l1');

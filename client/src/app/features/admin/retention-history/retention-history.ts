@@ -13,6 +13,7 @@ import {
   RetentionTimelineKind,
 } from '../../../core/models/retention-history.model';
 import { chargeBackMonthLabel } from '../../../core/lead-options';
+import { NO_BUYER } from '../../../core/lead-filters';
 import { Modal } from '../../../shared/ui/modal';
 import { Select } from '../../../shared/ui/select';
 import { KIND_LABEL, KIND_TONE } from '../../../shared/ui/lifecycle-button';
@@ -148,16 +149,47 @@ export class RetentionHistory implements OnInit {
   readonly monthLabel = chargeBackMonthLabel;
   readonly kindTone = (k: RetentionTimelineKind) => KIND_TONE[k] ?? '';
 
+  /** '' = every buyer, NO_BUYER = never with one, otherwise the buyer's id. */
+  readonly buyerFilter = signal('');
+
+  /** "All buyers" + only the buyers on loaded leads, plus "No buyer" when any lead has none. */
+  readonly buyerOptions = computed(() => {
+    const present = new Map<string, string>();
+    let anyUnset = false;
+    for (const l of this.leads()) {
+      if (l.buyer) present.set(l.buyer.id, l.buyer.external ? `${l.buyer.name} (external)` : l.buyer.name);
+      else anyUnset = true;
+    }
+    return [
+      { value: '', label: 'All buyers' },
+      ...[...present].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label })),
+      ...(anyUnset ? [{ value: NO_BUYER, label: 'No buyer' }] : []),
+    ];
+  });
+
+  /** The loaded leads narrowed to the picked buyer — tiles, chart, tab counts and table all follow it. */
+  readonly scoped = computed(() => {
+    const buyer = this.buyerFilter();
+    const rows = this.leads();
+    if (!buyer) return rows;
+    return rows.filter((l) => (buyer === NO_BUYER ? !l.buyer : l.buyer?.id === buyer));
+  });
+
+  setBuyerFilter(value: string): void {
+    this.buyerFilter.set(value ?? '');
+    this.view.page.set(1);
+  }
+
   readonly stateOptions = computed(() =>
     (Object.keys(STATE_LABEL) as RetentionHistoryState[]).filter((value) => value !== 'PENDING').map((value) => ({
       value,
       label: STATE_LABEL[value],
-      count: this.leads().filter((l) => l.state === value).length,
+      count: this.scoped().filter((l) => l.state === value).length,
     })),
   );
 
   readonly stats = computed(() => {
-    const rows = this.leads();
+    const rows = this.scoped();
     const booked = rows.filter((l) => l.monthsOnBook !== null);
     const charged = rows.filter((l) => l.chargeBackCount > 0);
     // A charge-back only happens to a paid lead, so "ever paid" is the base for the rate.
@@ -211,7 +243,7 @@ export class RetentionHistory implements OnInit {
     const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => new Date(now.getFullYear(), now.getMonth() - (MONTHS_SHOWN - 1) + i, 1));
     const paid = new Map<number, number>();
     const charged = new Map<number, number>();
-    for (const l of this.leads()) {
+    for (const l of this.scoped()) {
       if (l.paidAt) paid.set(key(new Date(l.paidAt)), (paid.get(key(new Date(l.paidAt))) ?? 0) + 1);
       for (const at of l.chargeBackDates) charged.set(key(new Date(at)), (charged.get(key(new Date(at))) ?? 0) + 1);
     }
@@ -226,8 +258,8 @@ export class RetentionHistory implements OnInit {
   });
 
   readonly view = createListView<RetentionHistoryRow>({
-    source: this.leads,
-    searchFields: (l) => [l.customerName, l.clientLeadId, stageOf(l), l.closer, l.reassignedTo, l.retainedBy, ...l.workedBy],
+    source: this.scoped,
+    searchFields: (l) => [l.customerName, l.clientLeadId, stageOf(l), l.closer, l.reassignedTo, l.retainedBy, l.buyer?.name, ...l.workedBy],
     statusOf: (l) => l.state,
     sorters: {
       customerName: (l) => l.customerName,
@@ -277,6 +309,7 @@ export class RetentionHistory implements OnInit {
     if (!id || this.highlightHandled) return;
     this.highlightHandled = true;
     this.view.clearFilters();
+    this.buyerFilter.set('');
     const at = this.view.filtered().findIndex((l) => l.id === id);
     if (at >= 0) this.view.page.set(Math.floor(at / this.view.pageSize) + 1);
     setTimeout(() => document.getElementById('hl-' + id)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
