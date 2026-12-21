@@ -1,7 +1,7 @@
 import { AdminStatusBadge } from '../../../shared/ui/admin-status';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   LucideClock,
   LucidePhoneCall,
@@ -61,6 +61,7 @@ export class RetentionLeads implements OnInit {
   private readonly liveReload = reloadOnChange(() => this.refresh());
   private readonly leadService = inject(LeadService);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
   private readonly zoom = inject(ZoomPhoneService);
 
   readonly pending = signal<Lead[]>([]);
@@ -287,12 +288,14 @@ export class RetentionLeads implements OnInit {
 
   async ngOnInit(): Promise<void> {
     // Default the filter to "assigned to me" once we know who's logged in.
+    // A dashboard tile can ask for one view: `?who=me` (mine, even if empty) or `?who=team`.
+    const who = this.route.snapshot.queryParamMap.get('who');
     const me = this.currentUserId();
-    if (me) this.teammateFilter.set(me);
+    if (me && who !== 'team') this.teammateFilter.set(me);
     await this.refresh();
     // Nothing of mine to show: open on the whole team instead of a blank page. First load only,
     // so a live refresh never switches the view while someone is working.
-    if (!this.pending().some((l) => !l.callbackById && l.retention?.id === me)) {
+    if (!who && !this.pending().some((l) => !l.callbackById && l.retention?.id === me)) {
       this.teammateFilter.set('');
     }
   }

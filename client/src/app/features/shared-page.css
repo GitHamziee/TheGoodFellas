@@ -1161,6 +1161,9 @@ textarea {
 /* A stat tile that filters the list below it. */
 .stat-btn { display: grid; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .stat-btn[aria-pressed='true'] .stat { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+/* A stat tile that opens another page. */
+.stat-link { display: grid; color: inherit; text-decoration: none; border-radius: var(--radius-lg); }
+.stat-link:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
 
 .stats-row {
   display: grid;
@@ -1168,6 +1171,20 @@ textarea {
   gap: 0.9rem;
   margin-bottom: 1.4rem;
 }
+/* Six / seven tiles on one line: tighter tiles, equal heights (link- or button-wrapped too),
+   and below the width where labels stop fitting every tile drops its icon together. */
+.stats-row--6 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.7rem; }
+.stats-row--7 { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.7rem; }
+.stats-row--6, .stats-row--7 { container-type: inline-size; }
+:is(.stats-row--6, .stats-row--7) > *, :is(.stats-row--6, .stats-row--7) app-stat-tile { display: grid; min-width: 0; }
+:is(.stats-row--6, .stats-row--7) .stat { padding: 0.8rem 0.65rem; gap: 0.5rem; }
+:is(.stats-row--6, .stats-row--7) .stat .ico { width: 1.75rem; height: 1.75rem; }
+:is(.stats-row--6, .stats-row--7) .stat .ico svg { width: 15px; height: 15px; }
+:is(.stats-row--6, .stats-row--7) .stat > div:not(.ico) { flex: 1 1 auto; min-width: 0; }
+:is(.stats-row--6, .stats-row--7) .stat .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 1150px) { .stats-row--7 .stat .ico { display: none; } .stats-row--7 .stat { padding-left: 0.9rem; } }
+@container (max-width: 980px) { .stats-row--6 .stat .ico { display: none; } .stats-row--6 .stat { padding-left: 0.9rem; } }
+@media (max-width: 900px) { .stats-row--6, .stats-row--7 { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
 
 .stat {
   display: flex;
@@ -1965,9 +1982,6 @@ tbody tr.clickable:hover {
 .badge--admin-client_unpaid, .badge--admin-declined {
   background: var(--danger-50); color: var(--danger-700); box-shadow: inset 0 0 0 1px var(--danger-600);
 }
-.badge--admin-underwriting_review {
-  background: var(--warning-50); color: var(--warning-700); box-shadow: inset 0 0 0 1px var(--warning-600);
-}
 .badge--admin-pending {
   background: var(--info-50); color: var(--info-600); box-shadow: inset 0 0 0 1px var(--info-600);
 }
@@ -1989,7 +2003,6 @@ button.badge--admin-empty { background: transparent; color: var(--gray-500); box
 .trk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gray-400); flex: none; }
 .trk--client_paid .trk-dot, .trk--approved .trk-dot, .trk--approval_confirmed .trk-dot { background: var(--success-600); }
 .trk--client_unpaid .trk-dot, .trk--declined .trk-dot { background: var(--danger-600); }
-.trk--underwriting_review .trk-dot { background: var(--warning-600); }
 .trk--pending .trk-dot { background: var(--info-600); }
 .trk--empty { color: var(--gray-500); font-weight: 500; border-style: dashed; background: transparent; }
 .trk--empty .trk-dot { display: none; }

@@ -14,7 +14,6 @@ export const ADMIN_STATUS_OPTIONS: { value: LeadAdminStatus; label: string }[] =
   { value: 'CLIENT_UNPAID', label: 'Buyer Unpaid' },
   { value: 'APPROVAL_CONFIRMED', label: 'Approval Confirmed' },
   { value: 'PENDING', label: 'Pending' },
-  { value: 'UNDERWRITING_REVIEW', label: 'Underwriting Review' },
   { value: 'APPROVED', label: 'Approved' },
   { value: 'DECLINED', label: 'Declined' },
 ];

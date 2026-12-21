@@ -6,6 +6,7 @@ import {
   LucideCircleCheck,
   LucideCircleX,
   LucideClock,
+  LucideHourglass,
   LucideSend,
   LucideTarget,
 } from '@lucide/angular';
@@ -18,6 +19,10 @@ import { Period, PeriodFilter, inPeriod } from '../../../shared/ui/period-filter
 import { isSilentReload, reloadOnChange } from '../../../core/live-reload';
 
 /** Admin/client rejection of a Retention lead: sent back to the queue with a rejectionReason. */
+type Tile = '' | 'ACCEPTED' | 'REJECTED' | 'PENDING' | 'CHARGE_BACKS';
+const TILES: readonly string[] = ['ACCEPTED', 'REJECTED', 'PENDING', 'CHARGE_BACKS'];
+const PERIODS: readonly string[] = ['day', 'week', 'month', 'all'];
+
 const isRejected = (l: Lead): boolean => l.status === 'RETURNED_TO_RETENTION' && !!l.rejectionReason;
 
 /**
@@ -36,6 +41,7 @@ const isRejected = (l: Lead): boolean => l.status === 'RETURNED_TO_RETENTION' &&
     SkeletonRows,
     LucideSend,
     LucideClock,
+    LucideHourglass,
     LucideCircleCheck,
     LucideCircleX,
     LucideTarget,
@@ -60,14 +66,19 @@ export class RetentionHistory implements OnInit {
     this.tab.set(tab);
     // A status / charge-back filter left over from the other tab would silently empty this one.
     this.chargeBacksOnly.set(false);
+    this.pendingOnly.set(false);
     this.view.setStatus('');
   }
   readonly allPast = computed(() => (this.tab() === 'shared' ? this.shared() : this.mine()));
-  readonly period = signal<Period>('day');
-  readonly anchor = signal(pacificIsoDate(pacificToday()));
+  /** A dashboard tile links here with its period and tile (`?period=&anchor=&tile=`). */
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  readonly period = signal<Period>(PERIODS.includes(this.query.get('period') ?? '') ? (this.query.get('period') as Period) : 'day');
+  readonly anchor = signal(this.query.get('anchor') || pacificIsoDate(pacificToday()));
   /** Charge-backs toggle: only leads that have ever been charged back, placed in the period
    *  by their latest charge-back date rather than when they were last worked. */
   readonly chargeBacksOnly = signal(false);
+  /** Pending tile: only leads marked Pending. */
+  readonly pendingOnly = signal(false);
   readonly highlightId = signal<string | null>(inject(ActivatedRoute).snapshot.queryParamMap.get('highlight'));
   // The Shared tab is a to-do list of teammates' leads, so it is not cut down by the period.
   readonly past = computed(() =>
@@ -80,7 +91,9 @@ export class RetentionHistory implements OnInit {
           this.anchor(),
           (l) => l.chargeBacks[0].createdAt,
         )
-      : inPeriod(this.allPast(), this.period(), this.anchor(), (l) => l.updatedAt ?? l.createdAt),
+      : inPeriod(this.allPast(), this.period(), this.anchor(), (l) => l.updatedAt ?? l.createdAt).filter(
+          (l) => !this.pendingOnly() || l.adminStatus === 'PENDING',
+        ),
   );
   readonly chargeBackCount = computed(() =>
     inPeriod(
@@ -140,15 +153,30 @@ export class RetentionHistory implements OnInit {
   );
 
   /** A stat tile is a shortcut to one of the filters below; clicking it again shows everything. */
-  selectTile(key: '' | 'ACCEPTED' | 'REJECTED' | 'CHARGE_BACKS'): void {
+  selectTile(key: Tile): void {
     const off = this.isTileActive(key);
     this.chargeBacksOnly.set(!off && key === 'CHARGE_BACKS');
-    this.view.setStatus(off || key === 'CHARGE_BACKS' ? '' : key);
+    this.pendingOnly.set(!off && key === 'PENDING');
+    this.view.setStatus(off || key === 'CHARGE_BACKS' || key === 'PENDING' ? '' : key);
   }
 
-  isTileActive(key: '' | 'ACCEPTED' | 'REJECTED' | 'CHARGE_BACKS'): boolean {
+  isTileActive(key: Tile): boolean {
     if (key === 'CHARGE_BACKS') return this.chargeBacksOnly();
-    return !this.chargeBacksOnly() && this.view.status() === key;
+    if (key === 'PENDING') return this.pendingOnly();
+    return !this.chargeBacksOnly() && !this.pendingOnly() && this.view.status() === key;
+  }
+
+  /** A status pill or the Charge-backs toggle replaces whatever tile was picked. */
+  pickFilter(status: string): void {
+    this.chargeBacksOnly.set(false);
+    this.pendingOnly.set(false);
+    this.view.setStatus(status);
+  }
+
+  toggleChargeBacks(): void {
+    this.chargeBacksOnly.set(!this.chargeBacksOnly());
+    this.pendingOnly.set(false);
+    this.view.setStatus('');
   }
 
   readonly stats = computed(() => {
@@ -161,11 +189,14 @@ export class RetentionHistory implements OnInit {
       accepted,
       rejected,
       acceptRate: decided ? Math.round((accepted / decided) * 100) : null,
+      pending: past.filter((l) => l.adminStatus === 'PENDING').length,
       chargedBack: this.chargeBackCount(),
     };
   });
 
   async ngOnInit(): Promise<void> {
+    const tile = this.query.get('tile') ?? '';
+    if (TILES.includes(tile)) this.selectTile(tile as Tile);
     await this.refresh();
   }
 

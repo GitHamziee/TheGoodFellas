@@ -5,6 +5,7 @@ import {
   LucideBanknoteArrowUp,
   LucideCircleCheck,
   LucideClock,
+  LucideHourglass,
   LucideSend,
   LucideTarget,
   LucideUsers,
@@ -34,6 +35,7 @@ import { reloadOnChange } from '../../../core/live-reload';
     LucideSend,
     LucideBanknoteArrowUp,
     LucideClock,
+    LucideHourglass,
     LucideCircleCheck,
     LucideTarget,
     LucideUsers,
@@ -49,8 +51,9 @@ export class RetentionDashboard implements OnInit {
   readonly allHistory = signal<Lead[]>([]);
   readonly period = signal<Period>('day');
   readonly anchor = signal(pacificIsoDate(pacificToday()));
-  /** Past leads submitted inside the selected period; the queue backlog is never filtered. */
-  readonly history = computed(() => inPeriod(this.allHistory(), this.period(), this.anchor()));
+  /** Past leads worked inside the selected period, dated like the History page (last update),
+   *  so a tile's count matches the list it opens. The queue backlog is never filtered. */
+  readonly history = computed(() => inPeriod(this.allHistory(), this.period(), this.anchor(), (l) => l.updatedAt ?? l.createdAt));
   readonly loading = signal(true);
 
   readonly firstName = computed(() => this.auth.user()?.name?.split(' ')[0] ?? '');
@@ -74,9 +77,21 @@ export class RetentionDashboard implements OnInit {
       submitted: past.length,
       accepted,
       acceptRate: decided ? Math.round((accepted / decided) * 100) : null,
-      chargedBack: past.filter((l) => l.chargeBacks?.length).length,
+      pending: past.filter((l) => l.adminStatus === 'PENDING').length,
+      // Placed by the latest charge-back date, as History's Charge-backs filter does.
+      chargedBack: inPeriod(
+        this.allHistory().filter((l) => l.chargeBacks?.length),
+        this.period(),
+        this.anchor(),
+        (l) => l.chargeBacks[0].createdAt,
+      ).length,
     };
   });
+
+  /** History link for a tile: same period, plus the tile's filter. */
+  historyQuery(tile?: string): Record<string, string> {
+    return { period: this.period(), anchor: this.anchor(), ...(tile ? { tile } : {}) };
+  }
 
   /** My own queue items, oldest first — those are the ones at risk of going stale. */
   readonly upNext = computed(() => {

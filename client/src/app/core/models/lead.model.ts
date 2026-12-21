@@ -25,7 +25,6 @@ export type LeadAdminStatus =
   | 'APPROVAL_CONFIRMED'
   // Retention only: sent to the buyer, no answer back yet.
   | 'PENDING'
-  | 'UNDERWRITING_REVIEW'
   | 'APPROVED'
   | 'DECLINED';
 export type DraftReason =

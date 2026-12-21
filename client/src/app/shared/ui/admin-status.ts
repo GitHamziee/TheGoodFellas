@@ -9,7 +9,7 @@ import { LeadService } from '../../core/services/lead.service';
 import { uiZoom } from '../../core/ui-zoom';
 import { Modal } from './modal';
 
-const PRE_PAYMENT_STATUSES: LeadAdminStatus[] = ['PENDING', 'UNDERWRITING_REVIEW', 'APPROVED', 'DECLINED'];
+const PRE_PAYMENT_STATUSES: LeadAdminStatus[] = ['PENDING', 'APPROVED', 'DECLINED'];
 
 @Component({
   selector: 'app-admin-status-badge',

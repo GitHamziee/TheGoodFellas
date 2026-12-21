@@ -18,7 +18,7 @@
   }
 
   @if (tab() === 'mine') {
-  <div class="stats-row">
+  <div class="stats-row stats-row--6">
     <button type="button" class="stat-btn" [attr.aria-pressed]="isTileActive('')" (click)="selectTile('')">
       <app-stat-tile [value]="stats().submitted" label="Submitted" tone="tone-d">
         <svg lucideSend></svg>
@@ -34,6 +34,16 @@
         <svg lucideCircleX></svg>
       </app-stat-tile>
     </button>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="isTileActive('PENDING')" (click)="selectTile('PENDING')">
+      <app-stat-tile [value]="stats().pending" label="Pending" tone="tone-info">
+        <svg lucideHourglass></svg>
+      </app-stat-tile>
+    </button>
+    <button type="button" class="stat-btn" [attr.aria-pressed]="isTileActive('CHARGE_BACKS')" (click)="selectTile('CHARGE_BACKS')">
+      <app-stat-tile [value]="stats().chargedBack" label="Charged back" tone="tone-warning">
+        <svg lucideBanknoteArrowUp></svg>
+      </app-stat-tile>
+    </button>
     <app-stat-tile
       [value]="stats().acceptRate === null ? '—' : stats().acceptRate + '%'"
       label="Approval rate"
@@ -41,11 +51,6 @@
     >
       <svg lucideTarget></svg>
     </app-stat-tile>
-    <button type="button" class="stat-btn" [attr.aria-pressed]="isTileActive('CHARGE_BACKS')" (click)="selectTile('CHARGE_BACKS')">
-      <app-stat-tile [value]="stats().chargedBack" label="Charged back" tone="tone-warning">
-        <svg lucideBanknoteArrowUp></svg>
-      </app-stat-tile>
-    </button>
   </div>
   }
 
@@ -60,8 +65,8 @@
           <button
             type="button"
             class="pill"
-            [class.active]="!chargeBacksOnly() && view.status() === filter.value"
-            (click)="chargeBacksOnly.set(false); view.setStatus(filter.value)"
+            [class.active]="!chargeBacksOnly() && !pendingOnly() && view.status() === filter.value"
+            (click)="pickFilter(filter.value)"
           >
             {{ filter.label }}
             <span class="n">{{ statusCounts()[filter.value] }}</span>
@@ -72,7 +77,7 @@
           class="pill"
           [class.active]="chargeBacksOnly()"
           [attr.aria-pressed]="chargeBacksOnly()"
-          (click)="chargeBacksOnly.set(!chargeBacksOnly()); view.setStatus('')"
+          (click)="toggleChargeBacks()"
         >
           Charge-backs
           <span class="n">{{ chargeBackCount() }}</span>

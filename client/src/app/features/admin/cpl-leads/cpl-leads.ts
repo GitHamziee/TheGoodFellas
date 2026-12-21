@@ -359,21 +359,18 @@ export class AdminCplLeads implements OnInit {
   });
 
   /** The tile row under the title — one number per question the admin asks of the period. */
-  readonly tiles = computed<{ key: TileKey; label: string; value: number; sub: string; tone: '' | 'bad' | 'good' | 'warn' }[]>(() => {
+  readonly tiles = computed<{ key: TileKey; label: string; value: number; tone: '' | 'bad' | 'good' | 'warn' }[]>(() => {
     const s = this.summary();
     // Counted off the whole queue, so a selected tile doesn't change its neighbours' numbers.
     const pending = this.leads().filter((l) => this.isPending(l));
     const stale = pending.filter((l) => this.waitDays(l) >= 5).length;
     const rejected = pending.filter((l) => l.status === 'REJECTED').length;
-    const iso = this.day();
-    const prev = this.singleDay() ? (this.dayCounts()[shiftIsoDay(iso, -1)] ?? 0) : null;
-    const prevLabel = iso === pacificIsoDate() ? 'yesterday' : 'the day before';
     return [
-      { key: 'logged', label: this.periodLabel(), value: s.total, sub: prev === null ? 'in this period' : `${prev} ${prevLabel}`, tone: '' },
-      { key: 'todo', label: 'Needs action', value: pending.length, sub: stale ? `${stale} waiting 5+ days` : 'none waiting long', tone: stale ? 'warn' : '' },
-      { key: 'rejected', label: 'Rejected', value: rejected, sub: 'to reassign', tone: rejected ? 'bad' : '' },
-      { key: 'approved', label: 'Approved', value: s.accepted, sub: `with client: ${s.withClients}`, tone: 'good' },
-      { key: 'unpaid', label: 'Unpaid', value: s.unpaid, sub: s.unpaid ? 'to collect' : 'all settled', tone: s.unpaid ? 'warn' : '' },
+      { key: 'logged', label: this.periodLabel(), value: s.total, tone: '' },
+      { key: 'todo', label: 'Needs action', value: pending.length, tone: stale ? 'warn' : '' },
+      { key: 'rejected', label: 'Rejected', value: rejected, tone: rejected ? 'bad' : '' },
+      { key: 'approved', label: 'Approved', value: s.accepted, tone: 'good' },
+      { key: 'unpaid', label: 'Unpaid', value: s.unpaid, tone: s.unpaid ? 'warn' : '' },
     ];
   });
 

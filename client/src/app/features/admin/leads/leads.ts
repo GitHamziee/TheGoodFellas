@@ -73,7 +73,7 @@ interface LookupUser {
 }
 
 /** The stat tiles that act as filters when clicked. */
-type TileKey = 'logged' | 'todo' | 'chargedBack' | 'approved' | 'unpaid' | 'all' | 'noNotes' | 'wonBack';
+type TileKey = 'logged' | 'todo' | 'chargedBack' | 'approved' | 'pending' | 'unpaid' | 'all' | 'noNotes' | 'wonBack';
 
 @Component({
   selector: 'app-admin-leads',
@@ -355,6 +355,7 @@ export class AdminLeads implements OnInit {
    * narrow only what the tables show. */
   readonly chargedBackOnly = signal(false);
   readonly unpaidOnly = signal(false);
+  readonly pendingOnly = signal(false);
 
   private readonly historySource = computed(() => {
     const rows = this.byDay();
@@ -364,12 +365,14 @@ export class AdminLeads implements OnInit {
       if (tile === 'noNotes') return rows.filter((l) => this.isUnworked(l));
       if (tile === 'wonBack') return rows.filter((l) => this.isWonBack(l));
     }
+    if (this.pendingOnly()) return rows.filter((l) => l.adminStatus === 'PENDING');
     return this.unpaidOnly() ? rows.filter((l) => this.isEligibleForBatchPaid(l)) : rows;
   });
 
   /** The To do rows on screen: the queue, narrowed to charge-backs when that tile is selected. */
   readonly shownPending = computed(() => {
     const rows = this.pendingLeads();
+    if (this.pendingOnly()) return rows.filter((l) => l.adminStatus === 'PENDING');
     return this.chargedBackOnly() ? rows.filter((l) => l.status === 'CHARGED_BACK') : rows;
   });
 
@@ -405,6 +408,7 @@ export class AdminLeads implements OnInit {
       total: rows.length,
       withClients: count('ASSIGNED') + count('ASSIGNED_EXTERNAL'),
       accepted: accepted.length,
+      pendingInHistory: rows.filter((l) => l.adminStatus === 'PENDING').length,
       unpaid: rows.filter((l) => this.isEligibleForBatchPaid(l)).length,
       chargedBack: count('CHARGED_BACK'),
     };
@@ -455,30 +459,27 @@ export class AdminLeads implements OnInit {
   });
 
   /** The tile row under the title — one number per question the admin asks of the period. */
-  readonly tiles = computed<{ key?: TileKey; label: string; value: number; sub: string; tone: '' | 'bad' | 'good' | 'warn' }[]>(() => {
+  readonly tiles = computed<{ key?: TileKey; label: string; value: number; tone: '' | 'bad' | 'good' | 'warn' }[]>(() => {
     if (this.readOnly()) {
       const r = this.rmStats();
       return [
-        { key: 'all', label: 'Retention leads', value: r.total, sub: 'on record', tone: '' },
-        { key: 'chargedBack', label: 'Charged back', value: r.chargedBack, sub: 'in play', tone: r.chargedBack ? 'bad' : '' },
-        { key: 'noNotes', label: 'No notes yet', value: r.unworked, sub: 'charged back, untouched', tone: r.unworked ? 'warn' : '' },
-        { key: 'wonBack', label: 'Won back', value: r.wonBack, sub: 'back with a buyer', tone: 'good' },
+        { key: 'all', label: 'Retention leads', value: r.total, tone: '' },
+        { key: 'chargedBack', label: 'Charged back', value: r.chargedBack, tone: r.chargedBack ? 'bad' : '' },
+        { key: 'noNotes', label: 'No notes yet', value: r.unworked, tone: r.unworked ? 'warn' : '' },
+        { key: 'wonBack', label: 'Won back', value: r.wonBack, tone: 'good' },
       ];
     }
     const s = this.summary();
     const pending = this.pendingLeads();
     const stale = pending.filter((l) => this.waitDays(l) >= 5).length;
     const chargedBack = pending.filter((l) => l.status === 'CHARGED_BACK');
-    const chargedToday = chargedBack.filter((l) => this.waitDays(l) === 0).length;
-    const iso = this.day();
-    const prev = this.singleDay() ? (this.dayCounts()[shiftIsoDay(iso, -1)] ?? 0) : null;
-    const prevLabel = iso === pacificIsoDate() ? 'yesterday' : 'the day before';
     return [
-      { key: 'logged', label: this.periodLabel(), value: s.total, sub: prev === null ? 'in this period' : `${prev} ${prevLabel}`, tone: '' },
-      { key: 'todo', label: 'Needs action', value: pending.length, sub: stale ? `${stale} waiting 5+ days` : 'none waiting long', tone: stale ? 'warn' : '' },
-      { key: 'chargedBack', label: 'Charged back', value: chargedBack.length, sub: chargedToday ? `${chargedToday} today` : 'waiting for a buyer', tone: chargedBack.length ? 'bad' : '' },
-      { key: 'approved', label: 'Approved', value: s.accepted, sub: `with client: ${s.withClients}`, tone: 'good' },
-      { key: 'unpaid', label: 'Unpaid', value: s.unpaid, sub: s.unpaid ? 'to collect' : 'all settled', tone: s.unpaid ? 'warn' : '' },
+      { key: 'logged', label: this.periodLabel(), value: s.total, tone: '' },
+      { key: 'todo', label: 'Needs action', value: pending.length, tone: stale ? 'warn' : '' },
+      { key: 'chargedBack', label: 'Charged back', value: chargedBack.length, tone: chargedBack.length ? 'bad' : '' },
+      { key: 'approved', label: 'Approved', value: s.accepted, tone: 'good' },
+      { key: 'pending', label: 'Pending', value: s.pendingInHistory + pending.filter((l) => l.adminStatus === 'PENDING').length, tone: '' },
+      { key: 'unpaid', label: 'Unpaid', value: s.unpaid, tone: s.unpaid ? 'warn' : '' },
     ];
   });
 
@@ -532,6 +533,7 @@ export class AdminLeads implements OnInit {
     this.activeTile.set(null);
     this.chargedBackOnly.set(false);
     this.unpaidOnly.set(false);
+    this.pendingOnly.set(false);
   }
 
   /** Click a tile to show just those leads; click it again to clear. */
@@ -552,10 +554,14 @@ export class AdminLeads implements OnInit {
     }
     this.view.setStatus(key === 'approved' ? 'ACCEPTED' : '');
     this.view.page.set(1);
+    // Pending can sit in either tab (it can be set on a queued lead too): open the one holding them.
+    const pendingTab = this.summary().pendingInHistory || !this.pendingLeads().some((l) => l.adminStatus === 'PENDING') ? 'history' : 'todo';
     if (key === 'todo' || key === 'chargedBack') this.tab.set('todo');
+    else if (key === 'pending') this.tab.set(pendingTab);
     else this.tab.set('history');
     if (key === 'chargedBack') this.chargedBackOnly.set(true);
     if (key === 'unpaid') this.unpaidOnly.set(true);
+    if (key === 'pending') this.pendingOnly.set(true);
   }
 
   /** Whole days a lead has been waiting on the admin. */

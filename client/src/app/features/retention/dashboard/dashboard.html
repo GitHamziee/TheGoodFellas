@@ -13,28 +13,43 @@
     <app-period-filter [(period)]="period" [(anchor)]="anchor" />
   </div>
 
-  <div class="stats-row">
-    <app-stat-tile [value]="stats().queueTotal" label="In team queue" tone="tone-gold">
-      <svg lucideSend></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().mine" label="Assigned to me" tone="tone-c">
-      <svg lucideClock></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().submitted" label="Submitted" tone="tone-d">
-      <svg lucideUsers></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().accepted" label="Approved" tone="tone-success">
-      <svg lucideCircleCheck></svg>
-    </app-stat-tile>
+  <div class="stats-row stats-row--7">
+    <a class="stat-link" routerLink="/retention/leads" [queryParams]="{ who: 'team' }">
+      <app-stat-tile [value]="stats().queueTotal" label="In team queue" tone="tone-gold">
+        <svg lucideSend></svg>
+      </app-stat-tile>
+    </a>
+    <a class="stat-link" routerLink="/retention/leads" [queryParams]="{ who: 'me' }">
+      <app-stat-tile [value]="stats().mine" label="Assigned to me" tone="tone-c">
+        <svg lucideClock></svg>
+      </app-stat-tile>
+    </a>
+    <a class="stat-link" routerLink="/retention/history" [queryParams]="historyQuery()">
+      <app-stat-tile [value]="stats().submitted" label="Submitted" tone="tone-d">
+        <svg lucideUsers></svg>
+      </app-stat-tile>
+    </a>
+    <a class="stat-link" routerLink="/retention/history" [queryParams]="historyQuery('ACCEPTED')">
+      <app-stat-tile [value]="stats().accepted" label="Approved" tone="tone-success">
+        <svg lucideCircleCheck></svg>
+      </app-stat-tile>
+    </a>
+    <a class="stat-link" routerLink="/retention/history" [queryParams]="historyQuery('PENDING')">
+      <app-stat-tile [value]="stats().pending" label="Pending" tone="tone-info">
+        <svg lucideHourglass></svg>
+      </app-stat-tile>
+    </a>
+    <a class="stat-link" routerLink="/retention/history" [queryParams]="historyQuery('CHARGE_BACKS')">
+      <app-stat-tile [value]="stats().chargedBack" label="Charged back" tone="tone-warning">
+        <svg lucideBanknoteArrowUp></svg>
+      </app-stat-tile>
+    </a>
     <app-stat-tile
       [value]="stats().acceptRate === null ? '—' : stats().acceptRate + '%'"
       label="Approval rate"
       tone="tone-a"
     >
       <svg lucideTarget></svg>
-    </app-stat-tile>
-    <app-stat-tile [value]="stats().chargedBack" label="Charged back" tone="tone-warning">
-      <svg lucideBanknoteArrowUp></svg>
     </app-stat-tile>
   </div>
 

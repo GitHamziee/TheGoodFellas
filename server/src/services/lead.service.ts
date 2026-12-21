@@ -1081,7 +1081,7 @@ function humanizeAdminStatus(value: string): string {
 }
 
 /** Outcomes that can't be set on a paid lead that is Approval Confirmed. */
-const PRE_PAYMENT_STATUSES: string[] = ['PENDING', 'UNDERWRITING_REVIEW', 'APPROVED', 'DECLINED'];
+const PRE_PAYMENT_STATUSES: string[] = ['PENDING', 'APPROVED', 'DECLINED'];
 
 /** Labels only offered on RETENTION leads. */
 const RETENTION_ONLY_ADMIN_STATUSES: string[] = ['PENDING'];
@@ -1091,7 +1091,6 @@ const ADMIN_STATUS_VALUES = [
   'CLIENT_UNPAID',
   'APPROVAL_CONFIRMED',
   'PENDING',
-  'UNDERWRITING_REVIEW',
   'APPROVED',
   'DECLINED',
 ] as const;
@@ -1119,7 +1118,7 @@ export async function setLeadAdminStatus(
       return { error: 'Pending is only available on Retention leads', status: 400 };
     }
     if (current.paymentStatus === 'PAID' && current.adminStatus === 'APPROVAL_CONFIRMED' && PRE_PAYMENT_STATUSES.includes(adminStatus as string)) {
-      return { error: 'Pending, Underwriting Review, Approved and Declined no longer apply once a paid lead is Approval Confirmed', status: 400 };
+      return { error: 'Pending, Approved and Declined no longer apply once a paid lead is Approval Confirmed', status: 400 };
     }
     if (!(TRACKABLE_STATUSES as readonly string[]).includes(current.status)) {
       return { error: 'Tracking status can only be set on leads in the admin queue or assigned to a buyer', status: 400 };

@@ -32,8 +32,9 @@
   margin-bottom: 1.25rem;
 }
 .lp-tiles--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 1100px) { .lp-tiles, .lp-tiles--four { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 680px) { .lp-tiles, .lp-tiles--four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lp-tiles--six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .lp-tiles, .lp-tiles--four, .lp-tiles--six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .lp-tiles, .lp-tiles--four, .lp-tiles--six { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .lp-tile {
   display: flex;
   flex-direction: column;
@@ -69,7 +70,6 @@
 .lp-tile__value[data-tone='bad'] { color: var(--danger-600); }
 .lp-tile__value[data-tone='good'] { color: var(--success-600); }
 .lp-tile__value[data-tone='warn'] { color: var(--warning-600); }
-.lp-tile__sub { font-size: 0.78rem; color: var(--gray-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Cards */
 .lp-card {

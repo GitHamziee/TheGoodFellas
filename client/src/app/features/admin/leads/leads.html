@@ -7,7 +7,7 @@
     <app-day-bar compact [(day)]="day" [(dayTo)]="dayTo" [counts]="dayCounts()" [total]="loggedTotal()" [span]="2" />
   </header>
 
-  <div class="lp-tiles" [class.lp-tiles--four]="tiles().length === 4">
+  <div class="lp-tiles" [class.lp-tiles--four]="tiles().length === 4" [class.lp-tiles--six]="tiles().length === 6">
     @for (t of tiles(); track t.label) {
       @if (t.key; as key) {
         <button
@@ -29,7 +29,6 @@
       <span class="lp-tile__label">{{ t.label }}</span>
       <span class="lp-tile__row">
         <span class="lp-tile__value" [attr.data-tone]="t.tone">{{ loading() ? '–' : t.value }}</span>
-        <span class="lp-tile__sub">{{ t.sub }}</span>
       </span>
     </ng-template>
   </div>
@@ -68,7 +67,7 @@
   @if (!readOnly()) {
     <div class="lp-tabs" role="tablist">
       <button type="button" role="tab" [attr.aria-selected]="tab() === 'todo'" (click)="setTab('todo')">
-        To do <span class="lp-tabs__n">{{ pendingLeads().length }}</span>
+        To do <span class="lp-tabs__n">{{ shownPending().length }}</span>
       </button>
       <button type="button" role="tab" [attr.aria-selected]="tab() === 'history'" (click)="setTab('history')">
         History <span class="lp-tabs__n">{{ view.total() }}</span>
