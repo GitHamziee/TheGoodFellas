@@ -42,6 +42,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/retention/bonus/bonus').then((m) => m.RetentionBonus),
       },
       {
+        path: 'attendance',
+        loadComponent: () => import('./features/payroll/my-attendance').then((m) => m.MyAttendance),
+      },
+      {
         path: 'dashboard',
         loadComponent: () => import('./features/junior-closer/dashboard/dashboard').then((m) => m.JuniorDashboard),
       },
@@ -83,6 +87,10 @@ export const routes: Routes = [
       {
         path: 'bonus',
         loadComponent: () => import('./features/retention/bonus/bonus').then((m) => m.RetentionBonus),
+      },
+      {
+        path: 'attendance',
+        loadComponent: () => import('./features/payroll/my-attendance').then((m) => m.MyAttendance),
       },
       {
         path: 'dashboard',
@@ -692,6 +700,10 @@ export const routes: Routes = [
       {
         path: 'bonus',
         loadComponent: () => import('./features/retention/bonus/bonus').then((m) => m.RetentionBonus),
+      },
+      {
+        path: 'attendance',
+        loadComponent: () => import('./features/payroll/my-attendance').then((m) => m.MyAttendance),
       },
       {
         path: 'buyers',

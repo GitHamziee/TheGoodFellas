@@ -96,6 +96,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'Sent Back to Me', path: '/junior/returned', icon: 'returned' },
     { label: 'My Lead History', path: '/junior/my-leads', icon: 'history' },
     { label: 'Bonus and Salary', path: '/junior/bonus', icon: 'expenses' },
+    { label: 'Attendance', path: '/junior/attendance', icon: 'briefcase' },
     { label: 'Team Chat', path: '/junior/chat', icon: 'chat', badge: 'chat' },
   ],
   CLOSER: [
@@ -108,6 +109,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
       { label: 'Lead History', path: '/closer/history' },
     ]),
     { label: 'Bonus and Salary', path: '/closer/bonus', icon: 'expenses' },
+    { label: 'Attendance', path: '/closer/attendance', icon: 'briefcase' },
     resources('/closer'),
     { label: 'Team Chat', path: '/closer/chat', icon: 'chat', badge: 'chat' },
   ],
@@ -258,6 +260,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'Leads', path: '/retention/leads', icon: 'queue' },
     { label: 'History', path: '/retention/history', icon: 'analytics' },
     { label: 'Bonus and Salary', path: '/retention/bonus', icon: 'expenses' },
+    { label: 'Attendance', path: '/retention/attendance', icon: 'briefcase' },
     group('Resources', 'toolkit', [
       { label: 'Buyers', path: '/retention/buyers' },
       { label: 'State Sheet', path: '/retention/state-sheet' },

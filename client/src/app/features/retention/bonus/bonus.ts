@@ -33,25 +33,19 @@ type WeekStatus = 'paid' | 'late' | 'due' | 'none';
     .bn-month span { min-width: 124px; text-align: center; font-weight: 600; }
     .bn-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
     .bn-card { background: #fff; border: 1px solid #e4e4e7; border-radius: 16px; min-width: 0; box-sizing: border-box; }
-    .bn-hero { flex: 1.35 1 420px; min-width: 0; box-sizing: border-box; padding: 28px; border-radius: 16px; background: #0a0a0a; color: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; align-self: stretch; }
-    .bn-hero h2 { font-size: 14px; font-weight: 500; color: #c9c9ce; }
-    .bn-big { margin-top: 6px; font-size: clamp(34px, 5vw, 48px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; color: #e3c25f; }
-    .bn-delta { margin-top: 6px; font-size: 13px; font-weight: 600; color: #c9c9ce; }
-    .bn-splitbar { display: flex; gap: 3px; height: 10px; }
-    .bn-splitbar > div:first-child { background: #d3b34e; border-radius: 5px 2px 2px 5px; }
-    .bn-splitbar > div:last-child { background: #fff; border-radius: 2px 5px 5px 2px; }
-    .bn-splitbar > div:only-child { border-radius: 5px; }
-    .bn-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 14px; }
-    .bn-legend span { font-weight: 500; }
-    .bn-legend b { display: block; font-size: 18px; font-weight: 600; color: #fff; }
-    .bn-pay { flex: 1 1 340px; padding: 24px 28px 12px; }
-    .bn-pay h2 { margin-bottom: 8px; }
-    .bn-pay-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid #ececef; }
-    .bn-pay-row:last-child { border-bottom: 0; }
-    .bn-pay-row strong { display: block; font-weight: 600; }
-    .bn-pay-row small { font-size: 13px; color: #5f5f66; }
-    .bn-pay-row .amt { font-size: 18px; font-weight: 600; white-space: nowrap; }
+    .bn-boxes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .bn-boxes.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bn-box { min-width: 0; box-sizing: border-box; padding: 20px 22px; border-radius: 16px; background: #fff; border: 1px solid #e4e4e7; display: flex; flex-direction: column; gap: 4px; }
+    .bn-box h2 { font-size: 14px; font-weight: 500; color: #5f5f66; }
+    .bn-box b { font-size: clamp(22px, 2.4vw, 30px); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+    .bn-box small { font-size: 13px; color: #5f5f66; }
+    .bn-box.gross { background: #0a0a0a; border-color: #0a0a0a; }
+    .bn-box.gross h2, .bn-box.gross small { color: #c9c9ce; }
+    .bn-box.gross b { color: #e3c25f; }
+    @media (max-width: 960px) { .bn-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bn-boxes.n3 .gross { grid-column: 1 / -1; } }
+    @media (max-width: 480px) { .bn-boxes, .bn-boxes.n3 { grid-template-columns: minmax(0, 1fr); } }
     .bn-late { color: #a3241c; }
+    .bn-box small.bn-late { color: #a3241c; font-weight: 600; }
     .bn-stats { display: flex; flex-wrap: wrap; gap: 20px 40px; padding: 24px 28px; border-bottom: 1px solid #ececef; }
     .bn-stat { flex: 1 1 120px; }
     .bn-stat span { font-size: 13px; color: #5f5f66; }
@@ -125,19 +119,13 @@ type WeekStatus = 'paid' | 'late' | 'due' | 'none';
     .bn-ln { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; font-size: 14px; border-bottom: 1px solid #ececef; }
     .bn-ln span { color: #4a4a50; }
     .bn-ln b { font-weight: 600; white-space: nowrap; }
+    .bn-ln:has(+ .bn-ln.total), .bn-ln:has(+ .bn-ln.sub) { border-bottom: 0; }
+    .bn-ln.sub { border-top: 1px solid #d4d4d8; }
+    .bn-ln.sub span, .bn-ln.sub b { color: #0a0a0a; font-weight: 700; }
     .bn-ln.total { margin-top: 2px; padding-top: 14px; border-top: 1px solid #d4d4d8; border-bottom: 0; font-size: 15px; }
     .bn-ln.total span, .bn-ln.total b { color: #0a0a0a; font-weight: 700; }
     .bn .neg { color: #a3241c; }
     .bn .pos { color: #15803d; }
-    .bn-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
-    .bn-kpi { padding: 12px; border-radius: 12px; background: #fafafa; border: 1px solid #ececef; }
-    .bn-kpi b { display: block; font-size: 22px; font-weight: 700; }
-    .bn-kpi span { font-size: 12px; color: #5f5f66; }
-    .bn-kpi.hot { background: #fdf6e3; border-color: #f0dfa8; }
-    .bn-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-    .bn-flag { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #fdf0ef; color: #a3241c; }
-    .bn-adj-h { margin-top: 20px; }
-    .bn-att .bn-adj-h:first-child { margin-top: 0; }
     .bn-adj { display: flex; gap: 16px; padding: 10px 0; font-size: 14px; border-bottom: 1px solid #ececef; }
     .bn-adj:last-child { border-bottom: 0; }
     .bn-adj strong { min-width: 96px; font-weight: 600; white-space: nowrap; }
@@ -193,48 +181,47 @@ type WeekStatus = 'paid' | 'late' | 'due' | 'none';
       @if (loading()) {
         <app-skeleton-rows [count]="4" />
       } @else if (me(); as p) {
-        <div class="bn-row">
-          <section class="bn-hero" aria-label="Total this month">
-            <div>
-              <h2>Total this month</h2>
-              <div class="bn-big">{{ pkr(p.total) }}</div>
-              @if (delta(); as d) {
-                <div class="bn-delta">{{ d }}</div>
-              }
-            </div>
-            <div>
-              @if (p.total > 0) {
-                <div class="bn-splitbar" aria-hidden="true">
-                  @if (p.monthly.total > 0) { <div [style.flex]="p.monthly.total + ' 1 0'"></div> }
-                  @if (hasDaily() && p.dailyTotal > 0) { <div [style.flex]="p.dailyTotal + ' 1 0'"></div> }
-                </div>
-              }
-              <div class="bn-legend">
-                <div><span style="color: #d3b34e">Monthly bonus</span><b>{{ pkr(p.monthly.total) }}</b></div>
-                @if (hasDaily()) {
-                  <div><span>Daily bonus</span><b>{{ pkr(p.dailyTotal) }}</b></div>
-                }
-              </div>
-            </div>
+        <div class="bn-boxes" [class.n3]="!hasDaily()">
+          <section class="bn-box" aria-label="Monthly bonus">
+            <h2>Monthly bonus</h2>
+            <b>{{ pkr(salary()?.sheet?.commission ?? p.monthly.total) }}</b>
+            <small>{{ p.monthly.count }} of {{ rules().monthlyThreshold }} approvals</small>
           </section>
-
           @if (hasDaily()) {
-            <section class="bn-card bn-pay" aria-label="Daily bonus payouts">
-              <h2>Daily bonus payouts</h2>
+            <section class="bn-box" aria-label="Daily bonus">
+              <h2>Daily bonus</h2>
+              <b>{{ pkr(salary()?.sheet?.dailyBonus ?? p.dailyTotal) }}</b>
               @if (payouts().late; as x) {
-                <div class="bn-pay-row"><div><strong class="bn-late">Past due</strong><small>Was due {{ label(x.day) }}</small></div><div class="amt">{{ pkr(x.amount) }}</div></div>
-              }
-              @if (payouts().next; as x) {
-                <div class="bn-pay-row"><div><strong>Next payout</strong><small>{{ label(x.day) }}</small></div><div class="amt">{{ pkr(x.amount) }}</div></div>
-              }
-              @if (payouts().paid; as x) {
-                <div class="bn-pay-row"><div><strong>Paid so far</strong><small>{{ label(x.day) }}</small></div><div class="amt">{{ pkr(x.amount) }}</div></div>
-              }
-              @if (!payouts().late && !payouts().next && !payouts().paid) {
-                <div class="bn-pay-row"><div><small>No payouts yet</small></div></div>
+                <small class="bn-late">Past due {{ pkr(x.amount) }}</small>
+              } @else if (payouts().next; as x) {
+                <small>Next {{ short(x.day) }} · {{ pkr(x.amount) }}</small>
+              } @else if (payouts().paid; as x) {
+                <small>Paid {{ pkr(x.amount) }}</small>
               }
             </section>
           }
+          <section class="bn-box" aria-label="Monthly salary">
+            <h2>Monthly salary</h2>
+            @if (salary(); as sl) {
+              <b>{{ pkr(sl.sheet.basicNet) }}</b>
+              @if (sl.sheet.basic !== null) {
+                <small>Basic {{ pkr(sl.sheet.basic) }}@if (sl.sheet.attendanceDeduction) { <span class="neg"> · − {{ pkr(sl.sheet.attendanceDeduction) }}</span> }</small>
+              } @else {
+                <small class="neg">Basic not set</small>
+              }
+            } @else {
+              <b>—</b>
+            }
+          </section>
+          <section class="bn-box gross" aria-label="Gross salary">
+            <h2>Gross</h2>
+            @if (salary(); as sl) {
+              <b>{{ pkr(sl.sheet.gross) }}</b>
+              <small>{{ delta() || 'Paid ' + short(sl.paidOn) }}</small>
+            } @else {
+              <b>—</b>
+            }
+          </section>
         </div>
 
         @if (salary(); as sl) {
@@ -253,6 +240,7 @@ type WeekStatus = 'paid' | 'late' | 'due' | 'none';
                 <div class="bn-ln"><span>Basic salary</span><b class="neg">Not set</b></div>
               }
               <div class="bn-ln"><span>Adjustments</span><b [class.neg]="sl.pay.adjustmentTotal < 0" [class.pos]="sl.pay.adjustmentTotal > 0">{{ signed(sl.pay.adjustmentTotal) }}</b></div>
+              <div class="bn-ln sub"><span>Monthly salary</span><b>{{ pkr(sl.sheet.basicNet) }}</b></div>
               <div class="bn-ln"><span>Monthly bonus</span><b>+ {{ pkr(sl.sheet.commission) }}</b></div>
               @if (hasDaily()) {
                 <div class="bn-ln"><span>Daily bonus</span><b>+ {{ pkr(sl.sheet.dailyBonus) }}</b></div>
@@ -260,36 +248,19 @@ type WeekStatus = 'paid' | 'late' | 'due' | 'none';
               <div class="bn-ln total"><span>Gross salary</span><b>{{ pkr(sl.sheet.gross) }}</b></div>
             </section>
 
-            @if (sl.pay.salary || sl.pay.adjustments.length) {
-              <section class="bn-card bn-att" aria-label="Attendance">
-                @if (sl.pay.salary; as s) {
-                  <h2>Attendance</h2>
-                  <div class="bn-kpis">
-                    <div class="bn-kpi" [class.hot]="s.fullLeaves"><b>{{ s.fullLeaves }}</b><span>Full leaves · {{ s.paidFullDays }} paid</span></div>
-                    <div class="bn-kpi" [class.hot]="s.halfLeaves"><b>{{ s.halfLeaves }}</b><span>Half leaves · {{ s.paidHalfDays }} paid</span></div>
-                    <div class="bn-kpi" [class.hot]="s.lateLogins"><b>{{ s.lateLogins }}</b><span>Late · {{ s.coveredLates }} allowed</span></div>
+            @if (sl.pay.adjustments.length) {
+              <section class="bn-card bn-att" aria-label="Adjustments">
+                <h2>Adjustments</h2>
+                @for (a of sl.pay.adjustments; track a.id) {
+                  <div class="bn-adj">
+                    <strong [class.neg]="a.amount < 0" [class.pos]="a.amount > 0">{{ signed(a.amount) }}</strong>
+                    <span>{{ a.reason }}<small>{{ when(a.createdAt) }}</small></span>
                   </div>
-                  <div class="bn-ln"><span>Late minutes charged</span><b>{{ s.chargedLateMinutes }} of {{ s.lateMinutes }}</b></div>
-                  <div class="bn-ln"><span>Daily rate</span><b>{{ pkr(s.dailyRate) }}</b></div>
-                  <div class="bn-ln"><span>Per minute</span><b>{{ pkr(s.minuteRate) }}</b></div>
-                  @if (s.punctualityTriggers.length) {
-                    <div class="bn-flags">
-                      @for (t of s.punctualityTriggers; track t) { <span class="bn-flag">{{ t }}</span> }
-                    </div>
-                  }
-                }
-                @if (sl.pay.adjustments.length) {
-                  <h2 class="bn-adj-h">Adjustments</h2>
-                  @for (a of sl.pay.adjustments; track a.id) {
-                    <div class="bn-adj">
-                      <strong [class.neg]="a.amount < 0" [class.pos]="a.amount > 0">{{ signed(a.amount) }}</strong>
-                      <span>{{ a.reason }}<small>{{ when(a.createdAt) }}</small></span>
-                    </div>
-                  }
                 }
               </section>
             }
           </div>
+
         }
 
         @if (hasDaily()) {
@@ -529,7 +500,7 @@ export class RetentionBonus implements OnInit {
   });
   readonly delta = computed(() => {
     const prev = this.prevTotal();
-    const cur = this.me()?.total ?? 0;
+    const cur = this.salary()?.sheet.gross ?? 0;
     if (prev === null || (prev === 0 && cur === 0)) return '';
     if (prev === 0) return 'New this month';
     const pct = Math.round(((cur - prev) / prev) * 100);
@@ -581,7 +552,8 @@ export class RetentionBonus implements OnInit {
       this.me.set(res.me);
       this.weeklyPaid.set(res.weeklyPaid ?? []);
       this.schedule.set({ reportReadyOn: res.reportReadyOn, paidOn: res.paidOn });
-      this.bonuses.mine(this.slug, shiftMonth(this.month(), -1)).then((r) => this.prevTotal.set(r.me.total), () => this.prevTotal.set(null));
+      this.prevTotal.set(null);
+      if (salary) this.payroll.mine(shiftMonth(this.month(), -1)).then((r) => this.prevTotal.set(r.sheet.gross), () => this.prevTotal.set(null));
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not load your bonus.'));
     } finally {

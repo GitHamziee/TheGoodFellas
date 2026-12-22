@@ -71,6 +71,9 @@ export type MySalary = {
   paidOn: string;
   pay: Omit<PayrollRow, 'adjustments'> & { adjustments: Omit<SalaryAdjustment, 'createdBy'>[] };
   sheet: SalarySheetRow;
+  attendance: { day: string; type: AttendanceType; minutesLate: number | null; loginAt: string | null }[];
+  shiftStart: string;
+  offDays: string[];
 };
 
 export type MyAttendanceEntry = {

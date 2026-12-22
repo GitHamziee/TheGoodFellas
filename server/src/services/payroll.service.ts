@@ -385,10 +385,17 @@ export async function salarySheet(monthInput: unknown): Promise<ServiceResult<{ 
  * sales an admin sees for them on the Salary Report, and nobody else's. Adjustments carry
  * amount, reason and date only.
  */
+export type MyAttendanceDay = { day: string; type: AttendanceType; minutesLate: number | null; loginAt: string | null };
+
 export async function mySalary(userId: string, monthInput: unknown): Promise<ServiceResult<{
   month: string; reportReadyOn: string; paidOn: string;
   pay: Omit<PayrollRow, 'adjustments'> & { adjustments: Omit<AdjustmentRow, 'createdBy'>[] };
   sheet: SalarySheetRow;
+  attendance: MyAttendanceDay[];
+  /** Company shift start, HH:MM Pakistan time. */
+  shiftStart: string;
+  /** Days of the month nobody is expected in (weekly off days and dated overrides applied). */
+  offDays: string[];
 }>> {
   const salary = await monthReport(monthInput);
   if ('error' in salary) return salary;
@@ -398,7 +405,32 @@ export async function mySalary(userId: string, monthInput: unknown): Promise<Ser
   const sheet = await sheetRows(salary.data.month, [row], roles);
   if ('error' in sheet) return sheet;
   const pay = { ...row, adjustments: row.adjustments.map(({ createdBy: _by, ...a }) => a) };
-  return { data: { month: salary.data.month, reportReadyOn: salary.data.reportReadyOn, paidOn: salary.data.paidOn, pay, sheet: sheet.data[0] } };
+  // Own records only; HR's note stays off this view.
+  const month = salary.data.month;
+  const [attendance, overrides] = await Promise.all([
+    prisma.attendanceRecord.findMany({
+      where: { userId, day: { startsWith: month } },
+      select: { day: true, type: true, minutesLate: true, loginAt: true },
+      orderBy: { day: 'asc' },
+    }),
+    prisma.workdayOverride.findMany({ where: { day: { startsWith: month } }, select: { day: true, working: true } }),
+  ]);
+  const weekly = parseOffDays(salary.data.policy.weeklyOffDays);
+  const overrideMap = new Map(overrides.map((o) => [o.day, o.working]));
+  const [y, m] = month.split('-').map(Number);
+  const offDays: string[] = [];
+  for (let d = 1; d <= new Date(Date.UTC(y, m, 0)).getUTCDate(); d++) {
+    const day = `${month}-${String(d).padStart(2, '0')}`;
+    if (isOffDay(day, weekly, overrideMap)) offDays.push(day);
+  }
+  return {
+    data: {
+      month: salary.data.month, reportReadyOn: salary.data.reportReadyOn, paidOn: salary.data.paidOn, pay, sheet: sheet.data[0],
+      attendance: attendance.map((a) => ({ ...a, loginAt: a.loginAt ? a.loginAt.toISOString() : null })),
+      shiftStart: salary.data.policy.shiftStart,
+      offDays,
+    },
+  };
 }
 
 async function sheetRows(month: string, payRows: PayrollRow[], roles: readonly (typeof BONUS_ROLES)[number][]): Promise<ServiceResult<SalarySheetRow[]>> {
