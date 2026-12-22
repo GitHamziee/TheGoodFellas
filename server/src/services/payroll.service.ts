@@ -375,16 +375,42 @@ export type SalarySheetRow = {
 export async function salarySheet(monthInput: unknown): Promise<ServiceResult<{ month: string; reportReadyOn: string; paidOn: string; rows: SalarySheetRow[] }>> {
   const salary = await monthReport(monthInput);
   if ('error' in salary) return salary;
-  const month = salary.data.month;
-  const reports = await Promise.all(BONUS_ROLES.map((role) => bonusMonthReport(role, month)));
+  const rows = await sheetRows(salary.data.month, salary.data.rows, BONUS_ROLES);
+  if ('error' in rows) return rows;
+  return { data: { month: salary.data.month, reportReadyOn: salary.data.reportReadyOn, paidOn: salary.data.paidOn, rows: rows.data } };
+}
+
+/**
+ * The caller's own salary-sheet figures for a month — the same pay statement, attendance and
+ * sales an admin sees for them on the Salary Report, and nobody else's. Adjustments carry
+ * amount, reason and date only.
+ */
+export async function mySalary(userId: string, monthInput: unknown): Promise<ServiceResult<{
+  month: string; reportReadyOn: string; paidOn: string;
+  pay: Omit<PayrollRow, 'adjustments'> & { adjustments: Omit<AdjustmentRow, 'createdBy'>[] };
+  sheet: SalarySheetRow;
+}>> {
+  const salary = await monthReport(monthInput);
+  if ('error' in salary) return salary;
+  const row = salary.data.rows.find((r) => r.userId === userId);
+  if (!row) return { error: 'You are not on payroll', status: 404 };
+  const roles = BONUS_ROLES.filter((r) => r === row.role);
+  const sheet = await sheetRows(salary.data.month, [row], roles);
+  if ('error' in sheet) return sheet;
+  const pay = { ...row, adjustments: row.adjustments.map(({ createdBy: _by, ...a }) => a) };
+  return { data: { month: salary.data.month, reportReadyOn: salary.data.reportReadyOn, paidOn: salary.data.paidOn, pay, sheet: sheet.data[0] } };
+}
+
+async function sheetRows(month: string, payRows: PayrollRow[], roles: readonly (typeof BONUS_ROLES)[number][]): Promise<ServiceResult<SalarySheetRow[]>> {
+  const reports = await Promise.all(roles.map((role) => bonusMonthReport(role, month)));
   const people = new Map<string, BonusPersonRow>();
   const thresholds = new Map<string, number>();
   for (const [i, r] of reports.entries()) {
     if ('error' in r) return r;
-    thresholds.set(BONUS_ROLES[i], r.data.rules.monthlyThreshold);
+    thresholds.set(roles[i], r.data.rules.monthlyThreshold);
     for (const p of r.data.people) people.set(p.userId, p);
   }
-  const rows: SalarySheetRow[] = salary.data.rows.map((e) => {
+  const rows: SalarySheetRow[] = payRows.map((e) => {
     const p = people.get(e.userId);
     const m = p?.monthly;
     const chargedBack = p?.chargedBack ?? 0;
@@ -419,5 +445,5 @@ export async function salarySheet(monthInput: unknown): Promise<ServiceResult<{ 
       gross: basicNet + commission + dailyBonus,
     };
   });
-  return { data: { month, reportReadyOn: salary.data.reportReadyOn, paidOn: salary.data.paidOn, rows } };
+  return { data: rows };
 }

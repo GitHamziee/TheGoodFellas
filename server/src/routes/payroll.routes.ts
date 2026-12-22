@@ -16,6 +16,9 @@ router.get('/attendance', attendance, asyncHandler(async (req, res) => sendResul
 router.put('/attendance', attendance, asyncHandler(async (req, res) => sendResult(res, await payroll.saveRecord(req.body ?? {}, req.user!.id), 'Attendance saved')));
 router.delete('/attendance/:id', attendance, asyncHandler(async (req, res) => sendResult(res, await payroll.deleteRecord(String(req.params.id), req.user!.id, req.body?.reason))));
 
+// A salesperson's own pay statement, for their Bonus and Salary page — always the caller's row, never anyone else's.
+router.get('/mine', requireRole('RETENTION', 'CLOSER', 'JUNIOR_CLOSER'), asyncHandler(async (req, res) => sendResult(res, await payroll.mySalary(req.user!.id, req.query.month))));
+
 // Everything below is management only — HR, Manager and Admin. The salary figures never reach any other role.
 router.use(requireRole('ADMIN', 'MANAGER', 'HR'));
 

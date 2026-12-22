@@ -95,7 +95,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'New Lead', path: '/junior/submit-lead', icon: 'send' },
     { label: 'Sent Back to Me', path: '/junior/returned', icon: 'returned' },
     { label: 'My Lead History', path: '/junior/my-leads', icon: 'history' },
-    { label: 'My Bonus', path: '/junior/bonus', icon: 'expenses' },
+    { label: 'Bonus and Salary', path: '/junior/bonus', icon: 'expenses' },
     { label: 'Team Chat', path: '/junior/chat', icon: 'chat', badge: 'chat' },
   ],
   CLOSER: [
@@ -107,7 +107,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
       { label: 'Drafts', path: '/closer/drafts' },
       { label: 'Lead History', path: '/closer/history' },
     ]),
-    { label: 'My Bonus', path: '/closer/bonus', icon: 'expenses' },
+    { label: 'Bonus and Salary', path: '/closer/bonus', icon: 'expenses' },
     resources('/closer'),
     { label: 'Team Chat', path: '/closer/chat', icon: 'chat', badge: 'chat' },
   ],
@@ -123,10 +123,10 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     ]),
     group('People', 'users', [
       { label: 'Team', path: '/admin/team' },
-      { label: 'Interview Sheet', path: '/admin/interviews' },
       { label: 'Buyers', path: '/admin/clients' },
       { label: 'External Buyers', path: '/admin/external-clients' },
     ]),
+    { label: 'Interview Sheet', path: '/admin/interviews', icon: 'interviews' },
     group('Money', 'expenses', [
       { label: 'Expenses', path: '/admin/expenses' },
       { label: 'Charge Backs', path: '/admin/charge-backs' },
@@ -162,10 +162,10 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     ]),
     group('People', 'users', [
       { label: 'Team', path: '/manager/team' },
-      { label: 'Interview Sheet', path: '/manager/interviews' },
       { label: 'Buyers', path: '/manager/clients' },
       { label: 'External Buyers', path: '/manager/external-clients' },
     ]),
+    { label: 'Interview Sheet', path: '/manager/interviews', icon: 'interviews' },
     group('Payroll', 'expenses', [
       { label: 'Salary Report', path: '/manager/payroll' },
       { label: 'Bonus Payouts', path: '/manager/bonuses' },
@@ -257,7 +257,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'New Lead', path: '/retention/new-lead', icon: 'send' },
     { label: 'Leads', path: '/retention/leads', icon: 'queue' },
     { label: 'History', path: '/retention/history', icon: 'analytics' },
-    { label: 'My Bonus', path: '/retention/bonus', icon: 'expenses' },
+    { label: 'Bonus and Salary', path: '/retention/bonus', icon: 'expenses' },
     group('Resources', 'toolkit', [
       { label: 'Buyers', path: '/retention/buyers' },
       { label: 'State Sheet', path: '/retention/state-sheet' },

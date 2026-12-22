@@ -65,6 +65,14 @@ export type PayrollRow = {
   payable: number;
 };
 
+export type MySalary = {
+  month: string;
+  reportReadyOn: string;
+  paidOn: string;
+  pay: Omit<PayrollRow, 'adjustments'> & { adjustments: Omit<SalaryAdjustment, 'createdBy'>[] };
+  sheet: SalarySheetRow;
+};
+
 export type MyAttendanceEntry = {
   id: string;
   action: string;
@@ -131,6 +139,11 @@ export class PayrollService {
 
   async report(month: string): Promise<{ month: string; reportReadyOn: string; paidOn: string; policy: AttendancePolicy; rows: PayrollRow[] }> {
     return (await firstValueFrom(this.http.get<ApiSuccess<{ month: string; reportReadyOn: string; paidOn: string; policy: AttendancePolicy; rows: PayrollRow[] }>>(`${BASE}/report`, { params: { month } }))).data;
+  }
+
+  /** The signed-in salesperson's own pay statement for a month. */
+  async mine(month: string): Promise<MySalary> {
+    return (await firstValueFrom(this.http.get<ApiSuccess<MySalary>>(`${BASE}/mine`, { params: { month } }))).data;
   }
 
   async sheet(month: string): Promise<{ month: string; reportReadyOn: string; paidOn: string; rows: SalarySheetRow[] }> {

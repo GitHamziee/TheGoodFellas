@@ -56,12 +56,15 @@
           <thead>
             <tr>
               <th class="sortable" (click)="view.toggleSort('srNo')">SR# <span class="arrow">{{ sortArrow('srNo') }}</span></th>
-              <th class="sortable" (click)="view.toggleSort('name')">Name <span class="arrow">{{ sortArrow('name') }}</span></th>
+              <th class="sortable" (click)="view.toggleSort('name')">Candidate <span class="arrow">{{ sortArrow('name') }}</span></th>
               <th class="hide-sm">Phone</th>
-              <th class="hide-md">CNIC</th>
-              <th>Designation</th>
+              @if (!hrSide()) {
+                <th class="hide-md">CNIC</th>
+              }
               <th class="hide-md">Experience</th>
-              <th class="hide-md">Reference</th>
+              @if (!hrSide()) {
+                <th class="hide-md">Reference</th>
+              }
               <th class="sortable hide-sm" (click)="view.toggleSort('submissionDate')">
                 Submitted <span class="arrow">{{ sortArrow('submissionDate') }}</span>
               </th>
@@ -79,17 +82,30 @@
             @for (c of view.rows(); track c.id) {
               <tr class="clickable" [id]="'hl-' + c.id" [class.row-highlight]="c.id === highlightId()" (click)="open(c)">
                 <td class="sr">{{ c.srNo }}</td>
-                <td class="nowrap"><span class="cell-main">{{ c.name }}</span></td>
+                <td>
+                  <div class="person">
+                    <span class="avatar-sm" [class]="avatarTone(c.id)">{{ initials(c.name) }}</span>
+                    <span class="who-cell">
+                      <span class="cell-main nowrap">{{ c.name }}</span>
+                      <span class="cell-sub">{{ c.designation }}</span>
+                    </span>
+                  </div>
+                </td>
                 <td class="hide-sm nowrap">{{ c.phone }}</td>
-                <td class="hide-md nowrap">{{ c.cnic }}</td>
-                <td>{{ c.designation }}</td>
-                <td class="hide-md">{{ c.experience === 'EXPERIENCED' ? 'Experienced' : 'Fresher' }}</td>
-                <td class="hide-md">{{ c.reference || '—' }}</td>
-                <td class="hide-sm">{{ date(c.submissionDate) }}</td>
+                @if (!hrSide()) {
+                  <td class="hide-md nowrap">{{ c.cnic }}</td>
+                }
+                <td class="hide-md">
+                  <span class="xp" [class.xp--fresh]="c.experience === 'FRESHER'">{{ c.experience === 'EXPERIENCED' ? 'Experienced' : 'Fresher' }}</span>
+                </td>
+                @if (!hrSide()) {
+                  <td class="hide-md">{{ c.reference || '—' }}</td>
+                }
+                <td class="hide-sm nowrap">{{ date(c.submissionDate) }}</td>
                 @if (hrSide()) {
-                  <td class="hide-sm">{{ date(c.interviewDate) }}</td>
+                  <td class="hide-sm nowrap">{{ date(c.interviewDate) }}</td>
                   <td class="hide-md"><div class="feedback" [title]="c.hrFeedback ?? ''">{{ c.hrFeedback || '—' }}</div></td>
-                  <td class="hide-md">{{ date(c.joiningDate) }}</td>
+                  <td class="hide-md nowrap">{{ date(c.joiningDate) }}</td>
                 }
                 <td><span class="badge" [class]="stageBadge[c.stage]">{{ stageLabel[c.stage] }}</span></td>
               </tr>
@@ -105,106 +121,244 @@
 
 @if (editing() && draft(); as d) {
   <app-modal
-    [title]="isNew() ? 'New Candidate' : 'SR# ' + d.srNo + ' — ' + d.name"
-    [subtitle]="isNew() ? '' : 'Entered by ' + $any(editing()).submittedBy"
-    [wide]="true"
+    [title]="isNew() ? 'New Candidate' : d.name"
+    [subtitle]="isNew() ? 'Interview Sheet' : 'SR# ' + d.srNo + ' · ' + d.designation"
+    [xl]="true"
+    [dark]="true"
     (close)="close()"
   >
-    @if (error()) {
-      <div class="error">{{ error() }}</div>
-    }
-
-    <div class="section">
-      <h4 class="section-title">Candidate</h4>
-      <fieldset class="form-grid intake" [disabled]="locked()">
-        <label>
-          <span>SR# <span class="req">*</span></span>
-          <input type="number" min="1" [ngModel]="d.srNo" (ngModelChange)="set('srNo', $event)" name="srNo" />
-        </label>
-        <label>
-          <span>Name <span class="req">*</span></span>
-          <input type="text" [ngModel]="d.name" (ngModelChange)="set('name', $event)" name="name" />
-        </label>
-        <label>
-          <span>Phone <span class="req">*</span></span>
-          <input type="tel" [ngModel]="d.phone" (ngModelChange)="set('phone', $event)" name="phone" placeholder="0300-1234567" />
-        </label>
-        <label>
-          <span>CNIC <span class="req">*</span></span>
-          <input type="text" inputmode="numeric" [ngModel]="d.cnic" (ngModelChange)="set('cnic', $event)" name="cnic" placeholder="12345-1234567-1" />
-        </label>
-        <label>
-          <span>Designation <span class="req">*</span></span>
-          <input type="text" [ngModel]="d.designation" (ngModelChange)="set('designation', $event)" name="designation" />
-        </label>
-        <div class="field" role="group" aria-label="Experience">
-          <span>Experience <span class="req">*</span></span>
-          <span class="seg">
-            <button type="button" class="pill" [class.active]="d.experience === 'EXPERIENCED'" (click)="set('experience', 'EXPERIENCED')">Experienced</button>
-            <button type="button" class="pill" [class.active]="d.experience === 'FRESHER'" (click)="set('experience', 'FRESHER')">Fresher</button>
-          </span>
+    <div class="iv">
+      <!-- ── Left: ID card + journey ───────────────────────────── -->
+      <aside class="iv-side">
+        <div class="iv-card-id">
+          <div class="iv-card-id__top">
+            <span class="iv-avatar" [class.iv-avatar--animal]="!d.name.trim()">
+              @if (d.name.trim()) {
+                {{ initials(d.name) }}
+              } @else {
+                @switch (animal()) {
+                @case ('cat') { <svg lucideCat></svg> }
+                @case ('dog') { <svg lucideDog></svg> }
+                @case ('rabbit') { <svg lucideRabbit></svg> }
+                @case ('bird') { <svg lucideBird></svg> }
+                @case ('fish') { <svg lucideFish></svg> }
+                @case ('squirrel') { <svg lucideSquirrel></svg> }
+                @case ('turtle') { <svg lucideTurtle></svg> }
+                @case ('panda') { <svg lucidePanda></svg> }
+                @case ('snail') { <svg lucideSnail></svg> }
+                }
+              }
+            </span>
+            <span class="iv-sr">#{{ d.srNo ?? '—' }}</span>
+          </div>
+          <div class="iv-card-id__name">{{ d.name.trim() || 'Candidate name' }}</div>
+          <div class="iv-card-id__role">{{ d.designation.trim() || 'Designation' }}</div>
+          @if (d.experience) {
+            <span class="iv-tag" [class.iv-tag--fresh]="d.experience === 'FRESHER'">
+              @if (d.experience === 'EXPERIENCED') { <svg lucideAward></svg> Experienced } @else { <svg lucideSprout></svg> Fresher }
+            </span>
+          }
+          <dl class="iv-card-id__facts">
+            <div><dt><svg lucideIdCard></svg></dt><dd>{{ d.cnic || '—' }}</dd></div>
+            <div><dt><svg lucidePhone></svg></dt><dd>{{ d.phone || '—' }}</dd></div>
+            <div><dt><svg lucideUsers></svg></dt><dd>{{ d.reference || '—' }}</dd></div>
+          </dl>
+          @if (isNew()) {
+            <div class="iv-ring" [class.iv-ring--full]="intakeComplete()">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <circle cx="32" cy="32" r="26" class="iv-ring__track" />
+                <circle cx="32" cy="32" r="26" class="iv-ring__fill" [attr.stroke-dashoffset]="ringOffset()" />
+              </svg>
+              <span>{{ requiredDone() }}/7</span>
+            </div>
+          }
         </div>
-        <label>
-          <span>Reference <span class="hint">Optional</span></span>
-          <input type="text" [ngModel]="d.reference" (ngModelChange)="set('reference', $event)" name="reference" />
-        </label>
-        <label>
-          <span>Submission Date <span class="req">*</span></span>
-          <input type="date" [ngModel]="d.submissionDate" (ngModelChange)="set('submissionDate', $event)" name="submissionDate" />
-        </label>
-      </fieldset>
+
+        <ol class="iv-journey">
+          @for (s of journey(); track $index) {
+            <li [class]="'iv-step iv-step--' + s.state">
+              <span class="iv-step__dot">
+                @if (s.state === 'done') { <svg lucideCheck></svg> } @else if (s.state === 'bad') { <svg lucideThumbsDown></svg> }
+              </span>
+              <span class="iv-step__text">
+                <b>{{ s.label }}</b>
+                @if (s.detail) { <small>{{ s.detail }}</small> }
+              </span>
+            </li>
+          }
+        </ol>
+      </aside>
+
+      <!-- ── Right: sections ───────────────────────────────────── -->
+      <div class="iv-main">
+        @if (error()) {
+          <div class="error">{{ error() }}</div>
+        }
+
+        <section class="iv-sec">
+          <header class="iv-sec__head">
+            <span class="iv-sec__icon"><svg lucideUserRound></svg></span>
+            <h4>Candidate</h4>
+            @if (hrSide() && !isNew()) {
+              <button type="button" class="iv-sec__action" [class.active]="editIntake()" (click)="editIntake.set(!editIntake())">
+                <svg lucidePencil></svg> {{ editIntake() ? 'Editing' : 'Edit' }}
+              </button>
+            } @else if (locked()) {
+              <span class="iv-sec__lock"><svg lucideLock></svg> With HR</span>
+            }
+          </header>
+
+          @if (intakeEditable()) {
+            <div class="iv-grid">
+              <label class="iv-field iv-field--sm">
+                <span class="iv-label">SR# <i class="req">*</i></span>
+                <span class="iv-input"><svg lucideHash></svg><input type="number" min="1" [ngModel]="d.srNo" (ngModelChange)="set('srNo', $event)" name="srNo" /></span>
+              </label>
+              <label class="iv-field iv-field--grow">
+                <span class="iv-label">Name <i class="req">*</i></span>
+                <span class="iv-input"><svg lucideUserRound></svg><input type="text" [ngModel]="d.name" (ngModelChange)="set('name', $event)" name="name" autocomplete="off" /></span>
+              </label>
+              <label class="iv-field">
+                <span class="iv-label">Phone <i class="req">*</i></span>
+                <span class="iv-input"><svg lucidePhone></svg><input type="tel" [ngModel]="d.phone" (ngModelChange)="setPhone($event)" name="phone" placeholder="0300-1234567" autocomplete="off" /></span>
+              </label>
+              <label class="iv-field">
+                <span class="iv-label">CNIC <i class="req">*</i></span>
+                <span class="iv-input"><svg lucideIdCard></svg><input type="text" inputmode="numeric" [ngModel]="d.cnic" (ngModelChange)="setCnic($event)" name="cnic" placeholder="12345-1234567-1" autocomplete="off" /></span>
+              </label>
+
+              <div class="iv-field iv-field--full">
+                <span class="iv-label">Designation <i class="req">*</i></span>
+                <span class="iv-input"><svg lucideBriefcase></svg><input type="text" [ngModel]="d.designation" (ngModelChange)="set('designation', $event)" name="designation" autocomplete="off" /></span>
+                <span class="iv-chips">
+                  @for (opt of designations(); track opt) {
+                    <button type="button" class="iv-chip" [class.active]="d.designation.trim().toLowerCase() === opt.toLowerCase()" (click)="set('designation', opt)">{{ opt }}</button>
+                  }
+                </span>
+              </div>
+
+              <div class="iv-field iv-field--full" role="group" aria-label="Experience">
+                <span class="iv-label">Experience <i class="req">*</i></span>
+                <span class="iv-options">
+                  <button type="button" class="iv-option" [class.active]="d.experience === 'EXPERIENCED'" (click)="set('experience', 'EXPERIENCED')">
+                    <span class="iv-option__icon"><svg lucideAward></svg></span><b>Experienced</b>
+                  </button>
+                  <button type="button" class="iv-option" [class.active]="d.experience === 'FRESHER'" (click)="set('experience', 'FRESHER')">
+                    <span class="iv-option__icon"><svg lucideSprout></svg></span><b>Fresher</b>
+                  </button>
+                </span>
+              </div>
+
+              <label class="iv-field">
+                <span class="iv-label">Reference <em>Optional</em></span>
+                <span class="iv-input"><svg lucideUsers></svg><input type="text" [ngModel]="d.reference" (ngModelChange)="set('reference', $event)" name="reference" autocomplete="off" /></span>
+              </label>
+              <label class="iv-field">
+                <span class="iv-label">Submission Date <i class="req">*</i></span>
+                <span class="iv-input"><svg lucideCalendarDays></svg><input type="date" [ngModel]="d.submissionDate" (ngModelChange)="set('submissionDate', $event)" name="submissionDate" /></span>
+              </label>
+            </div>
+          } @else {
+            <dl class="iv-facts">
+              <div><dt>SR#</dt><dd>{{ d.srNo }}</dd></div>
+              <div><dt>Name</dt><dd>{{ d.name }}</dd></div>
+              <div><dt>Phone</dt><dd>{{ d.phone }}</dd></div>
+              <div><dt>CNIC</dt><dd>{{ d.cnic }}</dd></div>
+              <div><dt>Designation</dt><dd>{{ d.designation }}</dd></div>
+              <div><dt>Experience</dt><dd>{{ d.experience === 'EXPERIENCED' ? 'Experienced' : 'Fresher' }}</dd></div>
+              <div><dt>Reference</dt><dd>{{ d.reference || '—' }}</dd></div>
+              <div><dt>Submission Date</dt><dd>{{ date(d.submissionDate) }}</dd></div>
+            </dl>
+          }
+        </section>
+
+        @if (hrSide() && !isNew()) {
+          <!-- Interview -->
+          <section class="iv-sec iv-sec--inline" [class.iv-sec--done]="!!d.interviewDate">
+            <span class="iv-sec__icon"><svg lucideCalendarDays></svg></span>
+            <h4>Interview</h4>
+            <label class="iv-input iv-inline-date" aria-label="Interview date">
+              <svg lucideCalendarDays></svg><input type="date" [ngModel]="d.interviewDate" (ngModelChange)="set('interviewDate', $event)" name="interviewDate" />
+            </label>
+            @if (d.interviewDate) { <span class="iv-sec__done"><svg lucideCheck></svg></span> }
+          </section>
+
+          <!-- Decision -->
+          <section class="iv-sec" [class.iv-sec--locked]="!decisionOpen()" [class.iv-sec--done]="!!d.selection && !!d.hrFeedback.trim()">
+            <header class="iv-sec__head">
+              <span class="iv-sec__icon"><svg lucideThumbsUp></svg></span>
+              <h4>Decision</h4>
+              @if (!decisionOpen()) { <span class="iv-sec__lock"><svg lucideLock></svg></span> }
+              @else if (d.selection && d.hrFeedback.trim()) { <span class="iv-sec__done"><svg lucideCheck></svg></span> }
+            </header>
+            <fieldset class="iv-fieldset" [disabled]="!decisionOpen()">
+              <span class="iv-options iv-options--decision">
+                <button type="button" class="iv-option iv-option--good" [class.active]="d.selection === 'SELECTED'" (click)="set('selection', d.selection === 'SELECTED' ? '' : 'SELECTED')">
+                  <span class="iv-option__icon"><svg lucideThumbsUp></svg></span><b>Selected</b>
+                </button>
+                <button type="button" class="iv-option iv-option--bad" [class.active]="d.selection === 'REJECTED'" (click)="set('selection', d.selection === 'REJECTED' ? '' : 'REJECTED')">
+                  <span class="iv-option__icon"><svg lucideThumbsDown></svg></span><b>Rejected</b>
+                </button>
+              </span>
+              <label class="iv-field iv-field--full">
+                <span class="iv-label">HR Feedback @if (d.selection) { <i class="req">*</i> }</span>
+                <span class="iv-input iv-input--area"><svg lucideMessageSquare></svg><textarea rows="3" [ngModel]="d.hrFeedback" (ngModelChange)="set('hrFeedback', $event)" name="hrFeedback"></textarea></span>
+              </label>
+            </fieldset>
+          </section>
+
+          <!-- Joining + bank: a selected candidate only -->
+          @if (d.selection !== 'REJECTED') {
+            <div class="iv-pair">
+              <section class="iv-sec" [class.iv-sec--locked]="!joiningOpen()" [class.iv-sec--done]="!!d.joiningDate && !!d.appointmentDate">
+                <header class="iv-sec__head">
+                  <span class="iv-sec__icon"><svg lucideCalendarCheck></svg></span>
+                  <h4>Joining</h4>
+                  @if (!joiningOpen()) { <span class="iv-sec__lock"><svg lucideLock></svg></span> }
+                  @else if (d.joiningDate && d.appointmentDate) { <span class="iv-sec__done"><svg lucideCheck></svg></span> }
+                </header>
+                <fieldset class="iv-fieldset iv-stack" [disabled]="!joiningOpen()">
+                  <label class="iv-field">
+                    <span class="iv-label">Joining Date</span>
+                    <span class="iv-input"><svg lucideCalendarCheck></svg><input type="date" [ngModel]="d.joiningDate" (ngModelChange)="set('joiningDate', $event)" name="joiningDate" /></span>
+                  </label>
+                  <label class="iv-field">
+                    <span class="iv-label">Appointment Date</span>
+                    <span class="iv-input"><svg lucideCalendarDays></svg><input type="date" [ngModel]="d.appointmentDate" (ngModelChange)="set('appointmentDate', $event)" name="appointmentDate" [disabled]="!d.joiningDate" /></span>
+                  </label>
+                </fieldset>
+              </section>
+
+              <section class="iv-sec" [class.iv-sec--locked]="!bankOpen()" [class.iv-sec--done]="!!d.bankName.trim() && !!d.bankAccount.trim()">
+                <header class="iv-sec__head">
+                  <span class="iv-sec__icon"><svg lucideLandmark></svg></span>
+                  <h4>Bank account</h4>
+                  @if (!bankOpen()) { <span class="iv-sec__lock"><svg lucideLock></svg></span> }
+                  @else if (d.bankName.trim() && d.bankAccount.trim()) { <span class="iv-sec__done"><svg lucideCheck></svg></span> }
+                </header>
+                <fieldset class="iv-fieldset iv-stack" [disabled]="!bankOpen()">
+                  <label class="iv-field">
+                    <span class="iv-label">Bank name</span>
+                    <span class="iv-input"><svg lucideLandmark></svg><input type="text" list="iv-banks" [ngModel]="d.bankName" (ngModelChange)="set('bankName', $event)" name="bankName" autocomplete="off" /></span>
+                  </label>
+                  <label class="iv-field">
+                    <span class="iv-label">IBAN / account number</span>
+                    <span class="iv-input"><svg lucideCreditCard></svg><input type="text" class="iv-mono" [ngModel]="d.bankAccount" (ngModelChange)="set('bankAccount', $event)" name="bankAccount" autocomplete="off" placeholder="PK36 SCBL 0000 0011 2345 6702" /></span>
+                  </label>
+                </fieldset>
+                <datalist id="iv-banks">
+                  @for (b of banks; track b) { <option [value]="b"></option> }
+                </datalist>
+              </section>
+            </div>
+          }
+        }
+      </div>
     </div>
 
-    @if (hrSide() && !isNew()) {
-      <div class="section">
-        <h4 class="section-title">Interview</h4>
-        <div class="form-grid">
-          <label>
-            Interview date
-            <input type="date" [ngModel]="d.interviewDate" (ngModelChange)="set('interviewDate', $event)" name="interviewDate" />
-          </label>
-          <div class="field" role="group" aria-label="Selection">
-            <span>Selection</span>
-            <span class="seg">
-              <button type="button" class="pill" [class.active]="d.selection === 'SELECTED'" (click)="set('selection', d.selection === 'SELECTED' ? '' : 'SELECTED')">Selected</button>
-              <button type="button" class="pill" [class.active]="d.selection === 'REJECTED'" (click)="set('selection', d.selection === 'REJECTED' ? '' : 'REJECTED')">Rejected</button>
-            </span>
-          </div>
-          <label class="full">
-            HR Feedback
-            <textarea rows="3" [ngModel]="d.hrFeedback" (ngModelChange)="set('hrFeedback', $event)" name="hrFeedback"></textarea>
-          </label>
-        </div>
-      </div>
-
-      @if (d.selection === 'SELECTED') {
-        <div class="section">
-          <h4 class="section-title">Joining</h4>
-          <div class="form-grid">
-            <label>
-              Joining Date
-              <input type="date" [ngModel]="d.joiningDate" (ngModelChange)="set('joiningDate', $event)" name="joiningDate" />
-            </label>
-            <label>
-              Appointment Date
-              <input type="date" [ngModel]="d.appointmentDate" (ngModelChange)="set('appointmentDate', $event)" name="appointmentDate" />
-            </label>
-            <label>
-              Bank name
-              <input type="text" [ngModel]="d.bankName" (ngModelChange)="set('bankName', $event)" name="bankName" />
-            </label>
-            <label>
-              IBAN / account number
-              <input type="text" [ngModel]="d.bankAccount" (ngModelChange)="set('bankAccount', $event)" name="bankAccount" />
-            </label>
-          </div>
-        </div>
-      }
-    }
-
-    <div footer>
+    <div footer class="iv-foot">
       @if (canDelete()) {
-        <button type="button" class="btn btn--danger" [disabled]="saving()" (click)="remove()"><svg lucideTrash2></svg> Remove</button>
+        <button type="button" class="btn btn--ghost iv-remove" [disabled]="saving()" (click)="remove()"><svg lucideTrash2></svg> Remove</button>
       }
       @if (!locked()) {
         <button type="button" class="btn" [disabled]="!intakeComplete() || saving()" (click)="save()">

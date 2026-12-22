@@ -1,7 +1,40 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { LucideClipboardCheck, LucideSave, LucideSend, LucideTrash2, LucideUserPlus } from '@lucide/angular';
+import {
+  LucideCat,
+  LucideDog,
+  LucideRabbit,
+  LucideBird,
+  LucideFish,
+  LucideSquirrel,
+  LucideTurtle,
+  LucidePanda,
+  LucideSnail,
+  LucideAward,
+  LucideBriefcase,
+  LucideCalendarCheck,
+  LucideCalendarDays,
+  LucideCheck,
+  LucideClipboardCheck,
+  LucideCreditCard,
+  LucideHash,
+  LucideIdCard,
+  LucideLandmark,
+  LucideLock,
+  LucideMessageSquare,
+  LucidePencil,
+  LucidePhone,
+  LucideSave,
+  LucideSend,
+  LucideSprout,
+  LucideThumbsDown,
+  LucideThumbsUp,
+  LucideTrash2,
+  LucideUserPlus,
+  LucideUserRound,
+  LucideUsers,
+} from '@lucide/angular';
 import { AuthService } from '../../core/services/auth.service';
 import { InterviewService } from '../../core/services/interview.service';
 import {
@@ -12,7 +45,7 @@ import {
   InterviewCandidateInput,
 } from '../../core/models/interview.model';
 import { createListView } from '../../core/list-view';
-import { formatDate } from '../../core/format-utils';
+import { formatDate, getAvatarTone, getInitials } from '../../core/format-utils';
 import { currentMonth, shiftMonth } from '../../core/bonus-utils';
 import { highlightFromQuery } from '../../core/highlight';
 import { isSilentReload, reloadOnChange } from '../../core/live-reload';
@@ -39,6 +72,13 @@ interface Draft {
   bankAccount: string;
 }
 
+type StepState = 'done' | 'current' | 'todo' | 'bad';
+interface JourneyStep {
+  label: string;
+  detail: string;
+  state: StepState;
+}
+
 const STAGE_LABEL: Record<CandidateStage, string> = {
   SUBMITTED: 'Submitted',
   INTERVIEWED: 'Interviewed',
@@ -56,11 +96,51 @@ const STAGE_BADGE: Record<CandidateStage, string> = {
   JOINED: 'badge--accepted',
 };
 
+const DEFAULT_DESIGNATIONS = ['Closer', 'Junior Closer', 'Retention', 'QA', 'Team Lead'];
+const BANKS = [
+  'Allied Bank',
+  'Askari Bank',
+  'Bank Al Habib',
+  'Bank Alfalah',
+  'Bank Islami',
+  'Easypaisa',
+  'Faysal Bank',
+  'Habib Bank (HBL)',
+  'JazzCash',
+  'JS Bank',
+  'MCB Bank',
+  'Meezan Bank',
+  'National Bank of Pakistan',
+  'Standard Chartered',
+  'United Bank (UBL)',
+];
+
+/** Placeholder avatar until a name is typed — one picked at random each time the form opens. */
+const ANIMALS = ['cat', 'dog', 'rabbit', 'bird', 'fish', 'squirrel', 'turtle', 'panda', 'snail'] as const;
+type Animal = (typeof ANIMALS)[number];
+const randomAnimal = (): Animal => ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+
 const day = (iso: string | null | undefined): string => (iso ? iso.slice(0, 10) : '');
 
 function today(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Shapes digits as they are typed: 0300-1234567 (anything that isn't a 03… mobile is left alone). */
+function shapePhone(raw: string): string {
+  const d = raw.replace(/\D/g, '');
+  if (!/^03/.test(d) || raw.trim().startsWith('+')) return raw;
+  const x = d.slice(0, 11);
+  return x.length > 4 ? `${x.slice(0, 4)}-${x.slice(4)}` : x;
+}
+
+/** 12345-1234567-1 as it is typed. */
+function shapeCnic(raw: string): string {
+  const d = raw.replace(/\D/g, '').slice(0, 13);
+  if (d.length <= 5) return d;
+  if (d.length <= 12) return `${d.slice(0, 5)}-${d.slice(5)}`;
+  return `${d.slice(0, 5)}-${d.slice(5, 12)}-${d.slice(12)}`;
 }
 
 /**
@@ -71,21 +151,49 @@ function today(): string {
  */
 @Component({
   selector: 'app-interview-sheet',
-  imports: [FormsModule, Modal, PageHero, SearchBox, Pagination, EmptyState, SkeletonRows, LucideClipboardCheck, LucideUserPlus, LucideSend, LucideSave, LucideTrash2],
+  imports: [
+    FormsModule,
+    Modal,
+    PageHero,
+    SearchBox,
+    Pagination,
+    EmptyState,
+    SkeletonRows,
+    LucideCat,
+    LucideDog,
+    LucideRabbit,
+    LucideBird,
+    LucideFish,
+    LucideSquirrel,
+    LucideTurtle,
+    LucidePanda,
+    LucideSnail,
+    LucideAward,
+    LucideBriefcase,
+    LucideCalendarCheck,
+    LucideCalendarDays,
+    LucideCheck,
+    LucideClipboardCheck,
+    LucideCreditCard,
+    LucideHash,
+    LucideIdCard,
+    LucideLandmark,
+    LucideLock,
+    LucideMessageSquare,
+    LucidePencil,
+    LucidePhone,
+    LucideSave,
+    LucideSend,
+    LucideSprout,
+    LucideThumbsDown,
+    LucideThumbsUp,
+    LucideTrash2,
+    LucideUserPlus,
+    LucideUserRound,
+    LucideUsers,
+  ],
   templateUrl: './interview-sheet.html',
-  styles: `
-    .intake { border: 0; padding: 0; margin: 0; min-width: 0; }
-    .field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; color: var(--gray-700); font-weight: 600; }
-    .seg { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    .seg .pill { border: 1px solid var(--gray-200); }
-    .nowrap { white-space: nowrap; }
-    .ih-nav { display: inline-flex; align-items: center; gap: 0.25rem; background: var(--surface-muted); border: 1px solid var(--border); border-radius: 999px; padding: 0.2rem; }
-    .ih-nav button { border: 0; background: transparent; width: 1.9rem; height: 1.9rem; border-radius: 999px; cursor: pointer; font-weight: 700; color: var(--text); }
-    .ih-nav button:disabled { opacity: 0.3; cursor: default; }
-    .ih-nav span { min-width: 7.5rem; text-align: center; font-weight: 700; font-size: 0.88rem; }
-    .sr { font-variant-numeric: tabular-nums; font-weight: 700; }
-    .feedback { max-width: 18rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  `,
+  styleUrl: './interview-sheet.css',
 })
 export class InterviewSheet implements OnInit {
   private readonly liveReload = reloadOnChange(() => this.refresh());
@@ -110,25 +218,34 @@ export class InterviewSheet implements OnInit {
   /** null = closed; 'new' = adding; otherwise the row being opened. */
   readonly editing = signal<InterviewCandidate | 'new' | null>(null);
   readonly draft = signal<Draft | null>(null);
+  /** HR side: candidate details show as a read-only summary until Edit is pressed. */
+  readonly editIntake = signal(false);
+  readonly animal = signal<Animal>(randomAnimal());
 
   readonly hrSide = computed(() => {
     const role = this.auth.role();
     return role === 'HR' || role === 'ADMIN' || role === 'MANAGER';
   });
   readonly isNew = computed(() => this.editing() === 'new');
+  readonly row = computed(() => {
+    const r = this.editing();
+    return r && r !== 'new' ? r : null;
+  });
   /** The Receptionist's copy locks once HR has recorded the interview. */
   readonly locked = computed(() => {
-    const row = this.editing();
-    return !this.hrSide() && row !== null && row !== 'new' && row.stage !== 'SUBMITTED';
+    const row = this.row();
+    return !this.hrSide() && !!row && row.stage !== 'SUBMITTED';
   });
+  /** Whether the candidate fields render as inputs (vs. the read-only summary). */
+  readonly intakeEditable = computed(() => this.isNew() || (this.hrSide() ? this.editIntake() : !this.locked()));
 
   /**
-   * What the list shows. History: this month's own forms. The Receptionist's sheet: only forms
-   * still waiting for HR (the rest live in their history). HR / Admin / Manager: everything.
+   * What the list shows — the Receptionist's sheet and history never overlap. Sheet: forms still
+   * waiting for HR. History: this month's own forms HR has picked up. HR / Admin / Manager: everything.
    */
   readonly shown = computed(() => {
     const rows = this.candidates();
-    if (this.history) return rows.filter((c) => c.submissionDate.startsWith(this.month()));
+    if (this.history) return rows.filter((c) => c.stage !== 'SUBMITTED' && c.submissionDate.startsWith(this.month()));
     return this.hrSide() ? rows : rows.filter((c) => c.stage === 'SUBMITTED');
   });
   /** Stage pills are pointless on the Receptionist's sheet, where every row is Submitted. */
@@ -136,8 +253,11 @@ export class InterviewSheet implements OnInit {
 
   readonly stageLabel = STAGE_LABEL;
   readonly stageBadge = STAGE_BADGE;
+  readonly banks = BANKS;
+  readonly initials = getInitials;
+  readonly avatarTone = getAvatarTone;
   readonly date = (iso: string | null | undefined) => formatDate(day(iso) || null);
-  readonly stages: CandidateStage[] = ['SUBMITTED', 'INTERVIEWED', 'SELECTED', 'REJECTED', 'JOINED'];
+  readonly stages: CandidateStage[] = this.history ? ['INTERVIEWED', 'SELECTED', 'REJECTED', 'JOINED'] : ['SUBMITTED', 'INTERVIEWED', 'SELECTED', 'REJECTED', 'JOINED'];
 
   readonly view = createListView<InterviewCandidate>({
     source: this.shown,
@@ -159,10 +279,80 @@ export class InterviewSheet implements OnInit {
     return counts;
   });
 
+  /** Quick picks: the usual roles plus any designation already on the sheet. */
+  readonly designations = computed(() => {
+    const seen = new Map<string, string>();
+    for (const d of [...DEFAULT_DESIGNATIONS, ...this.candidates().map((c) => c.designation)]) {
+      const key = d.trim().toLowerCase();
+      if (key && !seen.has(key)) seen.set(key, d.trim());
+    }
+    return [...seen.values()].slice(0, 8);
+  });
+
   readonly highlightId = highlightFromQuery(
     () => this.candidates(),
     (c) => this.view.reveal((r) => r.id === c.id)
   );
+
+  // ─── Form progress ─────────────────────────────────────────────
+
+  /** Required intake fields filled, out of 7 (Reference is optional). */
+  readonly requiredDone = computed(() => {
+    const d = this.draft();
+    if (!d) return 0;
+    return [!!d.srNo, !!d.name.trim(), !!d.phone.trim(), !!d.cnic.trim(), !!d.designation.trim(), !!d.experience, !!d.submissionDate].filter(Boolean).length;
+  });
+  readonly intakeComplete = computed(() => this.requiredDone() === 7);
+  /** Stroke offset for the completeness ring (circumference of r=26 ≈ 163.4). */
+  readonly ringOffset = computed(() => 163.4 * (1 - this.requiredDone() / 7));
+
+  /** The candidate's road so far, from what the viewer is allowed to see. */
+  readonly journey = computed<JourneyStep[]>(() => {
+    const d = this.draft();
+    const row = this.row();
+    if (!d) return [];
+    const stage: CandidateStage = this.hrSide()
+      ? d.selection === 'SELECTED'
+        ? d.joiningDate
+          ? 'JOINED'
+          : 'SELECTED'
+        : d.selection === 'REJECTED'
+          ? 'REJECTED'
+          : d.interviewDate
+            ? 'INTERVIEWED'
+            : 'SUBMITTED'
+      : (row?.stage ?? 'SUBMITTED');
+    const rank = { SUBMITTED: 0, INTERVIEWED: 1, SELECTED: 2, REJECTED: 2, JOINED: 3 }[stage];
+    const fmt = (v: string) => (v ? formatDate(v) : '');
+    const isNew = this.isNew();
+    return [
+      {
+        label: isNew ? 'Entry' : 'Submitted to HR',
+        detail: isNew ? `${this.requiredDone()} of 7 filled` : [fmt(d.submissionDate), row?.submittedBy].filter(Boolean).join(' · '),
+        state: isNew ? 'current' : 'done',
+      },
+      {
+        label: 'Interview',
+        detail: fmt(d.interviewDate) || (rank >= 1 ? 'Held' : ''),
+        state: rank >= 1 ? 'done' : isNew ? 'todo' : 'current',
+      },
+      {
+        label: stage === 'REJECTED' ? 'Rejected' : stage === 'SELECTED' || stage === 'JOINED' ? 'Selected' : 'Decision',
+        detail: '',
+        state: stage === 'REJECTED' ? 'bad' : rank >= 2 ? 'done' : rank === 1 ? 'current' : 'todo',
+      },
+      {
+        label: 'Joined',
+        detail: fmt(d.joiningDate),
+        state: stage === 'JOINED' ? 'done' : stage === 'SELECTED' ? 'current' : 'todo',
+      },
+    ];
+  });
+
+  /** HR steps unlock in order — the same order the server enforces. */
+  readonly decisionOpen = computed(() => !!this.draft()?.interviewDate);
+  readonly joiningOpen = computed(() => this.draft()?.selection === 'SELECTED');
+  readonly bankOpen = computed(() => this.joiningOpen() && !!this.draft()?.joiningDate);
 
   async ngOnInit(): Promise<void> {
     await this.refresh();
@@ -191,6 +381,8 @@ export class InterviewSheet implements OnInit {
 
   async openNew(): Promise<void> {
     this.error.set(null);
+    this.editIntake.set(true);
+    this.animal.set(randomAnimal());
     this.draft.set({
       srNo: null,
       name: '',
@@ -219,6 +411,8 @@ export class InterviewSheet implements OnInit {
 
   open(c: InterviewCandidate): void {
     this.error.set(null);
+    this.editIntake.set(false);
+    this.animal.set(randomAnimal());
     this.draft.set({
       srNo: c.srNo,
       name: c.name,
@@ -255,15 +449,31 @@ export class InterviewSheet implements OnInit {
         next.bankName = '';
         next.bankAccount = '';
       }
+      if (key === 'joiningDate' && !value) {
+        next.appointmentDate = '';
+        next.bankName = '';
+        next.bankAccount = '';
+      }
+      // No decision without an interview date.
+      if (key === 'interviewDate' && !value) {
+        next.selection = '';
+        next.hrFeedback = '';
+        next.joiningDate = '';
+        next.appointmentDate = '';
+        next.bankName = '';
+        next.bankAccount = '';
+      }
       return next;
     });
   }
 
-  /** Every field up to the Submission Date is filled (Reference is optional). */
-  readonly intakeComplete = computed(() => {
-    const d = this.draft();
-    return !!d && !!d.srNo && !!d.name.trim() && !!d.phone.trim() && !!d.cnic.trim() && !!d.designation.trim() && !!d.experience && !!d.submissionDate;
-  });
+  setPhone(value: string): void {
+    this.set('phone', shapePhone(value));
+  }
+
+  setCnic(value: string): void {
+    this.set('cnic', shapeCnic(value));
+  }
 
   async save(): Promise<void> {
     const d = this.draft();
@@ -312,13 +522,13 @@ export class InterviewSheet implements OnInit {
   }
 
   readonly canDelete = computed(() => {
-    const row = this.editing();
-    return row !== null && row !== 'new' && (this.hrSide() || row.stage === 'SUBMITTED');
+    const row = this.row();
+    return !!row && (this.hrSide() || row.stage === 'SUBMITTED');
   });
 
   async remove(): Promise<void> {
-    const row = this.editing();
-    if (!row || row === 'new') return;
+    const row = this.row();
+    if (!row) return;
     if (!confirm(`Remove SR# ${row.srNo} — ${row.name} from the Interview Sheet?`)) return;
     this.saving.set(true);
     try {
