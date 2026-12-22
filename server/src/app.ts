@@ -11,6 +11,8 @@ import externalClientRoutes from "./routes/external-clients.routes";
 import carrierRoutes from "./routes/carriers.routes";
 import expenseRoutes from "./routes/expenses.routes";
 import bonusRoutes from "./routes/bonuses.routes";
+import topPerformersRoutes from "./routes/top-performers.routes";
+import payrollRoutes from "./routes/payroll.routes";
 import callReviewRoutes from "./routes/call-reviews.routes";
 import ipWhitelistRoutes from "./routes/ip-whitelist.routes";
 import notificationRoutes from "./routes/notifications.routes";
@@ -53,6 +55,8 @@ app.use("/api/external-clients", externalClientRoutes);
 app.use("/api/carriers", carrierRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/bonuses", bonusRoutes);
+app.use("/api/top-performers", topPerformersRoutes);
+app.use("/api/payroll", payrollRoutes);
 app.use("/api/call-reviews", callReviewRoutes);
 app.use("/api/admin/whitelisted-ips", ipWhitelistRoutes);
 

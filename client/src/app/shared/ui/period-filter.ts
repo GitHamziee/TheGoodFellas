@@ -1,4 +1,4 @@
-import { Component, computed, model } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
 import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import { pacificIsoDate, pacificToday } from '../../core/format-utils';
 import { rangeBounds, shiftIsoDay } from './day-bar';
@@ -79,7 +79,7 @@ export function inPeriod<T extends { createdAt: string }>(
   template: `
     <div class="pf">
       <div class="pf__seg" role="tablist" aria-label="Time period">
-        @for (p of periods; track p.key) {
+        @for (p of shown(); track p.key) {
           <button type="button" role="tab" class="pf__tab" [class.active]="period() === p.key" [attr.aria-selected]="period() === p.key" (click)="period.set(p.key)">
             {{ p.label }}
           </button>
@@ -120,10 +120,15 @@ export class PeriodFilter {
   /** Any yyyy-MM-dd inside the period being shown. */
   readonly anchor = model(pacificIsoDate(pacificToday()));
 
-  protected readonly periods = PERIODS;
+  /** Which tabs to offer; defaults to all four. */
+  readonly allowed = input<Period[]>(['day', 'week', 'month', 'all']);
+  /** Cut a week/month at today (default). Turn off to show the whole period, e.g. a pay week. */
+  readonly clip = input(true);
+
+  protected readonly shown = computed(() => PERIODS.filter((p) => this.allowed().includes(p.key)));
   private readonly today = pacificIsoDate(pacificToday());
 
-  protected readonly range = computed(() => periodRange(this.period(), this.anchor(), this.today));
+  protected readonly range = computed(() => periodRange(this.period(), this.anchor(), this.clip() ? this.today : '9999-12-31'));
 
   protected readonly label = computed(() => {
     const { from, to } = this.range();

@@ -2403,11 +2403,15 @@ type Requester = {
     | 'QA_RETENTION'
     | 'RETENTION'
     | 'MANAGER'
-    | 'RETENTION_MANAGER';
+    | 'RETENTION_MANAGER'
+    | 'HR';
 };
 
 /** Fetches a lead, scoped to what the requesting role/status combination is allowed to see. */
 export async function getLeadById(leadId: string, requester: Requester): Promise<ServiceResult<{ lead: unknown }>> {
+  // HR is payroll-only: no lead or sales record access at all.
+  if (requester.role === 'HR') return { error: 'Forbidden', status: 403 };
+
   // Loaded once with the full include: the unmasked branches return it as-is, and only the
   // masked branches go back to the DB for their narrower select.
   const lead = await prisma.lead.findUnique({

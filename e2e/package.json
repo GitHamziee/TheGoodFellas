@@ -1,0 +1,12 @@
+{
+  "name": "thegoodfellas-e2e",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "db": "node scripts/prepare-db.js",
+    "test": "node scripts/prepare-db.js && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.60"
+  }
+}

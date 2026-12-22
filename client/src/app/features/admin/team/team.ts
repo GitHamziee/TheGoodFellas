@@ -11,6 +11,7 @@ import {
   LucideUsers,
 } from '@lucide/angular';
 import { UserService } from '../../../core/services/user.service';
+import { PayrollService } from '../../../core/services/payroll.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppUser, Role } from '../../../core/models/user.model';
 import { ROLE_LABEL } from '../../../core/nav-config';
@@ -21,7 +22,6 @@ import { EmptyState, Pagination, SearchBox, SkeletonRows } from '../../../shared
 import { isSilentReload, reloadOnChange } from '../../../core/live-reload';
 import { apiErrorMessage } from '../../../core/api';
 import { toastNotice } from '../../../core/toast-notice';
-import { TeamBonuses } from './team-bonuses';
 
 const ROLE_TONE: Record<Role, string> = {
   ADMIN: 'tone-b',
@@ -35,6 +35,7 @@ const ROLE_TONE: Record<Role, string> = {
   RETENTION: 'tone-a',
   MANAGER: 'tone-gold',
   RETENTION_MANAGER: 'tone-gold',
+  HR: 'tone-info',
 };
 
 const ROLE_DOT: Partial<Record<Role, string>> = {
@@ -47,6 +48,7 @@ const ROLE_DOT: Partial<Record<Role, string>> = {
   QA_CLOSER: 'var(--gray-500)',
   QA_RETENTION: 'var(--info-600)',
   MANAGER: 'var(--gold-500)',
+  HR: 'var(--info-600)',
   ADMIN: '#c08457',
 };
 
@@ -62,7 +64,6 @@ const ROLE_DOT: Partial<Record<Role, string>> = {
     Pagination,
     EmptyState,
     SkeletonRows,
-    TeamBonuses,
     LucideChevronRight,
     LucideUsers,
     LucideUserPlus,
@@ -79,10 +80,8 @@ export class AdminTeam implements OnInit {
   private readonly liveReload = reloadOnChange(() => this.refresh());
   private readonly userService = inject(UserService);
   private readonly auth = inject(AuthService);
+  private readonly payroll = inject(PayrollService);
 
-  /** Bonuses carry PKR figures, so the tab is ADMIN-only (this page is also mounted for Managers). */
-  readonly canSeeBonuses = computed(() => this.auth.role() === 'ADMIN');
-  readonly tab = signal<'accounts' | 'bonuses'>('accounts');
 
   readonly team = signal<AppUser[]>([]);
   readonly loading = signal(true);
@@ -99,9 +98,15 @@ export class AdminTeam implements OnInit {
   /** Whether the reset-password form is expanded in the detail modal. */
   readonly showResetPassword = signal(false);
 
+  /** Monthly basic salary (PKR) of the open account; null = not set. Salary is entered here, not on the Salary report. */
+  readonly salary = signal<number | null>(null);
+  readonly salaryLoaded = signal(false);
+  readonly savingSalary = signal(false);
+  salaryDraft: number | null = null;
+
   /** The internal-staff roles this page manages — CLIENT is deliberately excluded, it lives
    * on the Clients page. */
-  readonly roles: Role[] = ['JUNIOR_CLOSER', 'CLOSER', 'TEAM_LEAD', 'RETENTION', 'QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION', 'MANAGER', 'RETENTION_MANAGER', 'ADMIN'];
+  readonly roles: Role[] = ['JUNIOR_CLOSER', 'CLOSER', 'TEAM_LEAD', 'RETENTION', 'QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION', 'MANAGER', 'RETENTION_MANAGER', 'HR', 'ADMIN'];
   readonly roleLabel = ROLE_LABEL;
   readonly roleTone = ROLE_TONE;
   readonly getInitials = getInitials;
@@ -111,7 +116,7 @@ export class AdminTeam implements OnInit {
     { title: 'Sales', roles: ['JUNIOR_CLOSER', 'CLOSER'] },
     { title: 'Retention', roles: ['RETENTION', 'RETENTION_MANAGER'] },
     { title: 'Quality', roles: ['QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION'] },
-    { title: 'Leadership', roles: ['TEAM_LEAD', 'MANAGER', 'ADMIN'] },
+    { title: 'Leadership', roles: ['TEAM_LEAD', 'MANAGER', 'HR', 'ADMIN'] },
   ];
 
   name = '';
@@ -120,6 +125,8 @@ export class AdminTeam implements OnInit {
   role: Role = 'JUNIOR_CLOSER';
   newPassword = '';
 
+  /** HR sees the staff roster and sets salaries; accounts, roles and passwords stay with Admin. */
+  readonly isHr = computed(() => this.auth.role() === 'HR');
   readonly currentUserId = computed(() => this.auth.user()?.id ?? null);
 
   readonly view = createListView<AppUser>({
@@ -203,6 +210,40 @@ export class AdminTeam implements OnInit {
     this.showResetPassword.set(false);
     this.newPassword = '';
     this.selected.set(user);
+    this.salaryLoaded.set(false);
+    this.salary.set(null);
+    this.salaryDraft = null;
+    if (user.role !== 'ADMIN') void this.loadSalary(user.id);
+  }
+
+  private async loadSalary(userId: string): Promise<void> {
+    try {
+      const month = new Date().toISOString().slice(0, 7);
+      const row = (await this.payroll.report(month)).rows.find((r) => r.userId === userId);
+      if (this.selected()?.id !== userId) return;
+      this.salary.set(row?.salary?.basic ?? null);
+      this.salaryDraft = this.salary();
+      this.salaryLoaded.set(true);
+    } catch {
+      // leave the section hidden; the rest of the account modal still works
+    }
+  }
+
+  async saveSalary(): Promise<void> {
+    const user = this.selected();
+    if (!user) return;
+    this.error.set(null);
+    this.savingSalary.set(true);
+    try {
+      const value = this.salaryDraft === null || (this.salaryDraft as unknown) === '' ? null : Number(this.salaryDraft);
+      await this.payroll.setSalary(user.id, value);
+      this.salary.set(value);
+      this.notice.set(value === null ? `Salary cleared for ${user.name}.` : `Salary saved for ${user.name}.`);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err, 'Could not save the salary.'));
+    } finally {
+      this.savingSalary.set(false);
+    }
   }
 
   closeDetail(): void {

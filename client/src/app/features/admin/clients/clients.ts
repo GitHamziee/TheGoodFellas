@@ -39,6 +39,7 @@ const ROLE_TONE: Record<Role, string> = {
   RETENTION: 'tone-a',
   MANAGER: 'tone-gold',
   RETENTION_MANAGER: 'tone-gold',
+  HR: 'tone-info',
 };
 
 /** Admin's roster of CLIENT accounts — pricing, licensed states, and carrier availability

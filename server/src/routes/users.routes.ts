@@ -1,3 +1,4 @@
+import { logActivity } from "../lib/activity-log";
 import { Router } from "express";
 import { Role } from "@prisma/client";
 
@@ -71,11 +72,11 @@ router.get(
 
 router.get(
   "/",
-  requireRole("ADMIN", "MANAGER"),
+  requireRole("ADMIN", "MANAGER", "HR"),
   asyncHandler(async (req, res) => {
     const role = req.query.role;
     if (role !== undefined && !isRole(role)) return apiError(res, "Invalid role", 400);
-    const users = await userService.listUsers(role);
+    const users = await userService.listUsers(role, req.user!.role === "HR");
     return apiSuccess(res, { users });
   })
 );
@@ -157,9 +158,13 @@ router.patch(
     const { role } = req.body ?? {};
     if (!role) return apiError(res, "Role is required", 400);
     if (!isRole(role)) return apiError(res, "Invalid role", 400);
-    if (!(await userService.getUserById(req.params.id))) return apiError(res, "User not found", 404);
+    const existing = await userService.getUserById(req.params.id);
+    if (!existing) return apiError(res, "User not found", 404);
 
     const user = await userService.updateUserRole(req.params.id, role);
+    if (existing.role !== role) {
+      await logActivity({ actorId: req.user!.id, action: "ROLE_CHANGED", entity: "ROLE", entityId: existing.id, entityLabel: existing.name, previous: { role: existing.role }, updated: { role }, reason: req.body?.reason });
+    }
     return apiSuccess(res, { user }, "Role updated");
   })
 );

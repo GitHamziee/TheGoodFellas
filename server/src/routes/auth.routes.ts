@@ -5,6 +5,7 @@ import { asyncHandler } from "../lib/async-handler";
 import { authenticate, requireRole } from "../middleware/auth";
 import { getClientIp } from "../lib/client-ip";
 import * as authService from "../services/auth.service";
+import * as attendanceAuto from "../services/attendance-auto.service";
 
 const router = Router();
 
@@ -19,6 +20,7 @@ router.post(
     const clientIp = getClientIp(req);
     const result = await authService.login(email, password, clientIp);
     if ("error" in result) return apiError(res, result.error, result.status, result.code);
+    void attendanceAuto.recordCheckIn(result.data.user.id, result.data.user.role).catch(() => {});
     return apiSuccess(res, result.data);
   })
 );
@@ -32,6 +34,8 @@ router.get(
       select: { id: true, name: true, email: true, role: true, phone: true },
     });
     if (!user) return apiError(res, "User not found", 404);
+    // The app calls /me on every open, so this also checks in staff whose token outlives the day.
+    void attendanceAuto.recordCheckIn(user.id, user.role).catch(() => {});
     return apiSuccess(res, { user });
   })
 );

@@ -38,6 +38,10 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
+        path: 'bonus',
+        loadComponent: () => import('./features/retention/bonus/bonus').then((m) => m.RetentionBonus),
+      },
+      {
         path: 'dashboard',
         loadComponent: () => import('./features/junior-closer/dashboard/dashboard').then((m) => m.JuniorDashboard),
       },
@@ -76,6 +80,10 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/portal-shell/portal-shell').then((m) => m.PortalShell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'bonus',
+        loadComponent: () => import('./features/retention/bonus/bonus').then((m) => m.RetentionBonus),
+      },
       {
         path: 'dashboard',
         loadComponent: () => import('./features/closer/dashboard/dashboard').then((m) => m.CloserDashboard),
@@ -135,6 +143,26 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
+        path: 'salary-sheet',
+        loadComponent: () => import('./features/payroll/salary-sheet').then((m) => m.SalarySheet),
+      },
+      {
+        path: 'payroll',
+        loadComponent: () => import('./features/payroll/payroll-report').then((m) => m.PayrollReport),
+      },
+      {
+        path: 'attendance',
+        loadComponent: () => import('./features/payroll/attendance').then((m) => m.PayrollAttendance),
+      },
+      {
+        path: 'attendance-policy',
+        loadComponent: () => import('./features/payroll/policy').then((m) => m.PayrollPolicy),
+      },
+      {
+        path: 'activity-log',
+        loadComponent: () => import('./features/payroll/activity-log').then((m) => m.ActivityLog),
+      },
+      {
         path: 'dashboard',
         loadComponent: () => import('./features/admin/dashboard/dashboard').then((m) => m.AdminDashboard),
       },
@@ -181,6 +209,14 @@ export const routes: Routes = [
       {
         path: 'team',
         loadComponent: () => import('./features/admin/team/team').then((m) => m.AdminTeam),
+      },
+      {
+        path: 'bonuses',
+        loadComponent: () => import('./features/admin/bonuses/bonuses').then((m) => m.AdminBonuses),
+      },
+      {
+        path: 'bonus-rules',
+        loadComponent: () => import('./features/admin/bonus-rules/bonus-rules').then((m) => m.AdminBonusRules),
       },
       {
         path: 'external-clients',
@@ -284,6 +320,30 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/portal-shell/portal-shell').then((m) => m.PortalShell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'bonuses',
+        loadComponent: () => import('./features/admin/bonuses/bonuses').then((m) => m.AdminBonuses),
+      },
+      {
+        path: 'salary-sheet',
+        loadComponent: () => import('./features/payroll/salary-sheet').then((m) => m.SalarySheet),
+      },
+      {
+        path: 'payroll',
+        loadComponent: () => import('./features/payroll/payroll-report').then((m) => m.PayrollReport),
+      },
+      {
+        path: 'attendance',
+        loadComponent: () => import('./features/payroll/attendance').then((m) => m.PayrollAttendance),
+      },
+      {
+        path: 'attendance-policy',
+        loadComponent: () => import('./features/payroll/policy').then((m) => m.PayrollPolicy),
+      },
+      {
+        path: 'activity-log',
+        loadComponent: () => import('./features/payroll/activity-log').then((m) => m.ActivityLog),
+      },
       {
         path: 'dashboard',
         loadComponent: () => import('./features/admin/dashboard/dashboard').then((m) => m.AdminDashboard),
@@ -696,6 +756,44 @@ export const routes: Routes = [
         loadComponent: () => import('./features/chat/chat').then((m) => m.Chat),
       },
       { path: 'settings', redirectTo: 'charge-backs' },
+    ],
+  },
+
+  {
+    path: 'hr',
+    canMatch: [authGuard, roleGuard('HR')],
+    loadComponent: () => import('./layout/portal-shell/portal-shell').then((m) => m.PortalShell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'payroll' },
+      {
+        path: 'team',
+        loadComponent: () => import('./features/admin/team/team').then((m) => m.AdminTeam),
+      },
+      {
+        path: 'bonuses',
+        loadComponent: () => import('./features/admin/bonuses/bonuses').then((m) => m.AdminBonuses),
+      },
+      {
+        path: 'salary-sheet',
+        loadComponent: () => import('./features/payroll/salary-sheet').then((m) => m.SalarySheet),
+      },
+      {
+        path: 'payroll',
+        loadComponent: () => import('./features/payroll/payroll-report').then((m) => m.PayrollReport),
+      },
+      {
+        path: 'attendance',
+        loadComponent: () => import('./features/payroll/attendance').then((m) => m.PayrollAttendance),
+      },
+      {
+        path: 'attendance-policy',
+        loadComponent: () => import('./features/payroll/policy').then((m) => m.PayrollPolicy),
+      },
+      {
+        path: 'activity-log',
+        loadComponent: () => import('./features/payroll/activity-log').then((m) => m.ActivityLog),
+      },
+      { path: 'settings', redirectTo: 'payroll' },
     ],
   },
 

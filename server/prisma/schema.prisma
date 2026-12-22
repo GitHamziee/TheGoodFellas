@@ -26,6 +26,9 @@ enum Role {
   // Read-only view of every lead (any type, any status, charge-backs included) plus an
   // append-only stream of follow-up notes per lead — retains leads, never moves them.
   RETENTION_MANAGER
+  // Payroll staff: views salary reports and adjusts monthly salary for attendance.
+  // No access to leads/sales records or the basic salary structure.
+  HR
 }
 
 // Pass/fail verdict on a QA review — see LeadReview and CallReview below. Internal
@@ -207,6 +210,11 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  // Monthly basic salary (PKR, whole rupees) for payroll; null = not on payroll.
+  basicSalary       Int?
+  attendanceRecords AttendanceRecord[]
+  salaryAdjustments SalaryAdjustment[] @relation("SalaryAdjustmentUser")
+
   // Per-plan lead cost (USD) this CLIENT pays — set at account creation, editable after.
   // Meaningless for other roles; left null for them. Four fixed columns rather than a
   // separate pricing table since PlanType is a fixed 4-value set, not admin-configurable.
@@ -220,7 +228,7 @@ model User {
   minimumPremium Int?
   // Oldest customer age this client will take on a lead — CLIENT accounts only. Shown on the
   // State Sheet since leads are sold against it.
-  maxAge Int?
+  maxAge         Int?
 
   // CLIENT accounts only — whether this client can take payment via online bank transfer.
   // Checkbox at account creation; filterable on the State Sheet.
@@ -244,25 +252,26 @@ model User {
   buyerCarriers BuyerCarrier[]
   statePlans    ClientStateCarrierPlan[]
 
-  submittedLeads       Lead[]        @relation("JuniorCloserLeads")
-  closerLeads          Lead[]        @relation("CloserLeads")
-  clientLeads          Lead[]        @relation("ClientLeads")
-  retentionLeads       Lead[]        @relation("RetentionLeads")
-  callbackLeads        Lead[]        @relation("CallbackLeads")
-  suggestedClientLeads Lead[]        @relation("SuggestedClientLeads")
-  clientChargeBacks    ChargeBack[]  @relation("ClientChargeBacks")
+  submittedLeads       Lead[]             @relation("JuniorCloserLeads")
+  closerLeads          Lead[]             @relation("CloserLeads")
+  clientLeads          Lead[]             @relation("ClientLeads")
+  retentionLeads       Lead[]             @relation("RetentionLeads")
+  callbackLeads        Lead[]             @relation("CallbackLeads")
+  suggestedClientLeads Lead[]             @relation("SuggestedClientLeads")
+  clientChargeBacks    ChargeBack[]       @relation("ClientChargeBacks")
   leadNotes            LeadNote[]
   chatMessages         ChatMessage[]
   chatReads            ChatRead[]
-  chatGroupsCreated    ChatGroup[]       @relation("ChatGroupCreator")
+  chatGroupsCreated    ChatGroup[]        @relation("ChatGroupCreator")
   chatGroupMemberships ChatGroupMember[]
   chatRoomOverrides    ChatRoomOverride[]
   notifications        Notification[]
   leadReviews          LeadReview[]
-  callReviewsGiven     CallReview[]  @relation("CallReviewsGiven")
-  callReviewsReceived  CallReview[]  @relation("CallReviewsReceived")
+  callReviewsGiven     CallReview[]       @relation("CallReviewsGiven")
+  callReviewsReceived  CallReview[]       @relation("CallReviewsReceived")
 
   @@index([role])
+  bonusPayoutsMade BonusPayout[] @relation("BonusPayoutPaidBy")
 }
 
 // Per (client, state) subset of that client's carrier roster (User.carriers) available in
@@ -300,17 +309,17 @@ model ClientStateCarrierPlan {
 }
 
 model Lead {
-  id                String  @id @default(cuid())
+  id                  String    @id @default(cuid())
   // Null when a Closer creates the lead from scratch (self- or AI-sourced calls) —
   // no Junior Closer was ever involved.
-  juniorCloserId    String?
+  juniorCloserId      String?
   // Null for a CPL lead — CPL skips the Closer step entirely, forever.
-  closerId          String?
-  clientId          String?
-  externalClientId  String?
+  closerId            String?
+  clientId            String?
+  externalClientId    String?
   // Set only for RETENTION leads — who Admin handed a form-submitted lead to. Null while an
   // imported lead is still sitting unassigned in the admin retention-import queue.
-  retentionId       String?
+  retentionId         String?
   // When Admin last handed this lead to retentionId. For RETENTION_EXCLUSIVE_HOURS after it,
   // only that person sees the lead in the shared queue (see lead.service.ts). Null on leads
   // a Retention person created themselves or assigned before this existed — no window.
@@ -323,12 +332,12 @@ model Lead {
   callbackAt          DateTime?
   // Set only for RETENTION leads pulled in by the Google Sheet sync — a hash of name + phone +
   // DOB, so re-reading the same sheet row never creates the lead twice.
-  sheetKey          String?       @unique
+  sheetKey            String?   @unique
   // Non-binding hint a Closer or Retention person can set on a lead they build/enrich
   // themselves — "I think this fits Client X" — so Admin has a heads-up in the queue.
   // Never gates or performs the actual assignment; Admin still explicitly assigns via
   // assignLeadToClient, which can pick a different client entirely.
-  suggestedClientId String?
+  suggestedClientId   String?
 
   // CPA = today's pipeline. CPL leads never leave this default field set — no
   // enrichment step exists for them, not even Admin fills in Closer-only fields.
@@ -397,21 +406,21 @@ model Lead {
   initialDraftSchedule String?
   futureDraftDate      DateTime?
   futureDraftSchedule  String?
-  payer               PayerType?
+  payer                PayerType?
   // Bank account vs card — gates which of the two field groups below applies.
-  paymentMethod       PaymentMethod?
-  bankName            String? // Payer = SELF
-  accountTitle        String? // both
-  payerSocial         String? // Payer = SOMEONE_ELSE
-  accountType         AccountType?
-  accountOwnership    AccountOwnership?
+  paymentMethod        PaymentMethod?
+  bankName             String? // Payer = SELF
+  accountTitle         String? // both
+  payerSocial          String? // Payer = SOMEONE_ELSE
+  accountType          AccountType?
+  accountOwnership     AccountOwnership?
   // State the bank account was opened in — not necessarily the customer's current state.
-  accountOpeningState String?
-  routingNumber       String?
-  accountNumber       String?
-  cardType            CardType?
-  cardNumber          String?
-  cardExpiry          String? // MM/YY
+  accountOpeningState  String?
+  routingNumber        String?
+  accountNumber        String?
+  cardType             CardType?
+  cardNumber           String?
+  cardExpiry           String? // MM/YY
 
   closerNotes String?
 
@@ -427,7 +436,7 @@ model Lead {
   // closer. Kept separate from rejectionReason, which is the client's reason for
   // refusing a lead — different author, different audience, and a lead can carry both.
   returnReason    String?
-  paymentStatus   PaymentStatus @default(UNPAID)
+  paymentStatus   PaymentStatus    @default(UNPAID)
   // Admin's free-form tracking label, settable at any point in the lifecycle on any lead type.
   // Null until the admin picks one. Never gates or changes `status` or `paymentStatus`.
   adminStatus     LeadAdminStatus?
@@ -440,14 +449,14 @@ model Lead {
   // record a PKR figure. See IncomePayment below.
   incomePaymentId String?
 
-  status    LeadStatus @default(NEW)
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  status      LeadStatus @default(NEW)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
   // When the lead last reached the admin (any transition into SUBMITTED). Starts the admin's
   // waiting-age clock; null on leads that predate it, which fall back to createdAt.
   submittedAt DateTime?
 
-  juniorCloser    User?        @relation("JuniorCloserLeads", fields: [juniorCloserId], references: [id], onDelete: Cascade)
+  juniorCloser    User?           @relation("JuniorCloserLeads", fields: [juniorCloserId], references: [id], onDelete: Cascade)
   closer          User?           @relation("CloserLeads", fields: [closerId], references: [id], onDelete: Cascade)
   client          User?           @relation("ClientLeads", fields: [clientId], references: [id], onDelete: SetNull)
   externalClient  ExternalClient? @relation("ExternalClientLeads", fields: [externalClientId], references: [id], onDelete: SetNull)
@@ -587,11 +596,11 @@ model LeadEvent {
 // any number of notes over its life (one now, another two months later) and each keeps its own
 // author and timestamp, so there is no edit/delete — the stream is the record.
 model LeadNote {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   leadId    String
   authorId  String
   body      String
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
   /// Set when the author edits the text; null if never edited.
   editedAt  DateTime?
 
@@ -607,14 +616,14 @@ model LeadNote {
 // history survives. Mirrors IncomePayment's shape (pkrAmount + createdAt) so the
 // analytics page can report real PKR figures, not just counts.
 model ChargeBack {
-  id        String   @id @default(cuid())
-  leadId    String
-  clientId  String
-  pkrAmount Int
-  reason    String
+  id          String   @id @default(cuid())
+  leadId      String
+  clientId    String
+  pkrAmount   Int
+  reason      String
   // Which draft the charge-back hit, 1st..12th. Null on rows that predate the field.
   chargeMonth Int?
-  createdAt DateTime @default(now())
+  createdAt   DateTime @default(now())
 
   lead   Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
   client User @relation("ClientChargeBacks", fields: [clientId], references: [id], onDelete: Cascade)
@@ -643,18 +652,52 @@ model Expense {
 // approvals, then a flat per-lead rate by plan for every approval past the threshold.
 // Keyed by role so other roles can get their own rules later; only RETENTION is wired up.
 model BonusConfig {
-  role             Role @id
-  monthlyThreshold Int  @default(15)
-  monthlyBase      Int  @default(0)
-  daily2           Int  @default(1000)
-  daily3           Int  @default(4000)
-  daily4           Int  @default(6000)
-  daily5           Int  @default(10000)
-  daily6           Int  @default(12000)
-  levelRate        Int  @default(10000)
-  gradedRate       Int  @default(5000)
-  giRate           Int  @default(2000)
+  role             Role     @id
+  monthlyThreshold Int      @default(15)
+  monthlyBase      Int      @default(0)
+  daily2           Int      @default(1000)
+  daily3           Int      @default(4000)
+  daily4           Int      @default(6000)
+  daily5           Int      @default(8000)
+  daily6           Int      @default(12000)
+  levelRate        Int      @default(10000)
+  gradedRate       Int      @default(5000)
+  modifiedRate     Int      @default(5000)
+  giRate           Int      @default(2000)
   updatedAt        DateTime @updatedAt
+}
+
+// Daily-tier prices for one specific day (e.g. a "9k on 3 sales" day). Replaces the role's standing
+// daily2..daily6 for that day only; every other day keeps BonusConfig.
+model BonusDayRule {
+  id        String   @id @default(cuid())
+  role      Role
+  day       String
+  daily2    Int
+  daily3    Int
+  daily4    Int
+  daily5    Int
+  daily6    Int
+  updatedAt DateTime @updatedAt
+
+  @@unique([role, day])
+  @@index([role, day])
+}
+
+// A weekly bonus handed over: one row per person per payout Thursday. `amount` is what was paid
+// (recomputed server-side at that moment), so later rule changes never rewrite history.
+model BonusPayout {
+  id        String   @id @default(cuid())
+  role      Role
+  userId    String
+  payoutDay String
+  amount    Int
+  paidById  String
+  paidBy    User     @relation("BonusPayoutPaidBy", fields: [paidById], references: [id])
+  paidAt    DateTime @default(now())
+
+  @@unique([role, userId, payoutDay])
+  @@index([role, payoutDay])
 }
 
 // Admin-managed roster of office IPs allowed to use the app. ADMIN and CLIENT accounts
@@ -750,9 +793,9 @@ model ChatMessage {
 
 // Read cursor per person per room — drives the unread badge in the sidebar.
 model ChatRead {
-  userId     String
-  room       String
-  lastReadAt DateTime @default(now())
+  userId          String
+  room            String
+  lastReadAt      DateTime  @default(now())
   // Last time this person's app was reachable for the room — drives the "delivered" ticks.
   // A delivery-only row keeps lastReadAt at the epoch, so nothing counts as read.
   lastDeliveredAt DateTime?
@@ -862,4 +905,131 @@ model Carrier {
   notes              String   @default("")
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
+}
+
+// One attendance exception per employee per day � a day with no row means present on time.
+enum AttendanceType {
+  LATE
+  FULL_LEAVE
+  HALF_LEAVE
+  // Logged in on time. Written automatically at first login; never counts against pay.
+  PRESENT
+}
+
+model AttendanceRecord {
+  id          String         @id @default(cuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day         String // yyyy-mm-dd
+  type        AttendanceType
+  minutesLate Int? // LATE only
+  note        String?
+  // First login of the day (PRESENT / LATE rows written automatically).
+  loginAt     DateTime?
+  // true = written by the login hook or the absence sweep; any HR edit clears it.
+  auto        Boolean        @default(false)
+  createdById String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([userId, day])
+  @@index([day])
+}
+
+// A single date that breaks the weekly pattern: a working Saturday (working = true) or an
+// extra day off (working = false). A date with no row follows AttendancePolicy.weeklyOffDays.
+model WorkdayOverride {
+  day         String   @id // yyyy-mm-dd
+  working     Boolean
+  note        String?
+  createdById String?
+  createdAt   DateTime @default(now())
+}
+
+// Singleton row (id = "default"): every attendance / deduction rule is editable here.
+// Free allowances: the employee gets the more favourable of the two alternatives
+// (one full day OR one half day; three short lates OR one long late).
+model AttendancePolicy {
+  id String @id @default("default")
+
+  freeFullDays Int @default(1)
+  freeHalfDays Int @default(1)
+
+  lateShortCount      Int @default(3)
+  lateShortMaxMinutes Int @default(10) // each of those must be under this
+  lateLongCount       Int @default(1)
+  lateLongMaxMinutes  Int @default(30) // that one may be up to this
+
+  // A late login only costs money past this many minutes; EXCESS charges only the minutes
+  // beyond it, FULL charges all of the late minutes.
+  lateDeductThresholdMinutes Int    @default(4)
+  lateDeductBasis            String @default("FULL")
+  shiftHours                 Int    @default(10)
+  salaryMonthDays            Int    @default(30)
+
+  // Automatic attendance: company-wide shift start (HH:MM, Pakistan time) that first logins
+  // are measured against, and the weekdays nobody is expected in (0 = Sunday ... 6 = Saturday).
+  shiftStart          String  @default("07:00")
+  weeklyOffDays       String  @default("0")
+  // Last day (yyyy-mm-dd) the absence sweep has already covered.
+  absenceSweptThrough String?
+
+  // Punctuality penalty � fires if ANY enabled (value > 0) condition is met.
+  punctUnpaidDays        Int    @default(2)
+  punctHalfDays          Int    @default(2)
+  punctLateCount         Int    @default(3) // more than this many late logins
+  punctSingleLateMinutes Int    @default(30) // any single late over this
+  punctPenaltyType       String @default("FIXED") // FIXED (PKR) or PERCENT (of basic)
+  punctPenaltyValue      Int    @default(0)
+
+  updatedAt DateTime @updatedAt
+}
+
+// A monthly report frozen once its report-ready date arrives (1st of the following month), so
+// later edits to rates, attendance policy or salaries never rewrite what was already reported.
+// kind: 'SALARY' or 'BONUS:<ROLE>'. Admin can delete one to regenerate it.
+model PayrollSnapshot {
+  id        String   @id @default(cuid())
+  kind      String
+  month     String
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@unique([kind, month])
+}
+
+// Who changed what, when: one row per manual change to salary, attendance, payroll policy,
+// bonus rules or an account's role. actorName is copied so the row survives a rename/delete.
+model ActivityLog {
+  id          String   @id @default(cuid())
+  actorId     String?
+  actorName   String
+  action      String // e.g. SALARY_SET, POLICY_UPDATED, ATTENDANCE_SAVED
+  entity      String // SALARY | POLICY | ATTENDANCE | CALENDAR | BONUS_RULES | BONUS_DAY_RULE | ROLE | ADJUSTMENT
+  entityId    String?
+  entityLabel String? // human label, e.g. the employee's name
+  previous    Json?
+  updated     Json?
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, createdAt])
+}
+
+// A signed manual correction (PKR) on one employee's basic salary for one month, with the
+// reason. Positive adds to what is payable, negative deducts. Applied on top of the report,
+// frozen or live, so adding one never requires reopening the month.
+model SalaryAdjustment {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation("SalaryAdjustmentUser", fields: [userId], references: [id], onDelete: Cascade)
+  month       String // yyyy-mm
+  amount      Int
+  reason      String
+  createdById String?
+  createdBy   String // name of the person who made it
+  createdAt   DateTime @default(now())
+
+  @@index([month, userId])
 }

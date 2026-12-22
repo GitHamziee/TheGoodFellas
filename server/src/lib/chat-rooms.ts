@@ -48,6 +48,7 @@ export function roomsFor(role: Role): ChatRoom[] {
     case "QA_RETENTION":
       return ["QA_RETENTION_STAFF", "QA_RETENTION_MANAGERS", "QA_RETENTION_ADMINS"];
     case "CLIENT":
+    case "HR":
     case "QA_JUNIOR_CLOSER":
     case "QA_CLOSER":
       return [];
@@ -97,6 +98,7 @@ const ALL_ROLES: Role[] = [
   "RETENTION",
   "MANAGER",
   "RETENTION_MANAGER",
+  "HR",
 ];
 
 /** Roles whose built-in rule includes this channel. */

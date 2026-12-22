@@ -129,6 +129,8 @@ export class AuthService {
         return '/manager/dashboard';
       case 'RETENTION_MANAGER':
         return '/retention-manager/queue';
+      case 'HR':
+        return '/hr/payroll';
     }
   }
 }

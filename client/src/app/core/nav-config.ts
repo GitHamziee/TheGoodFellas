@@ -94,6 +94,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { label: 'New Lead', path: '/junior/submit-lead', icon: 'send' },
     { label: 'Sent Back to Me', path: '/junior/returned', icon: 'returned' },
     { label: 'My Lead History', path: '/junior/my-leads', icon: 'history' },
+    { label: 'My Bonus', path: '/junior/bonus', icon: 'expenses' },
     { label: 'Team Chat', path: '/junior/chat', icon: 'chat', badge: 'chat' },
   ],
   CLOSER: [
@@ -105,6 +106,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
       { label: 'Drafts', path: '/closer/drafts' },
       { label: 'Lead History', path: '/closer/history' },
     ]),
+    { label: 'My Bonus', path: '/closer/bonus', icon: 'expenses' },
     resources('/closer'),
     { label: 'Team Chat', path: '/closer/chat', icon: 'chat', badge: 'chat' },
   ],
@@ -126,6 +128,15 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     group('Money', 'expenses', [
       { label: 'Expenses', path: '/admin/expenses' },
       { label: 'Charge Backs', path: '/admin/charge-backs' },
+    ]),
+    group('Payroll', 'expenses', [
+      { label: 'Salary Sheet', path: '/admin/salary-sheet' },
+      { label: 'Salary Report', path: '/admin/payroll' },
+      { label: 'Bonus Payouts', path: '/admin/bonuses' },
+      { label: 'Bonus Rules', path: '/admin/bonus-rules' },
+      { label: 'Attendance', path: '/admin/attendance' },
+      { label: 'Attendance Policy', path: '/admin/attendance-policy' },
+      { label: 'Activity Log', path: '/admin/activity-log' },
     ]),
     analyticsTabs('/admin'),
     qaTabs('/admin'),
@@ -152,6 +163,14 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
       { label: 'Team', path: '/manager/team' },
       { label: 'Buyers', path: '/manager/clients' },
       { label: 'External Buyers', path: '/manager/external-clients' },
+    ]),
+    group('Payroll', 'expenses', [
+      { label: 'Salary Sheet', path: '/manager/salary-sheet' },
+      { label: 'Salary Report', path: '/manager/payroll' },
+      { label: 'Bonus Payouts', path: '/manager/bonuses' },
+      { label: 'Attendance', path: '/manager/attendance' },
+      { label: 'Attendance Policy', path: '/manager/attendance-policy' },
+      { label: 'Activity Log', path: '/manager/activity-log' },
     ]),
     analyticsTabs('/manager'),
     qaTabs('/manager'),
@@ -214,11 +233,22 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     ]),
     { label: 'Team Chat', path: '/retention-manager/chat', icon: 'chat', badge: 'chat' },
   ],
+  // Salary reports and attendance-based adjustments — no lead/sales access.
+  HR: [
+    { label: 'Team', path: '/hr/team', icon: 'users' },
+    { label: 'Salary Sheet', path: '/hr/salary-sheet', icon: 'expenses' },
+    { label: 'Salary Report', path: '/hr/payroll', icon: 'expenses' },
+    { label: 'Bonus Payouts', path: '/hr/bonuses', icon: 'expenses' },
+    { label: 'Attendance', path: '/hr/attendance', icon: 'briefcase' },
+    { label: 'Attendance Policy', path: '/hr/attendance-policy', icon: 'settings' },
+    { label: 'Activity Log', path: '/hr/activity-log', icon: 'briefcase' },
+  ],
   RETENTION: [
     { label: 'Dashboard', path: '/retention/dashboard', icon: 'dashboard' },
     { label: 'New Lead', path: '/retention/new-lead', icon: 'send' },
     { label: 'Leads', path: '/retention/leads', icon: 'queue' },
     { label: 'History', path: '/retention/history', icon: 'analytics' },
+    { label: 'My Bonus', path: '/retention/bonus', icon: 'expenses' },
     group('Resources', 'toolkit', [
       { label: 'Buyers', path: '/retention/buyers' },
       { label: 'State Sheet', path: '/retention/state-sheet' },
@@ -239,4 +269,5 @@ export const ROLE_LABEL: Record<Role, string> = {
   RETENTION: 'Retention',
   MANAGER: 'Manager',
   RETENTION_MANAGER: 'Retention Manager',
+  HR: 'HR',
 };

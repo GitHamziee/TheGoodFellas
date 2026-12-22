@@ -124,9 +124,10 @@ export async function listClientCoverage() {
   }));
 }
 
-export async function listUsers(role?: Role) {
+/** `employeesOnly` (HR): leave out buyer (CLIENT) and ADMIN accounts — HR works the staff roster only. */
+export async function listUsers(role?: Role, employeesOnly = false) {
   return prisma.user.findMany({
-    where: role ? { role } : undefined,
+    where: { ...(role ? { role } : {}), ...(employeesOnly ? { role: role && role !== "CLIENT" && role !== "ADMIN" ? role : { notIn: ["CLIENT", "ADMIN"] } } : {}) },
     select: PUBLIC_SELECT,
     orderBy: { createdAt: "desc" },
   });

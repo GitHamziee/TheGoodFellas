@@ -5,29 +5,19 @@
       <span>{{ loading() ? '–' : team().length }} members</span>
     </div>
     <div class="team-actions">
-      @if (tab() === 'accounts' || !canSeeBonuses()) {
-        <app-search-box
-          [value]="view.search()"
-          placeholder="Search name, email, or phone"
-          (valueChange)="view.setSearch($event)"
-        />
+      <app-search-box
+        [value]="view.search()"
+        placeholder="Search name, email, or phone"
+        (valueChange)="view.setSearch($event)"
+      />
+      @if (!isHr()) {
+        <button type="button" class="btn" (click)="openCreate()">
+          <svg lucideUserPlus></svg> New account
+        </button>
       }
-      <button type="button" class="btn" (click)="openCreate()">
-        <svg lucideUserPlus></svg> New account
-      </button>
     </div>
   </header>
 
-  @if (canSeeBonuses()) {
-    <div class="pills team-tabs">
-      <button type="button" class="pill" [class.active]="tab() === 'accounts'" (click)="tab.set('accounts')">Accounts</button>
-      <button type="button" class="pill" [class.active]="tab() === 'bonuses'" (click)="tab.set('bonuses')">Bonuses</button>
-    </div>
-  }
-
-  @if (tab() === 'bonuses' && canSeeBonuses()) {
-    <app-team-bonuses />
-  } @else {
     @if (error() && !showCreate() && !selected()) {
       <div class="error">{{ error() }}</div>
     }
@@ -116,7 +106,6 @@
         }
       </div>
     </div>
-  }
 </div>
 
 <!-- Create account -->
@@ -196,6 +185,7 @@
       </div>
     </div>
 
+    @if (!isHr()) {
     <div class="section">
       <h4 class="section-title">Role</h4>
 
@@ -234,6 +224,25 @@
       }
     </div>
 
+    }
+
+    @if (salaryLoaded()) {
+      <div class="section">
+        <h4 class="section-title">Monthly salary (PKR)</h4>
+        <div class="pills" style="align-items: center;">
+          <input type="number" min="0" step="1" placeholder="Not set" [(ngModel)]="salaryDraft" name="salary" (keydown.enter)="saveSalary()" />
+          <button type="button" class="btn" [disabled]="savingSalary()" (click)="saveSalary()">
+            @if (savingSalary()) {
+              <span class="spinner"></span> Saving…
+            } @else {
+              Save salary
+            }
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (!isHr()) {
     <div class="section">
       <h4 class="section-title">Password</h4>
 
@@ -254,6 +263,8 @@
         </label>
       }
     </div>
+
+    }
 
     <div footer>
       @if (pendingRole()) {
