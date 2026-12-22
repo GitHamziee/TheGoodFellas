@@ -1,13 +1,15 @@
 <div class="page">
   <app-page-hero
     [eyebrow]="hrSide() ? 'People' : 'Front Desk'"
-    title="Interview Sheet"
+    [title]="history ? 'Interview History' : 'Interview Sheet'"
     tone="steel"
-    [count]="loading() ? '–' : candidates().length"
-    countLabel="candidates"
+    [count]="loading() ? '–' : shown().length"
+    [countLabel]="history ? 'forms submitted' : 'candidates'"
   >
     <svg lucideClipboardCheck></svg>
-    <button type="button" class="btn" (click)="openNew()"><svg lucideUserPlus></svg> New Candidate</button>
+    @if (!history) {
+      <button type="button" class="btn" (click)="openNew()"><svg lucideUserPlus></svg> New Candidate</button>
+    }
   </app-page-hero>
 
   @if (error() && !editing()) {
@@ -15,11 +17,19 @@
   }
 
   <div class="toolbar">
+    @if (history) {
+      <div class="ih-nav">
+        <button type="button" (click)="shift(-1)" aria-label="Previous month">‹</button>
+        <span>{{ monthName() }}</span>
+        <button type="button" [disabled]="month() >= thisMonth" (click)="shift(1)" aria-label="Next month">›</button>
+      </div>
+    }
     <app-search-box
       [value]="view.search()"
       placeholder="Search by SR#, name, phone, CNIC, designation…"
       (valueChange)="view.setSearch($event)"
     />
+    @if (showStages()) {
     <div class="pills">
       <button type="button" class="pill" [class.active]="view.status() === ''" (click)="view.setStatus('')">
         All <span class="n">{{ stageCounts()[''] }}</span>
@@ -30,13 +40,14 @@
         </button>
       }
     </div>
+    }
   </div>
 
   <div class="card card--flush">
     @if (loading()) {
       <app-skeleton-rows [count]="8" />
     } @else if (view.total() === 0) {
-      <app-empty-state [title]="view.isFiltered() ? 'No candidates match' : 'No candidates yet'">
+      <app-empty-state [title]="view.isFiltered() ? 'No candidates match' : history ? 'No forms submitted this month' : 'No candidates waiting for HR'">
         <svg lucideClipboardCheck></svg>
       </app-empty-state>
     } @else {

@@ -16,6 +16,12 @@ export class InterviewService {
     return res.data.candidates;
   }
 
+  /** Forms the caller submitted — the Interview History page. */
+  async mine(): Promise<InterviewCandidate[]> {
+    const res = await firstValueFrom(this.http.get<ApiSuccess<{ candidates: InterviewCandidate[] }>>(`${BASE}/mine`));
+    return res.data.candidates;
+  }
+
   async nextSrNo(): Promise<number> {
     const res = await firstValueFrom(this.http.get<ApiSuccess<{ srNo: number }>>(`${BASE}/next-sr`));
     return res.data.srNo;

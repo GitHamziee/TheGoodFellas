@@ -300,6 +300,40 @@ export async function listActivity(query: { entity?: unknown; month?: unknown; t
   return { data: { entries } };
 }
 
+export type MyAttendanceEntry = {
+  id: string;
+  action: string;
+  employee: string;
+  day: string | null;
+  previous: unknown;
+  updated: unknown;
+  reason: string | null;
+  createdAt: Date;
+};
+
+/**
+ * The attendance entries one person added, edited or deleted in a month (by when they did it),
+ * newest first — the Receptionist's own history. Read from the activity log, so it carries
+ * attendance type / minutes late / note only, never pay.
+ */
+export async function myAttendanceActivity(actorId: string, monthInput: unknown): Promise<ServiceResult<{ month: string; entries: MyAttendanceEntry[] }>> {
+  const month = monthOf(monthInput);
+  if (!month) return { error: 'month must be yyyy-mm', status: 400 };
+  const [y, m] = month.split('-').map(Number);
+  const rows = await prisma.activityLog.findMany({
+    where: { actorId, entity: 'ATTENDANCE', createdAt: { gte: new Date(Date.UTC(y, m - 1, 1)), lt: new Date(Date.UTC(y, m, 1)) } },
+    orderBy: { createdAt: 'desc' },
+    take: 1000,
+    select: { id: true, action: true, entityLabel: true, previous: true, updated: true, reason: true, createdAt: true },
+  });
+  const entries = rows.map(({ entityLabel, ...r }) => {
+    // entityLabel is "<employee name> · <yyyy-mm-dd>" (see saveRecord / deleteRecord).
+    const at = entityLabel?.lastIndexOf(' · ') ?? -1;
+    return { ...r, employee: at >= 0 ? entityLabel!.slice(0, at) : (entityLabel ?? '—'), day: at >= 0 ? entityLabel!.slice(at + 3) : null };
+  });
+  return { data: { month, entries } };
+}
+
 export const reopenMonthReport = (month: unknown) => reopenSnapshot('SALARY', month);
 
 export type SalarySheetRow = {

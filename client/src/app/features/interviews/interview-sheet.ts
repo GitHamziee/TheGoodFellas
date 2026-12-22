@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { LucideClipboardCheck, LucideSave, LucideSend, LucideTrash2, LucideUserPlus } from '@lucide/angular';
 import { AuthService } from '../../core/services/auth.service';
@@ -12,6 +13,7 @@ import {
 } from '../../core/models/interview.model';
 import { createListView } from '../../core/list-view';
 import { formatDate } from '../../core/format-utils';
+import { currentMonth, shiftMonth } from '../../core/bonus-utils';
 import { highlightFromQuery } from '../../core/highlight';
 import { isSilentReload, reloadOnChange } from '../../core/live-reload';
 import { apiErrorMessage } from '../../core/api';
@@ -77,6 +79,10 @@ function today(): string {
     .seg { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .seg .pill { border: 1px solid var(--gray-200); }
     .nowrap { white-space: nowrap; }
+    .ih-nav { display: inline-flex; align-items: center; gap: 0.25rem; background: var(--surface-muted); border: 1px solid var(--border); border-radius: 999px; padding: 0.2rem; }
+    .ih-nav button { border: 0; background: transparent; width: 1.9rem; height: 1.9rem; border-radius: 999px; cursor: pointer; font-weight: 700; color: var(--text); }
+    .ih-nav button:disabled { opacity: 0.3; cursor: default; }
+    .ih-nav span { min-width: 7.5rem; text-align: center; font-weight: 700; font-size: 0.88rem; }
     .sr { font-variant-numeric: tabular-nums; font-weight: 700; }
     .feedback { max-width: 18rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   `,
@@ -85,6 +91,15 @@ export class InterviewSheet implements OnInit {
   private readonly liveReload = reloadOnChange(() => this.refresh());
   private readonly interviews = inject(InterviewService);
   private readonly auth = inject(AuthService);
+
+  /** Interview History (route data `history: true`): the forms this person submitted, by month. */
+  readonly history = inject(ActivatedRoute).snapshot.data['history'] === true;
+  readonly thisMonth = currentMonth();
+  readonly month = signal(this.thisMonth);
+  readonly monthName = computed(() => {
+    const [y, m] = this.month().split('-').map(Number);
+    return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  });
 
   readonly candidates = signal<InterviewCandidate[]>([]);
   readonly loading = signal(true);
@@ -107,13 +122,25 @@ export class InterviewSheet implements OnInit {
     return !this.hrSide() && row !== null && row !== 'new' && row.stage !== 'SUBMITTED';
   });
 
+  /**
+   * What the list shows. History: this month's own forms. The Receptionist's sheet: only forms
+   * still waiting for HR (the rest live in their history). HR / Admin / Manager: everything.
+   */
+  readonly shown = computed(() => {
+    const rows = this.candidates();
+    if (this.history) return rows.filter((c) => c.submissionDate.startsWith(this.month()));
+    return this.hrSide() ? rows : rows.filter((c) => c.stage === 'SUBMITTED');
+  });
+  /** Stage pills are pointless on the Receptionist's sheet, where every row is Submitted. */
+  readonly showStages = computed(() => this.history || this.hrSide());
+
   readonly stageLabel = STAGE_LABEL;
   readonly stageBadge = STAGE_BADGE;
   readonly date = (iso: string | null | undefined) => formatDate(day(iso) || null);
   readonly stages: CandidateStage[] = ['SUBMITTED', 'INTERVIEWED', 'SELECTED', 'REJECTED', 'JOINED'];
 
   readonly view = createListView<InterviewCandidate>({
-    source: this.candidates,
+    source: this.shown,
     searchFields: (c) => [String(c.srNo), c.name, c.phone, c.cnic, c.designation, c.reference],
     statusOf: (c) => c.stage,
     sorters: {
@@ -127,8 +154,8 @@ export class InterviewSheet implements OnInit {
   });
 
   readonly stageCounts = computed(() => {
-    const counts: Record<string, number> = { '': this.candidates().length, SUBMITTED: 0, INTERVIEWED: 0, SELECTED: 0, REJECTED: 0, JOINED: 0 };
-    for (const c of this.candidates()) counts[c.stage]++;
+    const counts: Record<string, number> = { '': this.shown().length, SUBMITTED: 0, INTERVIEWED: 0, SELECTED: 0, REJECTED: 0, JOINED: 0 };
+    for (const c of this.shown()) counts[c.stage]++;
     return counts;
   });
 
@@ -144,12 +171,17 @@ export class InterviewSheet implements OnInit {
   async refresh(): Promise<void> {
     if (!isSilentReload()) this.loading.set(true);
     try {
-      this.candidates.set(await this.interviews.list());
+      this.candidates.set(await (this.history ? this.interviews.mine() : this.interviews.list()));
     } catch {
-      this.error.set('Could not load the Interview Sheet. Refresh to try again.');
+      this.error.set(`Could not load the Interview ${this.history ? 'History' : 'Sheet'}. Refresh to try again.`);
     } finally {
       this.loading.set(false);
     }
+  }
+
+  shift(by: number): void {
+    this.month.set(shiftMonth(this.month(), by));
+    this.view.page.set(1);
   }
 
   sortArrow(key: string): string {

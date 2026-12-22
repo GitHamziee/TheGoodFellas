@@ -11,6 +11,7 @@ router.use(authenticate);
 const attendance = requireRole('ADMIN', 'MANAGER', 'HR', 'RECEPTIONIST');
 router.get('/roster', attendance, asyncHandler(async (req, res) => sendResult(res, await payroll.attendanceRoster(req.query.month))));
 router.get('/calendar', attendance, asyncHandler(async (req, res) => sendResult(res, await payroll.listCalendar(req.query.month))));
+router.get('/attendance/mine', attendance, asyncHandler(async (req, res) => sendResult(res, await payroll.myAttendanceActivity(req.user!.id, req.query.month))));
 router.get('/attendance', attendance, asyncHandler(async (req, res) => sendResult(res, await payroll.listRecords(req.query.month))));
 router.put('/attendance', attendance, asyncHandler(async (req, res) => sendResult(res, await payroll.saveRecord(req.body ?? {}, req.user!.id), 'Attendance saved')));
 router.delete('/attendance/:id', attendance, asyncHandler(async (req, res) => sendResult(res, await payroll.deleteRecord(String(req.params.id), req.user!.id, req.body?.reason))));

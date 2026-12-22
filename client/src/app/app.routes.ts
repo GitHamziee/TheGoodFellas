@@ -325,6 +325,10 @@ export const routes: Routes = [
         path: 'bonuses',
         loadComponent: () => import('./features/admin/bonuses/bonuses').then((m) => m.AdminBonuses),
       },
+      {
+        path: 'bonus-rules',
+        loadComponent: () => import('./features/admin/bonus-rules/bonus-rules').then((m) => m.AdminBonusRules),
+      },
       { path: 'salary-sheet', redirectTo: 'payroll' },
       {
         path: 'payroll',
@@ -813,6 +817,15 @@ export const routes: Routes = [
       {
         path: 'attendance',
         loadComponent: () => import('./features/payroll/attendance').then((m) => m.PayrollAttendance),
+      },
+      {
+        path: 'interview-history',
+        data: { history: true },
+        loadComponent: () => import('./features/interviews/interview-sheet').then((m) => m.InterviewSheet),
+      },
+      {
+        path: 'attendance-history',
+        loadComponent: () => import('./features/payroll/attendance-history').then((m) => m.AttendanceHistory),
       },
       { path: '**', redirectTo: 'interviews' },
     ],

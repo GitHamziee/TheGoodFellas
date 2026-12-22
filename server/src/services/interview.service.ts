@@ -40,8 +40,9 @@ function toView(row: InterviewCandidate, role: Role): IntakeView | (InterviewCan
 
 const srTaken = (err: unknown) => err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002';
 
-export async function listCandidates(actor: Actor) {
-  const rows = await prisma.interviewCandidate.findMany({ orderBy: { srNo: 'desc' } });
+/** `mine` = only the forms this person submitted (the Interview History page). */
+export async function listCandidates(actor: Actor, mine = false) {
+  const rows = await prisma.interviewCandidate.findMany({ where: mine ? { submittedById: actor.id } : {}, orderBy: { srNo: 'desc' } });
   return { candidates: rows.map((r) => toView(r, actor.role)) };
 }
 

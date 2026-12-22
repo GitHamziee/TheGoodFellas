@@ -4,7 +4,7 @@ import { BONUS_SLUGS, BonusRules, DayRule, BonusService, BonusSlug } from '../..
 import { apiErrorMessage } from '../../../core/api';
 import { toastNotice } from '../../../core/toast-notice';
 
-/** Admin-only: the rates and tiers each sales role's bonus is calculated from. */
+/** Admin and Manager: the rates and tiers each sales role's bonus is calculated from. */
 @Component({
   selector: 'app-admin-bonus-rules',
   imports: [FormsModule],

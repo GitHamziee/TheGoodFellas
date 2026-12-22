@@ -13,6 +13,8 @@ const actor = (req: Request) => ({ id: req.user!.id, role: req.user!.role });
 
 router.get('/', asyncHandler(async (req, res) => apiSuccess(res, await interviews.listCandidates(actor(req)))));
 
+router.get('/mine', asyncHandler(async (req, res) => apiSuccess(res, await interviews.listCandidates(actor(req), true))));
+
 router.get('/next-sr', asyncHandler(async (_req, res) => apiSuccess(res, { srNo: await interviews.nextSrNo() })));
 
 router.post(

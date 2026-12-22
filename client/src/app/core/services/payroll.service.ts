@@ -65,6 +65,17 @@ export type PayrollRow = {
   payable: number;
 };
 
+export type MyAttendanceEntry = {
+  id: string;
+  action: string;
+  employee: string;
+  day: string | null;
+  previous: { type?: string; minutesLate?: number | null; note?: string | null; day?: string } | null;
+  updated: { type?: string; minutesLate?: number | null; note?: string | null } | null;
+  reason: string | null;
+  createdAt: string;
+};
+
 export type ActivityEntry = {
   id: string;
   actorName: string;
@@ -129,6 +140,11 @@ export class PayrollService {
   /** Attendance grid's employee list + shift settings — no pay figures (Receptionist-safe). */
   async roster(month: string): Promise<{ month: string; shiftStart: string; weeklyOffDays: string; employees: { userId: string; name: string; role: string }[] }> {
     return (await firstValueFrom(this.http.get<ApiSuccess<{ month: string; shiftStart: string; weeklyOffDays: string; employees: { userId: string; name: string; role: string }[] }>>(`${BASE}/roster`, { params: { month } }))).data;
+  }
+
+  /** Attendance entries the caller added / edited / deleted in a month. */
+  async myAttendance(month: string): Promise<MyAttendanceEntry[]> {
+    return (await firstValueFrom(this.http.get<ApiSuccess<{ entries: MyAttendanceEntry[] }>>(`${BASE}/attendance/mine`, { params: { month } }))).data.entries;
   }
 
   async records(month: string): Promise<AttendanceRow[]> {

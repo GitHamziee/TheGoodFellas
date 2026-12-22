@@ -169,6 +169,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     group('Payroll', 'expenses', [
       { label: 'Salary Report', path: '/manager/payroll' },
       { label: 'Bonus Payouts', path: '/manager/bonuses' },
+      { label: 'Bonus Rules', path: '/manager/bonus-rules' },
       { label: 'Attendance', path: '/manager/attendance' },
       { label: 'Attendance Policy', path: '/manager/attendance-policy' },
       { label: 'Activity Log', path: '/manager/activity-log' },
@@ -247,7 +248,9 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   // Enters interview candidates for HR and marks attendance — no pay figures, no leads.
   RECEPTIONIST: [
     { label: 'Interview Sheet', path: '/receptionist/interviews', icon: 'interviews' },
+    { label: 'Interview History', path: '/receptionist/interview-history', icon: 'history' },
     { label: 'Attendance', path: '/receptionist/attendance', icon: 'briefcase' },
+    { label: 'Attendance History', path: '/receptionist/attendance-history', icon: 'history' },
   ],
   RETENTION: [
     { label: 'Dashboard', path: '/retention/dashboard', icon: 'dashboard' },

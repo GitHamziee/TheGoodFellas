@@ -227,12 +227,13 @@ test.describe('J. Bonuses', () => {
     }
   });
 
-  test('Bonus Rules page: Admin sees it, HR does not and cannot save', async () => {
+  test('Bonus Rules page: Admin and Manager see it, HR does not and cannot save', async () => {
     await visit(roles.admin, '/admin/bonus-rules');
     await expect(roles.admin.page.getByRole('button', { name: 'Save' })).toBeVisible();
     for (const label of ['Level', 'Graded', 'Modified', 'GI']) await expect(roles.admin.page.locator('label', { hasText: new RegExp(`^${label}`) })).toBeVisible();
+    await visit(roles.manager, '/manager/bonus-rules');
+    await expect(roles.manager.page.getByRole('button', { name: 'Save' })).toBeVisible();
     expect((await call(hrApi, 'put', '/bonuses/retention/rules', { daily2: 1 })).status).toBe(403);
-    expect((await call(roles.manager.api, 'put', '/bonuses/retention/rules', { daily2: 1 })).status).toBe(403);
     await hr.page.goto('/hr/bonus-rules');
     await expect(hr.page).not.toHaveURL(/bonus-rules/);
   });

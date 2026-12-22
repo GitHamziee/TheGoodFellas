@@ -31,7 +31,7 @@ router.get(
   })
 );
 
-// Team-wide figures (PKR): Admin, HR and Manager read them and mark payouts paid; only Admin changes rules or reopens a month.
+// Team-wide figures (PKR): Admin, HR and Manager read them and mark payouts paid; Admin and Manager change rules; only Admin reopens a month.
 router.use(requireRole('ADMIN', 'HR', 'MANAGER'));
 
 router.get(
@@ -45,7 +45,7 @@ router.get(
 
 router.put(
   '/:slug/rules',
-  requireRole('ADMIN'),
+  requireRole('ADMIN', 'MANAGER'),
   asyncHandler(async (req, res) => sendResult(res, await bonusService.updateRules(slugRole(req.params.slug), req.body ?? {}, req.user!.id), 'Bonus rules saved'))
 );
 
@@ -61,13 +61,13 @@ router.get(
 
 router.put(
   '/:slug/day-rules',
-  requireRole('ADMIN'),
+  requireRole('ADMIN', 'MANAGER'),
   asyncHandler(async (req, res) => sendResult(res, await bonusService.saveDayRule(slugRole(req.params.slug), req.body ?? {}, req.user!.id), 'Special day saved'))
 );
 
 router.delete(
   '/:slug/day-rules/:day',
-  requireRole('ADMIN'),
+  requireRole('ADMIN', 'MANAGER'),
   asyncHandler(async (req, res) => {
     const role = slugRole(req.params.slug);
     if (!role) return apiError(res, 'Unknown role', 404);
