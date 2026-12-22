@@ -27,28 +27,25 @@ type Day = { day: string; dom: number; status: Status | null; minutesLate: numbe
     .ma-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch; }
     .ma-card { background: #fff; border: 1px solid #e4e4e7; border-radius: 16px; min-width: 0; box-sizing: border-box; }
 
-    .ma-hero { flex: 1.4 1 440px; min-width: 0; box-sizing: border-box; padding: 28px; border-radius: 16px; background: #0a0a0a; color: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
-    .ma-hero-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
-    .ma-hero h2 { font-size: 14px; font-weight: 500; color: #c9c9ce; }
-    .ma-big { margin-top: 6px; font-size: clamp(40px, 5vw, 56px); line-height: 1; font-weight: 700; letter-spacing: -0.03em; color: #e3c25f; }
-    .ma-big small { margin-left: 8px; font-size: 18px; font-weight: 600; letter-spacing: 0; color: #c9c9ce; }
-    .ma-ontime { padding: 8px 14px; border-radius: 12px; background: #1c1c1f; text-align: right; }
-    .ma-ontime b { display: block; font-size: 22px; font-weight: 700; }
-    .ma-ontime span { font-size: 12px; color: #a1a1aa; }
-    .ma-strip { display: flex; gap: 3px; height: 28px; }
-    .ma-strip > div { flex: 1 1 0; min-width: 3px; border-radius: 4px; background: #3f3f46; }
-    .ma-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 13px; color: #c9c9ce; }
-    .ma-legend span { display: flex; align-items: center; gap: 7px; }
-    .ma-legend b { color: #fff; font-weight: 600; }
-    .ma-legend i { width: 10px; height: 10px; border-radius: 3px; background: #3f3f46; }
+    .ma-hero { box-sizing: border-box; padding: 18px 28px; border-radius: 16px; background: #0a0a0a; color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; }
+    .ma-hero h2 { font-size: 13px; font-weight: 500; color: #a1a1aa; }
+    .ma-big { margin-top: 2px; font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; color: #e3c25f; }
+    .ma-hero-stats { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 0; }
+    .ma-hs { flex: 1 1 110px; padding: 0 20px; border-left: 1px solid #27272a; min-width: 0; }
+    .ma-hs span { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #a1a1aa; white-space: nowrap; }
+    .ma-hs b { display: block; margin-top: 4px; font-size: 22px; line-height: 1.2; font-weight: 700; color: #fff; }
+    .ma-hs i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    @media (max-width: 720px) { .ma-hero-stats { flex-basis: 100%; } .ma-hs { flex-basis: 30%; padding: 0 12px; } }
 
-    .ma-allow { flex: 1 1 340px; padding: 24px 28px 14px; }
-    .ma-allow h2 { margin-bottom: 6px; }
-    .ma-meter { padding: 12px 0; border-bottom: 1px solid #ececef; }
-    .ma-meter:last-child { border-bottom: 0; }
-    .ma-meter-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-    .ma-meter-top span { color: #4a4a50; }
-    .ma-meter-top b { font-weight: 600; white-space: nowrap; }
+    .ma-allow { padding: 20px 28px 24px; }
+    .ma-allow h2 { margin-bottom: 14px; }
+    .ma-meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .ma-meter { padding: 14px 16px; border-radius: 12px; background: #fafafa; border: 1px solid #f0f0f2; min-width: 0; }
+    .ma-meter-top { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+    .ma-meter-top span { color: #5f5f66; }
+    .ma-meter-top b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 900px) { .ma-meters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .ma-meters { grid-template-columns: minmax(0, 1fr); } }
     .ma-pips { display: flex; gap: 4px; margin-top: 8px; }
     .ma-pips i { flex: 1 1 0; max-width: 40px; height: 6px; border-radius: 3px; background: #e4e4e7; }
     .ma-pips i.used { background: #0a0a0a; }
@@ -86,10 +83,8 @@ type Day = { day: string; dom: number; status: Status | null; minutesLate: numbe
     .s-LATE { background: #e3c25f; color: #3d3005; border-color: transparent !important; }
     .s-HALF_LEAVE { background: #f59e0b; color: #fff; border-color: transparent !important; }
     .s-FULL_LEAVE { background: #b91c1c; color: #fff; border-color: transparent !important; }
-    .ma-strip > div.s-PRESENT, .ma-legend i.s-PRESENT { background: #16a34a; }
-    .ma-strip > div.s-LATE, .ma-legend i.s-LATE { background: #e3c25f; }
-    .ma-strip > div.s-HALF_LEAVE, .ma-legend i.s-HALF_LEAVE { background: #f59e0b; }
-    .ma-strip > div.s-FULL_LEAVE, .ma-legend i.s-FULL_LEAVE { background: #dc2626; }
+    .ma-hs i.s-PRESENT { background: #22c55e; } .ma-hs i.s-LATE { background: #e3c25f; }
+    .ma-hs i.s-HALF_LEAVE { background: #f59e0b; } .ma-hs i.s-FULL_LEAVE { background: #ef4444; }
     .ma-pill.s-PRESENT { background: #e8f5ec; color: #15803d; }
     .ma-pill.s-LATE { background: #fdf6e3; color: #6b5512; }
     .ma-pill.s-HALF_LEAVE { background: #fff1e6; color: #b45309; }
@@ -115,63 +110,20 @@ type Day = { day: string; dom: number; status: Status | null; minutesLate: numbe
       @if (loading()) {
         <app-skeleton-rows [count]="4" />
       } @else if (data(); as d) {
-        <div class="ma-row">
           <section class="ma-hero" aria-label="Days attended">
-            <div class="ma-hero-top">
-              <div>
-                <h2>Days attended</h2>
-                <div class="ma-big">{{ stats().attended }}<small>of {{ stats().working }} working days</small></div>
-              </div>
-              @if (stats().onTime !== null) {
-                <div class="ma-ontime"><b>{{ stats().onTime }}%</b><span>On time</span></div>
-              }
-            </div>
             <div>
-              @if (workDays().length) {
-                <div class="ma-strip" aria-hidden="true">
-                  @for (w of workDays(); track w.day) { <div [class]="w.status ? 's-' + w.status : ''" [title]="label(w.day) + ' · ' + statusText(w)"></div> }
-                </div>
-              }
-              <div class="ma-legend">
-                <span><i class="s-PRESENT"></i>On time <b>{{ stats().present }}</b></span>
-                <span><i class="s-LATE"></i>Late <b>{{ stats().late }}</b></span>
-                <span><i class="s-HALF_LEAVE"></i>Half leave <b>{{ stats().half }}</b></span>
-                <span><i class="s-FULL_LEAVE"></i>Full leave <b>{{ stats().full }}</b></span>
-                <span><i></i>Not marked <b>{{ stats().unmarked }}</b></span>
-              </div>
+              <h2>Days attended</h2>
+              <div class="ma-big">{{ stats().attended }}</div>
+            </div>
+            <div class="ma-hero-stats">
+              <div class="ma-hs"><span><i class="s-PRESENT"></i>On time</span><b>{{ stats().present }}</b></div>
+              <div class="ma-hs"><span><i class="s-LATE"></i>Late</span><b>{{ stats().late }}</b></div>
+              <div class="ma-hs"><span>On time rate</span><b>{{ stats().onTime === null ? '—' : stats().onTime + '%' }}</b></div>
+              <div class="ma-hs"><span><i class="s-HALF_LEAVE"></i>Half leave</span><b>{{ stats().half }}</b></div>
+              <div class="ma-hs"><span><i class="s-FULL_LEAVE"></i>Full leave</span><b>{{ stats().full }}</b></div>
+              <div class="ma-hs"><span>Minutes late</span><b>{{ stats().minutes }}</b></div>
             </div>
           </section>
-
-          @if (d.pay.salary; as s) {
-            <section class="ma-card ma-allow" aria-label="Allowances">
-              <h2>Allowances</h2>
-              <div class="ma-meter">
-                <div class="ma-meter-top"><span>Full leaves</span><b>{{ s.fullLeaves }} taken · {{ s.paidFullDays }} paid</b></div>
-                <div class="ma-pips">@for (p of pips(s.paidFullDays + s.unpaidFullDays, s.paidFullDays); track $index) { <i [class]="p"></i> }</div>
-              </div>
-              <div class="ma-meter">
-                <div class="ma-meter-top"><span>Half leaves</span><b>{{ s.halfLeaves }} taken · {{ s.paidHalfDays }} paid</b></div>
-                <div class="ma-pips">@for (p of pips(s.paidHalfDays + s.unpaidHalfDays, s.paidHalfDays); track $index) { <i [class]="p"></i> }</div>
-              </div>
-              <div class="ma-meter">
-                <div class="ma-meter-top"><span>Late logins</span><b>{{ s.lateLogins }} · {{ s.coveredLates }} allowed</b></div>
-                <div class="ma-pips">@for (p of pips(s.lateLogins, s.coveredLates); track $index) { <i [class]="p"></i> }</div>
-              </div>
-              <div class="ma-meter">
-                <div class="ma-meter-top"><span>Late minutes charged</span><b>{{ s.chargedLateMinutes }} of {{ s.lateMinutes }}</b></div>
-              </div>
-              <div class="ma-meter">
-                <div class="ma-meter-top"><span>Deducted</span><b [class.neg]="s.attendanceDeduction">{{ s.attendanceDeduction ? '− ' + pkr(s.attendanceDeduction) : pkr(0) }}</b></div>
-              </div>
-              <div class="ma-meter">
-                <div class="ma-meter-top"><span>Punctuality bonus</span><b [class.pos]="s.punctualityBonus" [class.neg]="s.punctualityLost">{{ s.punctualityLost ? 'Lost ' + pkr(s.punctualityLost) : '+ ' + pkr(s.punctualityBonus) }}</b></div>
-                @if (s.punctualityTriggers.length) {
-                  <div class="ma-flags">@for (t of s.punctualityTriggers; track t) { <span class="ma-flag">{{ t }}</span> }</div>
-                }
-              </div>
-            </section>
-          }
-        </div>
 
         <div class="ma-row">
           <section class="ma-card ma-cal" aria-label="Calendar">
@@ -210,6 +162,38 @@ type Day = { day: string; dom: number; status: Status | null; minutesLate: numbe
             </div>
           </section>
         </div>
+
+        @if (d.pay.salary; as s) {
+          <section class="ma-card ma-allow" aria-label="Allowances">
+            <h2>Allowances</h2>
+            <div class="ma-meters">
+              <div class="ma-meter">
+                <div class="ma-meter-top"><span>Full leaves</span><b>{{ s.fullLeaves }} taken · {{ s.paidFullDays }} paid</b></div>
+                <div class="ma-pips">@for (p of pips(s.paidFullDays + s.unpaidFullDays, s.paidFullDays); track $index) { <i [class]="p"></i> }</div>
+              </div>
+              <div class="ma-meter">
+                <div class="ma-meter-top"><span>Half leaves</span><b>{{ s.halfLeaves }} taken · {{ s.paidHalfDays }} paid</b></div>
+                <div class="ma-pips">@for (p of pips(s.paidHalfDays + s.unpaidHalfDays, s.paidHalfDays); track $index) { <i [class]="p"></i> }</div>
+              </div>
+              <div class="ma-meter">
+                <div class="ma-meter-top"><span>Late logins</span><b>{{ s.lateLogins }} · {{ s.coveredLates }} allowed</b></div>
+                <div class="ma-pips">@for (p of pips(s.lateLogins, s.coveredLates); track $index) { <i [class]="p"></i> }</div>
+              </div>
+              <div class="ma-meter">
+                <div class="ma-meter-top"><span>Late minutes charged</span><b>{{ s.chargedLateMinutes }} of {{ s.lateMinutes }}</b></div>
+              </div>
+              <div class="ma-meter">
+                <div class="ma-meter-top"><span>Deducted</span><b [class.neg]="s.attendanceDeduction">{{ s.attendanceDeduction ? '− ' + pkr(s.attendanceDeduction) : pkr(0) }}</b></div>
+              </div>
+              <div class="ma-meter">
+                <div class="ma-meter-top"><span>Punctuality bonus</span><b [class.pos]="s.punctualityBonus" [class.neg]="s.punctualityLost">{{ s.punctualityLost ? 'Lost ' + pkr(s.punctualityLost) : '+ ' + pkr(s.punctualityBonus) }}</b></div>
+                @if (s.punctualityTriggers.length) {
+                  <div class="ma-flags">@for (t of s.punctualityTriggers; track t) { <span class="ma-flag">{{ t }}</span> }</div>
+                }
+              </div>
+            </div>
+          </section>
+        }
       }
     </div>
   `,
@@ -255,27 +239,26 @@ export class MyAttendance implements OnInit {
     }
     return out;
   });
-  /** Working days up to today, in order — the hero strip. */
-  readonly workDays = computed(() => this.days().filter((d) => !d.future && (!d.off || d.status)));
+  /** Marked days, oldest first — the hero strip. */
+  readonly marked = computed(() => this.days().filter((d) => !!d.status));
   /** Monday-first calendar cells; null pads the first week. */
   readonly cells = computed<(Day | null)[]>(() => {
     const [y, m] = this.month().split('-').map(Number);
     return [...Array<null>((new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7).fill(null), ...this.days()];
   });
   /** Marked days, newest first. */
-  readonly log = computed(() => this.days().filter((d): d is Day & { status: Status } => !!d.status).reverse());
+  readonly log = computed(() => this.marked().slice().reverse() as (Day & { status: Status })[]);
   readonly stats = computed(() => {
-    const w = this.workDays();
+    const w = this.marked();
     const n = (s: Status) => w.filter((d) => d.status === s).length;
     const present = n('PRESENT');
     const late = n('LATE');
     const half = n('HALF_LEAVE');
     const full = n('FULL_LEAVE');
     return {
-      working: w.length,
       present, late, half, full,
-      unmarked: w.filter((d) => !d.status).length,
       attended: present + late + half,
+      minutes: w.reduce((m, d) => m + (d.minutesLate ?? 0), 0),
       onTime: present + late ? Math.round((present / (present + late)) * 100) : null,
     };
   });
