@@ -210,6 +210,23 @@ describe('retention callback', () => {
     expect(data).toEqual({ callbackById: 'r-2', callbackAt: expect.any(Date) });
   });
 
+  it('saves the form fields typed before marking it, clearing blanked ones', async () => {
+    db.lead.findUnique.mockResolvedValueOnce({ ...callbackLead(null), status: 'NEW' });
+    db.lead.updateMany.mockResolvedValueOnce({ count: 1 });
+    db.lead.findUnique.mockResolvedValueOnce({});
+    await markRetentionCallback('lead-1', 'r-2', { email: 'a@b.com', doctorName: '', customerName: null, carrierName: undefined });
+    const { data } = db.lead.updateMany.mock.calls[0][0] as { data: Record<string, unknown> };
+    expect(data).toEqual({ email: 'a@b.com', doctorName: null, callbackById: 'r-2', callbackAt: expect.any(Date) });
+  });
+
+  it('saves the form fields when removing it', async () => {
+    db.lead.updateMany.mockResolvedValueOnce({ count: 1 });
+    db.lead.findUnique.mockResolvedValueOnce({});
+    await removeRetentionCallback('lead-1', 'r-1', { medications: 'None', suggestedClientId: null });
+    const { data } = db.lead.updateMany.mock.calls[0][0] as { data: Record<string, unknown> };
+    expect(data).toEqual({ medications: 'None', suggestedClientId: null, callbackById: null, callbackAt: null });
+  });
+
   it('refuses a lead that already left the queue', async () => {
     db.lead.findUnique.mockResolvedValueOnce({ ...callbackLead(null), status: 'SUBMITTED' });
     expect(await markRetentionCallback('lead-1', 'r-2')).toMatchObject({ status: 400 });

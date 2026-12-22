@@ -13,6 +13,7 @@ import {
   RETENTION_INITIAL_DRAFT_MAX_DAYS,
   RETENTION_INTAKE_FIELDS,
   sanitizeLeadFields,
+  type SanitizedLeadFields,
 } from '../lib/lead-fields';
 
 // Union of both intake allowlists — a lead RETURNED_TO_JUNIOR could be either a CPA or a
@@ -81,8 +82,13 @@ const ADMIN_FULL_INCLUDE = {
  * Returns a spreadable fragment: `{}` when absent (no-op on create/update), `{
  * suggestedClientId }` when a valid CLIENT id was given, or `{ error }` otherwise.
  */
-async function resolveSuggestedClientId(raw: unknown): Promise<{ suggestedClientId?: string } | { error: string }> {
-  if (raw === undefined || raw === null || raw === '') return {};
+async function resolveSuggestedClientId(
+  raw: unknown,
+  clearEmpty = false
+): Promise<{ suggestedClientId?: string | null } | { error: string }> {
+  // clearEmpty: an explicit null / '' unsets the buyer, same as sanitizeLeadFields' option.
+  if (raw === null || raw === '') return clearEmpty ? { suggestedClientId: null } : {};
+  if (raw === undefined) return {};
   if (typeof raw !== 'string') return { error: 'Invalid suggestedClientId' };
   const client = await prisma.user.findUnique({ where: { id: raw } });
   if (!client || client.role !== 'CLIENT') return { error: 'Selected buyer is invalid' };
@@ -1616,15 +1622,12 @@ export async function enrichAndSubmitRetentionLead(
     return { error: 'Lead has already been submitted', status: 400 };
   }
 
-  const sanitized = sanitizeLeadFields(input, FULL_LEAD_FIELDS, { retention: true, maxInitialDraftDays: RETENTION_INITIAL_DRAFT_MAX_DAYS });
-  if ('error' in sanitized) return { error: sanitized.error, status: 400 };
-
-  const suggested = await resolveSuggestedClientId((input as Record<string, unknown>).suggestedClientId);
-  if ('error' in suggested) return { error: suggested.error, status: 400 };
+  const fields = await sanitizeRetentionForm(input, FULL_LEAD_FIELDS);
+  if ('error' in fields) return { error: fields.error, status: 400 };
 
   const updated = await prisma.lead.updateMany({
     where: { id: leadId, status: lead.status },
-    data: { ...sanitized.data, ...suggested, retentionId: submitterId, status: 'SUBMITTED', submittedAt: new Date(), draftReason: null, draftReasonNote: null, returnReason: null, rejectionReason: null, callbackById: null, callbackAt: null },
+    data: { ...fields.data, retentionId: submitterId, status: 'SUBMITTED', submittedAt: new Date(), draftReason: null, draftReasonNote: null, returnReason: null, rejectionReason: null, callbackById: null, callbackAt: null },
   });
   if (updated.count === 0) return { error: 'Lead was already updated', status: 409 };
 
@@ -1639,6 +1642,24 @@ export async function enrichAndSubmitRetentionLead(
 
   const result = await prisma.lead.findUnique({ where: { id: leadId }, include: FULL_INCLUDE });
   return { data: { lead: result } };
+}
+
+/** What the Retention lead form sends on submit / draft / callback: the full field set, where an
+ * explicit null or '' clears a stored value (the form sends every field it shows, so a field
+ * the user blanked out is emptied rather than silently keeping its old value). */
+async function sanitizeRetentionForm(
+  input: Record<string, unknown>,
+  allowedKeys: readonly string[]
+): Promise<{ data: SanitizedLeadFields } | { error: string }> {
+  const sanitized = sanitizeLeadFields(input, allowedKeys, {
+    retention: true,
+    maxInitialDraftDays: RETENTION_INITIAL_DRAFT_MAX_DAYS,
+    clearEmpty: true,
+  });
+  if ('error' in sanitized) return sanitized;
+  const suggested = await resolveSuggestedClientId(input.suggestedClientId, true);
+  if ('error' in suggested) return suggested;
+  return { data: { ...sanitized.data, ...suggested } };
 }
 
 /** Parks a Retention lead as a draft instead of submitting it — same "any teammate can
@@ -1658,21 +1679,17 @@ export async function saveRetentionLeadAsDraft(
     return { error: 'Only a lead still in the queue can be saved as a draft', status: 400 };
   }
 
-  const sanitized = sanitizeLeadFields(input, FULL_LEAD_DRAFT_FIELDS, { retention: true, maxInitialDraftDays: RETENTION_INITIAL_DRAFT_MAX_DAYS });
-  if ('error' in sanitized) return { error: sanitized.error, status: 400 };
-  const { data } = sanitized;
+  const fields = await sanitizeRetentionForm(input, FULL_LEAD_DRAFT_FIELDS);
+  if ('error' in fields) return { error: fields.error, status: 400 };
+  const { data } = fields;
 
   const reasonError = normalizeDraftReason(data);
   if (reasonError) return { error: reasonError, status: 400 };
-
-  const suggested = await resolveSuggestedClientId((input as Record<string, unknown>).suggestedClientId);
-  if ('error' in suggested) return { error: suggested.error, status: 400 };
 
   const updated = await prisma.lead.updateMany({
     where: { id: leadId, status: lead.status },
     data: {
       ...data,
-      ...suggested,
       status: 'DRAFT',
       rejectionReason: null,
       // Whoever saves the draft takes the lead over, same as submitting it does — so it lands in
@@ -1692,7 +1709,8 @@ export async function saveRetentionLeadAsDraft(
  * guard means a second teammate racing to claim the same lead gets a 409, not a takeover. */
 export async function markRetentionCallback(
   leadId: string,
-  requesterId: string
+  requesterId: string,
+  input: Record<string, unknown> = {}
 ): Promise<ServiceResult<{ lead: unknown }>> {
   const lead = await prisma.lead.findUnique({ where: { id: leadId } });
   if (!lead) return { error: 'Lead not found', status: 404 };
@@ -1703,9 +1721,13 @@ export async function markRetentionCallback(
   }
   if (lead.callbackById) return { error: 'Lead is already marked as a callback', status: 400 };
 
+  // Whatever was typed into the form before marking it is saved with the flag.
+  const fields = await sanitizeRetentionForm(input, FULL_LEAD_FIELDS);
+  if ('error' in fields) return { error: fields.error, status: 400 };
+
   const updated = await prisma.lead.updateMany({
     where: { id: leadId, status: { in: RETENTION_QUEUE_STATUSES }, callbackById: null },
-    data: { callbackById: requesterId, callbackAt: new Date() },
+    data: { ...fields.data, callbackById: requesterId, callbackAt: new Date() },
   });
   if (updated.count === 0) return { error: 'Lead was already updated', status: 409 };
 
@@ -1717,11 +1739,15 @@ export async function markRetentionCallback(
  * and assignee put it. Only the person who marked it can, since nobody else can see it. */
 export async function removeRetentionCallback(
   leadId: string,
-  requesterId: string
+  requesterId: string,
+  input: Record<string, unknown> = {}
 ): Promise<ServiceResult<{ lead: unknown }>> {
+  const fields = await sanitizeRetentionForm(input, FULL_LEAD_FIELDS);
+  if ('error' in fields) return { error: fields.error, status: 400 };
+
   const updated = await prisma.lead.updateMany({
-    where: { id: leadId, leadType: 'RETENTION', callbackById: requesterId },
-    data: { callbackById: null, callbackAt: null },
+    where: { id: leadId, leadType: 'RETENTION', callbackById: requesterId, status: { in: RETENTION_QUEUE_STATUSES } },
+    data: { ...fields.data, callbackById: null, callbackAt: null },
   });
   if (updated.count === 0) return { error: 'Lead not found', status: 404 };
 

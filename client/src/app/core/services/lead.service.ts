@@ -511,16 +511,19 @@ export class LeadService {
   }
 
   /** Marks a queue lead as a Callback — only the caller sees it until they remove it. */
-  async retentionMarkCallback(id: string): Promise<Lead> {
+  /** `input` is the form as it stands, saved along with the flag. */
+  async retentionMarkCallback(id: string, input: RetentionSubmitInput): Promise<Lead> {
     const res = await firstValueFrom(
-      this.http.patch<ApiSuccess<{ lead: Lead }>>(`${BASE}/retention/${id}/callback`, {})
+      this.http.patch<ApiSuccess<{ lead: Lead }>>(`${BASE}/retention/${id}/callback`, input)
     );
     return res.data.lead;
   }
 
   /** Clears the caller's own Callback; the lead goes back to its unchanged status and assignee. */
-  async retentionRemoveCallback(id: string): Promise<Lead> {
-    const res = await firstValueFrom(this.http.delete<ApiSuccess<{ lead: Lead }>>(`${BASE}/retention/${id}/callback`));
+  async retentionRemoveCallback(id: string, input: RetentionSubmitInput): Promise<Lead> {
+    const res = await firstValueFrom(
+      this.http.delete<ApiSuccess<{ lead: Lead }>>(`${BASE}/retention/${id}/callback`, { body: input })
+    );
     return res.data.lead;
   }
 

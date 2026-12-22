@@ -550,7 +550,7 @@ router.patch(
   '/retention/:id/callback',
   requireRole('RETENTION'),
   asyncHandler(async (req, res) => {
-    const result = await leadService.markRetentionCallback(req.params.id, req.user!.id);
+    const result = await leadService.markRetentionCallback(req.params.id, req.user!.id, req.body ?? {});
     return sendResult(res, result, 'Lead marked as a callback');
   })
 );
@@ -559,7 +559,7 @@ router.delete(
   '/retention/:id/callback',
   requireRole('RETENTION'),
   asyncHandler(async (req, res) => {
-    const result = await leadService.removeRetentionCallback(req.params.id, req.user!.id);
+    const result = await leadService.removeRetentionCallback(req.params.id, req.user!.id, req.body ?? {});
     return sendResult(res, result, 'Callback removed');
   })
 );

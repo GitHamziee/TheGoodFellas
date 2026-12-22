@@ -241,17 +241,21 @@ export const RETENTION_INTAKE_FIELDS = [
  * already been type-checked (and enum-checked) against it. */
 export type SanitizedLeadFields = Partial<Prisma.LeadUncheckedCreateInput>;
 
+/** Fields `clearEmpty` never blanks — a lead always keeps a name, phone and state. */
+const NEVER_CLEARED = ['customerName', 'phone', 'state'];
+
 /** A Retention lead's initial draft can be at most this many days after today. */
 export const RETENTION_INITIAL_DRAFT_MAX_DAYS = 30;
 
 export function sanitizeLeadFields(
   body: unknown,
   allowedKeys: readonly string[],
-  opts: { retention?: boolean; maxInitialDraftDays?: number } = {}
+  opts: { retention?: boolean; maxInitialDraftDays?: number; clearEmpty?: boolean } = {}
 ): { data: SanitizedLeadFields } | { error: string } {
   if (typeof body !== 'object' || body === null) return { error: 'Invalid request body' };
   const input = body as Record<string, unknown>;
   const data: Record<string, string | number | boolean | Date | ExtraBeneficiary[]> = {};
+  const cleared: Record<string, null> = {};
 
   for (const key of allowedKeys) {
     const raw = input[key];
@@ -262,7 +266,12 @@ export function sanitizeLeadFields(
       data[key] = list;
       continue;
     }
-    if (raw === undefined || raw === null || raw === '') continue;
+    if (raw === undefined || raw === null || raw === '') {
+      // clearEmpty: an explicit null / '' empties a stored value (a field the user blanked out);
+      // undefined still means "not sent". The identifying fields are never blanked.
+      if (opts.clearEmpty && raw !== undefined && FIELD_SCHEMA[key] && !NEVER_CLEARED.includes(key)) cleared[key] = null;
+      continue;
+    }
 
     const spec = FIELD_SCHEMA[key];
     if (!spec) continue;
@@ -337,8 +346,7 @@ export function sanitizeLeadFields(
   }
 
   // A schedule pins the date to its exact day in the chosen month; a date sent without a
-  // schedule is a specific date, so any stored schedule is cleared (null is otherwise never written).
-  const cleared: Record<string, null> = {};
+  // schedule is a specific date, so any stored schedule is cleared.
   for (const [date, schedule] of DRAFT_DATE_PAIRS) {
     const d = data[date];
     if (!(d instanceof Date)) continue;

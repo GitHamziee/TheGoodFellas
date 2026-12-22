@@ -437,16 +437,16 @@ export class RetentionLeadEdit implements OnInit, LeavesWithUnsavedChanges {
     this.error.set(null);
     this.submitting.set(true);
     try {
-      const payload = Object.fromEntries(
-        Object.entries(this.form).filter(([, v]) => v !== '' && v !== null && v !== undefined),
-      ) as RetentionSubmitInput;
       if (this.editOnly()) {
+        const payload = Object.fromEntries(
+          Object.entries(this.form).filter(([, v]) => v !== '' && v !== null && v !== undefined),
+        ) as RetentionSubmitInput;
         await this.leadService.editLead(this.leadId, payload);
         this.leave.release();
         this.router.navigateByUrl(this.backPath());
         return;
       }
-      const lead = await this.leadService.retentionSubmit(this.leadId, payload);
+      const lead = await this.leadService.retentionSubmit(this.leadId, this.formPayload());
       this.leave.release();
       this.router.navigate(['/retention/history'], { queryParams: { highlight: lead.id } });
     } catch (err) {
@@ -483,10 +483,7 @@ export class RetentionLeadEdit implements OnInit, LeavesWithUnsavedChanges {
     this.showDraftReasonError.set(false);
     this.savingDraft.set(true);
     try {
-      const payload = Object.fromEntries(
-        Object.entries(this.form).filter(([, v]) => v !== '' && v !== null && v !== undefined),
-      ) as RetentionSubmitInput;
-      await this.leadService.retentionSaveDraft(this.leadId, payload);
+      await this.leadService.retentionSaveDraft(this.leadId, this.formPayload());
       this.leave.release();
       this.draftModalOpen.set(false);
       if (this.leave.pending) this.leave.settle(true);
@@ -498,16 +495,24 @@ export class RetentionLeadEdit implements OnInit, LeavesWithUnsavedChanges {
     }
   }
 
-  /** Flips the Callback flag only — no form fields are sent. Either direction closes the form
-   *  back to the leads list. */
+  /** Every field on the form, a blank one sent as null so the server clears it — otherwise a
+   *  value the user erased would silently survive the save. */
+  private formPayload(): RetentionSubmitInput {
+    return Object.fromEntries(
+      Object.entries(this.form).map(([k, v]) => [k, v === '' || v === undefined ? null : v]),
+    ) as RetentionSubmitInput;
+  }
+
+  /** Flips the Callback flag and saves whatever is on the form with it. Either direction closes
+   *  the form back to the leads list. */
   async toggleCallback(): Promise<void> {
     this.error.set(null);
     this.savingCallback.set(true);
     try {
       if (this.isCallback()) {
-        await this.leadService.retentionRemoveCallback(this.leadId);
+        await this.leadService.retentionRemoveCallback(this.leadId, this.formPayload());
       } else {
-        await this.leadService.retentionMarkCallback(this.leadId);
+        await this.leadService.retentionMarkCallback(this.leadId, this.formPayload());
       }
       this.leave.release();
       this.router.navigateByUrl('/retention/leads');
