@@ -9,6 +9,7 @@ import {
   LeadInboxPreview,
   LeadIntakeEdit,
   LeadNote,
+  PlanType,
   ManagerHistoryRow,
   TeamLeadLeadRow,
 } from '../models/lead.model';
@@ -324,6 +325,14 @@ export class LeadService {
   async setAdminStatus(id: string, adminStatus: LeadAdminStatus | null, reason?: string): Promise<Lead> {
     const res = await firstValueFrom(
       this.http.patch<ApiSuccess<{ lead: Lead }>>(`${BASE}/${id}/admin-status`, { adminStatus, reason })
+    );
+    return res.data.lead;
+  }
+
+  /** Admin/Manager corrects a lead's plan type at any status. */
+  async setPlanType(id: string, planType: PlanType): Promise<Lead> {
+    const res = await firstValueFrom(
+      this.http.patch<ApiSuccess<{ lead: Lead }>>(`${BASE}/${id}/plan-type`, { planType })
     );
     return res.data.lead;
   }

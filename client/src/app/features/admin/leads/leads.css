@@ -107,8 +107,8 @@
   font-variant-numeric: tabular-nums;
 }
 .lp-sort { min-width: 13rem; }
-.lp-head-filters { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-.lp-head-filters app-select { min-width: 11rem; }
+.lp-head-filters { display: flex; gap: 0.6rem; flex-wrap: wrap; flex: 1 1 100%; }
+.lp-head-filters app-select { flex: 1 1 9rem; min-width: 9rem; max-width: 14rem; }
 
 /* CPA / Retention filter for the queue */
 .lp-seg {
@@ -181,7 +181,10 @@
 .lp-table th:first-child, .lp-table td:first-child { padding-left: 1.25rem; }
 .lp-table th:last-child, .lp-table td:last-child { padding-right: 1.25rem; }
 .lp-table td.lp-reason, .lp-table td.lp-comments { white-space: normal; }
-.lp-comments { --note-peek-max: 16rem; }
+.lp-comments { --note-peek-max: 10rem; max-width: 11rem; }
+.lp-table th, .lp-table td { padding-left: 0.5rem; padding-right: 0.5rem; }
+.lp-table th:first-child, .lp-table td:first-child { padding-left: 1.25rem; }
+.lp-table th:last-child, .lp-table td:last-child { padding-right: 1.25rem; }
 .lp-comments app-note-peek { margin-top: 0; }
 .lp-name { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.4rem; font-weight: 700; color: var(--text); }
 .lp-name .name-text { white-space: nowrap; }
@@ -189,7 +192,7 @@
 .lp-src { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--text); font-weight: 600; white-space: nowrap; }
 .lp-src svg { width: 12px; height: 12px; }
 .lp-sub { margin-top: 0.15rem; font-size: 0.76rem; color: var(--gray-500); font-variant-numeric: tabular-nums; }
-.lp-reason { max-width: 30rem; color: var(--text); font-size: 0.85rem; }
+.lp-reason { max-width: 14rem; min-width: 9rem; color: var(--text); font-size: 0.85rem; }
 .lp-age {
   display: inline-block;
   padding: 0.15rem 0.5rem;
@@ -253,3 +256,8 @@ tr.row-highlight td {
   0%, 70% { background: rgba(212, 175, 55, 0.18); }
   100% { background: transparent; }
 }
+
+/* Keep the table inside the card: names may wrap, the reason column squeezes, controls stay compact. */
+.lp-table .person .nm { white-space: normal; line-height: 1.2; }
+.lp-table .lp-reason { min-width: 7rem; max-width: 12rem; }
+.lp-table .row-actions { flex-wrap: nowrap; }

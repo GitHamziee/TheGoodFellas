@@ -1103,6 +1103,30 @@ const ADMIN_STATUS_VALUES = [
  * lead status or type — it can change at any point in the lifecycle and never touches
  * `status` or `paymentStatus`, so there is no transition race to protect against.
  */
+const PLAN_TYPE_VALUES = ['LEVEL', 'GRADED', 'MODIFIED', 'GI'] as const;
+
+/** Admin/Manager corrects a lead's plan type (e.g. submitted as GI, turned out Level) from the lists, at any status. */
+export async function setLeadPlanType(
+  leadId: string,
+  planType: unknown,
+  actorId?: string
+): Promise<ServiceResult<{ lead: unknown }>> {
+  if (typeof planType !== 'string' || !(PLAN_TYPE_VALUES as readonly string[]).includes(planType)) {
+    return { error: `planType must be one of ${PLAN_TYPE_VALUES.join(', ')}`, status: 400 };
+  }
+  const lead = await prisma.lead.findUnique({ where: { id: leadId } });
+  if (!lead) return { error: 'Lead not found', status: 404 };
+  if (lead.leadType === 'CPL') return { error: 'Plan type does not apply to CPL leads', status: 400 };
+  if (lead.planType !== planType) {
+    await prisma.lead.update({ where: { id: leadId }, data: { planType: planType as (typeof PLAN_TYPE_VALUES)[number] } });
+    if (lead.leadType === 'RETENTION') {
+      void recordRetentionEvents([leadId], 'EDITED', { actorId, note: `Plan type: ${lead.planType ?? '—'} → ${planType}` });
+    }
+  }
+  const result = await prisma.lead.findUnique({ where: { id: leadId }, include: FULL_INCLUDE });
+  return { data: { lead: result } };
+}
+
 export async function setLeadAdminStatus(
   leadId: string,
   adminStatus: unknown,

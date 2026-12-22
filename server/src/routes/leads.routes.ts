@@ -352,6 +352,15 @@ router.patch(
 );
 
 router.patch(
+  '/:id/plan-type',
+  requireRole('ADMIN', 'MANAGER'),
+  asyncHandler(async (req, res) => {
+    const result = await leadService.setLeadPlanType(req.params.id, req.body?.planType, req.user!.id);
+    return sendResult(res, result, 'Plan type updated');
+  })
+);
+
+router.patch(
   '/:id/admin-status',
   requireRole('ADMIN', 'MANAGER'),
   asyncHandler(async (req, res) => {

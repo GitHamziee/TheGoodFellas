@@ -42,10 +42,11 @@ import {
 import { DayBar, rangeBounds, rangeLabel, shiftIsoDay } from '../../../shared/ui/day-bar';
 import { LeadQuickEdit } from '../../../shared/lead-quick-edit';
 import { Select } from '../../../shared/ui/select';
-import { CHARGE_BACK_MONTH_OPTIONS, CHARGE_BACK_REASON_OPTIONS, MONEY_STATUSES, TRACKABLE_STATUSES } from '../../../core/lead-options';
+import { CHARGE_BACK_MONTH_OPTIONS, CHARGE_BACK_REASON_OPTIONS, MONEY_STATUSES, PLAN_TYPE_OPTIONS, TRACKABLE_STATUSES } from '../../../core/lead-options';
 import { LeadDetail } from '../../../shared/lead-detail';
 import { RowMenu } from '../../../shared/ui/row-menu';
 import { AdminStatusControl } from '../../../shared/ui/admin-status';
+import { PlanTypeControl } from '../../../shared/ui/plan-type-control';
 import { LifecycleButton } from '../../../shared/ui/lifecycle-button';
 import { DialButton } from '../../../shared/ui/dial-button';
 import { NotePeek } from '../../../shared/ui/lead-notes';
@@ -88,6 +89,7 @@ type TileKey = 'logged' | 'todo' | 'chargedBack' | 'approved' | 'pending' | 'unp
     DayBar,
     StatusBadge,
     AdminStatusControl,
+    PlanTypeControl,
     LifecycleButton,
     DialButton,
     NotePeek,
@@ -210,12 +212,30 @@ export class AdminLeads implements OnInit {
   /** State and Suggested Buyer filters — shared by To do and History, and every count follows them. */
   readonly stateFilter = signal('');
   readonly buyerFilter = signal('');
+  readonly planFilter = signal('');
+  /** To do's own status filter (Submitted / Declined / Charged back). */
+  readonly pendingStatus = signal('');
+  readonly pendingStatusOptions = [
+    { value: '', label: 'Status: All' },
+    { value: 'SUBMITTED', label: 'Status: Submitted' },
+    { value: 'REJECTED', label: 'Status: Declined' },
+    { value: 'CHARGED_BACK', label: 'Status: Charged back' },
+  ];
+  readonly planOptions = [
+    { value: '', label: 'Plan: All' },
+    ...PLAN_TYPE_OPTIONS.map((o) => ({ value: o.value as string, label: `Plan: ${o.label}` })),
+  ];
+  setPlanFilter(plan: string): void {
+    this.planFilter.set(plan);
+    this.view.page.set(1);
+  }
   readonly stateOptions = computed(() => stateFilterOptions(this.pageLeads()));
   readonly buyerOptions = computed(() => buyerFilterOptions(this.pageLeads()));
   private readonly cpaLeads = computed(() => {
     const state = this.stateFilter();
     const buyer = this.buyerFilter();
-    return this.pageLeads().filter((l) => matchesState(l, state) && matchesBuyer(l, buyer));
+    const plan = this.planFilter();
+    return this.pageLeads().filter((l) => matchesState(l, state) && matchesBuyer(l, buyer) && (!plan || l.planType === plan));
   });
 
   setStateFilter(state: string): void {
@@ -306,10 +326,14 @@ export class AdminLeads implements OnInit {
     const term = this.pendingSearch().trim().toLowerCase();
     const sort = this.pendingSort();
     const source = this.pendingSource();
+    const closerId = this.closerFilter();
+    const status = this.pendingStatus();
     const since = (l: Lead) => new Date(this.waitingSince(l)).getTime();
     return this.cpaLeads()
       .filter((l) => this.isPending(l))
       .filter((l) => !source || l.leadType === source)
+      .filter((l) => !closerId || this.workerOf(l)?.id === closerId)
+      .filter((l) => !status || l.status === status)
       .filter((l) => !term || matchesSearch(this.searchFields(l), term))
       .sort((a, b) => {
         if (sort === 'priority') {
@@ -498,6 +522,7 @@ export class AdminLeads implements OnInit {
         this.closerFilter() ||
         this.stateFilter() ||
         this.buyerFilter() ||
+        this.planFilter() ||
         this.view.status()
       ),
   );
@@ -508,6 +533,7 @@ export class AdminLeads implements OnInit {
     this.closerFilter.set('');
     this.stateFilter.set('');
     this.buyerFilter.set('');
+    this.planFilter.set('');
     this.view.setStatus('');
     this.view.page.set(1);
   }
@@ -895,6 +921,11 @@ export class AdminLeads implements OnInit {
     } finally {
       this.busyId.set(null);
     }
+  }
+
+  onPlanTypeChanged(updated: Lead): void {
+    this.leads.update((rows) => rows.map((l) => (l.id === updated.id ? { ...l, planType: updated.planType } : l)));
+    if (this.selected()?.id === updated.id) this.selected.update((l) => (l ? { ...l, planType: updated.planType } : l));
   }
 
   onAdminStatusChanged(updated: Lead): void {

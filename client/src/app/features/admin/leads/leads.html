@@ -107,9 +107,11 @@
             ariaLabel="Filter by suggested buyer"
             [searchable]="true"
           />
-        </div>
-        <div class="lp-sort">
+          <app-select [options]="closerOptions()" [ngModel]="closerFilter()" (ngModelChange)="setCloserFilter($event)" ariaLabel="Filter by closer" />
+          <app-select [options]="planOptions" [ngModel]="planFilter()" (ngModelChange)="setPlanFilter($event)" ariaLabel="Filter by plan type" />
+          <app-select [options]="pendingStatusOptions" [ngModel]="pendingStatus()" (ngModelChange)="pendingStatus.set($event)" ariaLabel="Filter by status" />
           <app-select
+            class="lp-sort"
             [options]="pendingSortOptions"
             [ngModel]="pendingSort()"
             (ngModelChange)="pendingSort.set($event)"
@@ -124,6 +126,7 @@
               <th>Customer</th>
               <th class="hide-sm">Closer</th>
               <th>Status</th>
+              <th class="hide-md">Plan</th>
               <th class="hide-md">Reason</th>
               <th class="hide-md">Comments</th>
               <th>Waiting</th>
@@ -142,10 +145,10 @@
                   </div>
                   <div class="lp-sub">
                     {{ formatPhone(lead.phone) }} · {{ lead.state }}
-                    @if (lead.leadType === 'RETENTION') {
-                      · <span class="lp-src"><svg lucideHeadset></svg>Retention</span>
-                    }
                   </div>
+                  @if (lead.leadType === 'RETENTION') {
+                    <div class="lp-sub"><span class="lp-src"><svg lucideHeadset></svg>Retention</span></div>
+                  }
                   @if (lead.suggestedClient; as suggested) {
                     <div class="lp-sub">Suggested: {{ suggested.name }}</div>
                   }
@@ -153,7 +156,6 @@
                 <td class="hide-sm">
                   @if (lead.retention ?? lead.closer; as who) {
                     <div class="person">
-                      <span class="avatar-sm" [class]="getAvatarTone(who.id)">{{ getInitials(who.name) }}</span>
                       <span class="nm">{{ who.name }}</span>
                     </div>
                   } @else {
@@ -168,13 +170,12 @@
                     }
                   </div>
                 </td>
+                <td class="hide-md" (click)="$event.stopPropagation()">
+                  <app-plan-type-control [lead]="lead" (changed)="onPlanTypeChanged($event)" />
+                </td>
                 <td class="hide-md lp-reason">{{ reasonFor(lead) || '—' }}</td>
                 <td class="hide-md lp-comments">
-                  @if (lead._count?.notes) {
-                    <app-note-peek [leadId]="lead.id" [name]="lead.customerName" [notes]="lead.notes" [count]="lead._count?.notes" />
-                  } @else {
-                    <span class="empty">—</span>
-                  }
+                  <app-note-peek compact [leadId]="lead.id" [name]="lead.customerName" [notes]="lead.notes" [count]="lead._count?.notes" />
                 </td>
                 <td>
                   <span class="lp-age" [class.lp-age--warn]="waitDays(lead) >= 2 && waitDays(lead) < 5" [class.lp-age--late]="waitDays(lead) >= 5">{{ waitLabel(lead) }}</span>
@@ -200,7 +201,7 @@
         </table>
       </div>
       @if (!loading() && shownPending().length === 0) {
-        <app-empty-state [title]="pendingSearch().trim() || pendingSource() || stateFilter() || buyerFilter() ? 'No leads match' : 'Nothing waiting to be assigned'">
+        <app-empty-state [title]="pendingSearch().trim() || pendingSource() || stateFilter() || buyerFilter() || closerFilter() || planFilter() || pendingStatus() ? 'No leads match' : 'Nothing waiting to be assigned'">
           <svg lucideFileText></svg>
         </app-empty-state>
       }
@@ -248,6 +249,7 @@
         ariaLabel="Filter by suggested buyer"
         [searchable]="true"
       />
+      <app-select [options]="planOptions" [ngModel]="planFilter()" (ngModelChange)="setPlanFilter($event)" ariaLabel="Filter by plan type" />
       <app-select
         [options]="statusOptions()"
         [ngModel]="view.status()"
@@ -295,6 +297,7 @@
               </th>
               <th class="hide-sm">{{ readOnly() ? 'Retention' : 'Closer' }}</th>
               <th class="hide-md">Buyer</th>
+              <th class="hide-md">Plan</th>
               <th class="hide-md">Payment</th>
               <th>Tracking</th>
               <th class="hide-sm">Comments</th>
@@ -331,15 +334,14 @@
                   </div>
                   <div class="lp-sub">
                     {{ formatPhone(lead.phone) }} · {{ lead.state }}
-                    @if (lead.leadType === 'RETENTION') {
-                      · <span class="lp-src"><svg lucideHeadset></svg>Retention</span>
-                    }
                   </div>
+                  @if (lead.leadType === 'RETENTION') {
+                    <div class="lp-sub"><span class="lp-src"><svg lucideHeadset></svg>Retention</span></div>
+                  }
                 </td>
                 <td class="hide-sm">
                   @if (lead.leadType === 'RETENTION' ? lead.retention : lead.closer; as who) {
                     <div class="person">
-                      <span class="avatar-sm" [class]="getAvatarTone(who.id)">{{ getInitials(who.name) }}</span>
                       <span class="nm">{{ who.name }}</span>
                     </div>
                   } @else {
@@ -354,6 +356,9 @@
                   } @else {
                     <span class="empty">Not assigned</span>
                   }
+                </td>
+                <td class="hide-md" (click)="$event.stopPropagation()">
+                  <app-plan-type-control [lead]="lead" (changed)="onPlanTypeChanged($event)" />
                 </td>
                 <td class="hide-md">
                   @if (MONEY_STATUSES.includes(lead.status)) {
