@@ -28,6 +28,7 @@ const PAGE_PATHS = {
   },
   CHARGE_BACK_QUEUE: { RETENTION_MANAGER: "/retention-manager/queue" },
   HISTORY: { JUNIOR_CLOSER: "/junior/my-leads", CLOSER: "/closer/history" },
+  INTERVIEWS: { HR: "/hr/interviews", ADMIN: "/admin/interviews", MANAGER: "/manager/interviews", RECEPTIONIST: "/receptionist/interviews" },
 } as const satisfies Record<string, Partial<Record<Role, string>>>;
 
 export type NotificationPage = keyof typeof PAGE_PATHS;

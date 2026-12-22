@@ -12,7 +12,8 @@ export type Role =
   | 'RETENTION'
   | 'MANAGER'
   | 'RETENTION_MANAGER'
-  | 'HR';
+  | 'HR'
+  | 'RECEPTIONIST';
 
 /** Plan types a client takes through one carrier in one licensed state. */
 export interface StatePlan {

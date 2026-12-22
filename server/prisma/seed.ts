@@ -21,7 +21,8 @@ async function upsertUser(
     | "RETENTION"
     | "MANAGER"
     | "RETENTION_MANAGER"
-    | "HR",
+    | "HR"
+    | "RECEPTIONIST",
   pricing?: { levelCost: number; gradedCost: number; modifiedCost: number; giCost: number },
 ) {
   const password = await bcrypt.hash("Password1", 10);
@@ -131,6 +132,7 @@ async function main() {
   await upsertUser("manager@thegoodfellas.dev", "Morgan Manager", "MANAGER");
   await upsertUser("retention-manager@thegoodfellas.dev", "Remy Retention-Manager", "RETENTION_MANAGER");
   await upsertUser("hr@thegoodfellas.dev", "Hana HR", "HR");
+  await upsertUser("reception@thegoodfellas.dev", "Rida Reception", "RECEPTIONIST");
   const qaJunior = await upsertUser("qa.junior@thegoodfellas.dev", "Quinn Abara", "QA_JUNIOR_CLOSER");
   const qaCloser = await upsertUser("qa.closer@thegoodfellas.dev", "Quentin Ashby", "QA_CLOSER");
   await upsertUser("qa.retention@thegoodfellas.dev", "Quincy Reyes", "QA_RETENTION");

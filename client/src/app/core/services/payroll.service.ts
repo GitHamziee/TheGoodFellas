@@ -126,6 +126,11 @@ export class PayrollService {
     return (await firstValueFrom(this.http.get<ApiSuccess<{ month: string; reportReadyOn: string; paidOn: string; rows: SalarySheetRow[] }>>(`${BASE}/sheet`, { params: { month } }))).data;
   }
 
+  /** Attendance grid's employee list + shift settings — no pay figures (Receptionist-safe). */
+  async roster(month: string): Promise<{ month: string; shiftStart: string; weeklyOffDays: string; employees: { userId: string; name: string; role: string }[] }> {
+    return (await firstValueFrom(this.http.get<ApiSuccess<{ month: string; shiftStart: string; weeklyOffDays: string; employees: { userId: string; name: string; role: string }[] }>>(`${BASE}/roster`, { params: { month } }))).data;
+  }
+
   async records(month: string): Promise<AttendanceRow[]> {
     return (await firstValueFrom(this.http.get<ApiSuccess<{ records: AttendanceRow[] }>>(`${BASE}/attendance`, { params: { month } }))).data.records;
   }

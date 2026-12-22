@@ -1,0 +1,177 @@
+
+> thegoodfellas-server@0.1.0 dev
+> tsx watch src/index.ts
+
+TheGoodFellas API listening on http://localhost:4000
+10:46:08 PM [tsx] change in ./src\routes\bonuses.routes.ts Restarting...
+TheGoodFellas API listening on http://localhost:4000
+TypeError: Cannot read properties of undefined (reading 'findMany')
+    at listDayRules (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\bonus.service.ts:174:30)
+    at computeMonthReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\bonus.service.ts:233:35)
+    at async frozenOrLive (C:\Users\ossam\source\repos\TheGoodFellas\server\src\lib\payroll-snapshot.ts:20:18)
+    at async Object.myReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\bonus.service.ts:298:18)
+    at async <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\routes\bonuses.routes.ts:21:28)
+TypeError: Cannot read properties of undefined (reading 'findMany')
+    at listDayRules (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\bonus.service.ts:174:30)
+    at computeMonthReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\bonus.service.ts:233:35)
+    at async frozenOrLive (C:\Users\ossam\source\repos\TheGoodFellas\server\src\lib\payroll-snapshot.ts:20:18)
+    at async Object.myReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\bonus.service.ts:298:18)
+    at async <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\routes\bonuses.routes.ts:21:28)
+TypeError: Cannot read properties of undefined (reading 'findMany')
+    at Object.listDayRules (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\bonus.service.ts:174:30)
+    at <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\routes\bonuses.routes.ts:58:56)
+    at <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\lib\async-handler.ts:6:5)
+    at Layer.handle [as handle_request] (C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\express\lib\router\index.js:284:15
+    at param (C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\express\lib\router\index.js:365:14)
+    at param (C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\express\lib\router\index.js:376:14)
+11:24:45 PM [tsx] change in ./src\routes\payroll.routes.ts Rerunning...
+TheGoodFellas API listening on http://localhost:4000
+11:27:50 PM [tsx] change in ./src\services\payroll.service.ts Restarting...
+node:events:487
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use :::4000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at app (C:\Users\ossam\source\repos\TheGoodFellas\server\src\index.ts:50:8)
+    at Object.<anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\index.ts:60:2)
+    at Module._compile (node:internal/modules/cjs/loader:1830:14)
+    at Object.transformer (C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\tsx\dist\register-BoI6-WNn.cjs:9:3252)
+    at Module.load (node:internal/modules/cjs/loader:1553:32)
+    at Module._load (node:internal/modules/cjs/loader:1355:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:2044:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 4000
+}
+
+Node.js v24.15.0
+11:32:24 PM [tsx] change in ./src\services\payroll.service.ts Rerunning...
+TheGoodFellas API listening on http://localhost:4000
+11:32:47 PM [tsx] change in ./src\services\bonus.service.ts Restarting...
+11:32:47 PM [tsx] change in ./src\services\bonus.service.ts Restarting...
+node:events:487
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use :::4000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at app (C:\Users\ossam\source\repos\TheGoodFellas\server\src\index.ts:50:8)
+    at Object.<anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\index.ts:60:2)
+    at Module._compile (node:internal/modules/cjs/loader:1830:14)
+    at Object.transformer (C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\tsx\dist\register-BoI6-WNn.cjs:9:3252)
+    at Module.load (node:internal/modules/cjs/loader:1553:32)
+    at Module._load (node:internal/modules/cjs/loader:1355:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:2044:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 4000
+}
+
+Node.js v24.15.0
+11:32:51 PM [tsx] change in ./src\routes\bonuses.routes.ts Rerunning...
+node:events:487
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use :::4000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at app (C:\Users\ossam\source\repos\TheGoodFellas\server\src\index.ts:50:8)
+    at Object.<anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\index.ts:60:2)
+    at Module._compile (node:internal/modules/cjs/loader:1830:14)
+    at Object.transformer (C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\tsx\dist\register-BoI6-WNn.cjs:9:3252)
+    at Module.load (node:internal/modules/cjs/loader:1553:32)
+    at Module._load (node:internal/modules/cjs/loader:1355:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:2044:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 4000
+}
+
+Node.js v24.15.0
+11:32:55 PM [tsx] change in ./src\routes\users.routes.ts Rerunning...
+TheGoodFellas API listening on http://localhost:4000
+TypeError: Cannot read properties of undefined (reading 'findMany')
+    at monthReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\payroll.service.ts:219:53)
+    at async Object.salarySheet (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\payroll.service.ts:322:18)
+    at async <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\routes\payroll.routes.ts:20:71)
+TypeError: Cannot read properties of undefined (reading 'findMany')
+    at monthReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\payroll.service.ts:219:53)
+    at async Object.salarySheet (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\payroll.service.ts:322:18)
+    at async <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\routes\payroll.routes.ts:20:71)
+TypeError: Cannot read properties of undefined (reading 'findMany')
+    at Object.monthReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\payroll.service.ts:219:53)
+    at async <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\routes\payroll.routes.ts:18:72)
+TypeError: Cannot read properties of undefined (reading 'findMany')
+    at Object.monthReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\payroll.service.ts:219:53)
+    at async <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\routes\payroll.routes.ts:18:72)
+TypeError: Cannot read properties of undefined (reading 'findMany')
+    at monthReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\payroll.service.ts:219:53)
+    at async Object.salarySheet (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\payroll.service.ts:322:18)
+    at async <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\routes\payroll.routes.ts:20:71)
+TypeError: Cannot read properties of undefined (reading 'findMany')
+    at Object.monthReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\payroll.service.ts:219:53)
+    at async <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\routes\payroll.routes.ts:18:72)
+TypeError: Cannot read properties of undefined (reading 'findMany')
+    at Object.monthReport (C:\Users\ossam\source\repos\TheGoodFellas\server\src\services\payroll.service.ts:219:53)
+    at async <anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\routes\payroll.routes.ts:18:72)
+12:04:46 AM [tsx] change in ./src\routes\leads.routes.ts Rerunning...
+TheGoodFellas API listening on http://localhost:4000
+12:45:46 AM [tsx] change in ./src\services\lead.service.ts Restarting...
+TheGoodFellas API listening on http://localhost:4000
+12:45:52 AM [tsx] change in ./src\lib\chat-rooms.ts Restarting...
+node:events:487
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use :::4000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at app (C:\Users\ossam\source\repos\TheGoodFellas\server\src\index.ts:50:8)
+    at Object.<anonymous> (C:\Users\ossam\source\repos\TheGoodFellas\server\src\index.ts:60:2)
+    at Module._compile (node:internal/modules/cjs/loader:1830:14)
+    at Object.transformer (C:\Users\ossam\source\repos\TheGoodFellas\server\node_modules\tsx\dist\register-BoI6-WNn.cjs:9:3252)
+    at Module.load (node:internal/modules/cjs/loader:1553:32)
+    at Module._load (node:internal/modules/cjs/loader:1355:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:2044:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 4000
+}
+
+Node.js v24.15.0
+12:51:31 AM [tsx] change in ./src\app.ts Rerunning...
+TheGoodFellas API listening on http://localhost:4000
+12:55:45 AM [tsx] change in ./src\routes\payroll.routes.ts Restarting...
+TheGoodFellas API listening on http://localhost:4000

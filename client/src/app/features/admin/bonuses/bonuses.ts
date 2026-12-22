@@ -162,7 +162,7 @@ export class AdminBonuses implements OnInit {
   private readonly bonuses = inject(BonusService);
   private readonly auth = inject(AuthService);
   /** Admin and HR hand the money over; Manager only reads. */
-  readonly canPay = computed(() => this.auth.role() === 'ADMIN' || this.auth.role() === 'HR');
+  readonly canPay = computed(() => ['ADMIN', 'HR', 'MANAGER'].includes(this.auth.role() ?? ''));
 
   readonly roles = BONUS_SLUGS;
   readonly weekdays = WEEKDAYS;

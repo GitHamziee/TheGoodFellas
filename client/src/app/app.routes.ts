@@ -142,10 +142,7 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/portal-shell/portal-shell').then((m) => m.PortalShell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      {
-        path: 'salary-sheet',
-        loadComponent: () => import('./features/payroll/salary-sheet').then((m) => m.SalarySheet),
-      },
+      { path: 'salary-sheet', redirectTo: 'payroll' },
       {
         path: 'payroll',
         loadComponent: () => import('./features/payroll/payroll-report').then((m) => m.PayrollReport),
@@ -222,6 +219,10 @@ export const routes: Routes = [
         path: 'external-clients',
         loadComponent: () =>
           import('./features/admin/external-clients/external-clients').then((m) => m.AdminExternalClients),
+      },
+      {
+        path: 'interviews',
+        loadComponent: () => import('./features/interviews/interview-sheet').then((m) => m.InterviewSheet),
       },
       {
         path: 'buyers',
@@ -324,10 +325,7 @@ export const routes: Routes = [
         path: 'bonuses',
         loadComponent: () => import('./features/admin/bonuses/bonuses').then((m) => m.AdminBonuses),
       },
-      {
-        path: 'salary-sheet',
-        loadComponent: () => import('./features/payroll/salary-sheet').then((m) => m.SalarySheet),
-      },
+      { path: 'salary-sheet', redirectTo: 'payroll' },
       {
         path: 'payroll',
         loadComponent: () => import('./features/payroll/payroll-report').then((m) => m.PayrollReport),
@@ -388,6 +386,10 @@ export const routes: Routes = [
         path: 'external-clients',
         loadComponent: () =>
           import('./features/admin/external-clients/external-clients').then((m) => m.AdminExternalClients),
+      },
+      {
+        path: 'interviews',
+        loadComponent: () => import('./features/interviews/interview-sheet').then((m) => m.InterviewSheet),
       },
       {
         path: 'drafts',
@@ -766,6 +768,10 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'payroll' },
       {
+        path: 'interviews',
+        loadComponent: () => import('./features/interviews/interview-sheet').then((m) => m.InterviewSheet),
+      },
+      {
         path: 'team',
         loadComponent: () => import('./features/admin/team/team').then((m) => m.AdminTeam),
       },
@@ -773,10 +779,7 @@ export const routes: Routes = [
         path: 'bonuses',
         loadComponent: () => import('./features/admin/bonuses/bonuses').then((m) => m.AdminBonuses),
       },
-      {
-        path: 'salary-sheet',
-        loadComponent: () => import('./features/payroll/salary-sheet').then((m) => m.SalarySheet),
-      },
+      { path: 'salary-sheet', redirectTo: 'payroll' },
       {
         path: 'payroll',
         loadComponent: () => import('./features/payroll/payroll-report').then((m) => m.PayrollReport),
@@ -794,6 +797,24 @@ export const routes: Routes = [
         loadComponent: () => import('./features/payroll/activity-log').then((m) => m.ActivityLog),
       },
       { path: 'settings', redirectTo: 'payroll' },
+    ],
+  },
+
+  {
+    path: 'receptionist',
+    canMatch: [authGuard, roleGuard('RECEPTIONIST')],
+    loadComponent: () => import('./layout/portal-shell/portal-shell').then((m) => m.PortalShell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'interviews' },
+      {
+        path: 'interviews',
+        loadComponent: () => import('./features/interviews/interview-sheet').then((m) => m.InterviewSheet),
+      },
+      {
+        path: 'attendance',
+        loadComponent: () => import('./features/payroll/attendance').then((m) => m.PayrollAttendance),
+      },
+      { path: '**', redirectTo: 'interviews' },
     ],
   },
 

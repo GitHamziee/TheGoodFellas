@@ -29,6 +29,9 @@ enum Role {
   // Payroll staff: views salary reports and adjusts monthly salary for attendance.
   // No access to leads/sales records or the basic salary structure.
   HR
+  // Front desk: enters each interview candidate on the Interview Sheet up to the Submission
+  // Date and submits it to HR. No lead, sales or payroll access.
+  RECEPTIONIST
 }
 
 // Pass/fail verdict on a QA review — see LeadReview and CallReview below. Internal
@@ -1032,4 +1035,45 @@ model SalaryAdjustment {
   createdAt   DateTime @default(now())
 
   @@index([month, userId])
+}
+
+enum CandidateExperience {
+  EXPERIENCED
+  FRESHER
+}
+
+enum CandidateSelection {
+  SELECTED
+  REJECTED
+}
+
+// One row of the Interview Sheet. The Receptionist fills srNo … submissionDate and submits
+// it to HR; HR records the interview, decision and feedback, then (only for a selected
+// candidate who joins) joining/appointment dates and bank details.
+// Rules live in services/interview.service.ts.
+model InterviewCandidate {
+  id             String              @id @default(cuid())
+  srNo           Int                 @unique
+  name           String
+  phone          String
+  cnic           String // 12345-1234567-1
+  designation    String
+  experience     CandidateExperience
+  reference      String?
+  submissionDate DateTime            @db.Date
+  submittedById  String?
+  submittedBy    String // name of the person who entered it
+
+  interviewDate   DateTime?           @db.Date
+  selection       CandidateSelection?
+  hrFeedback      String?
+  joiningDate     DateTime?           @db.Date
+  appointmentDate DateTime?           @db.Date
+  bankName        String?
+  bankAccount     String? // IBAN or account number
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([submissionDate])
 }

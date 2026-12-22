@@ -131,6 +131,8 @@ export class AuthService {
         return '/retention-manager/queue';
       case 'HR':
         return '/hr/payroll';
+      case 'RECEPTIONIST':
+        return '/receptionist/interviews';
     }
   }
 }

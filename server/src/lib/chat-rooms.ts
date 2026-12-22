@@ -28,6 +28,7 @@ export type RoomKey = ChatRoom | `g_${string}`;
  *   RETENTION_MANAGEMENT → Retention Manager + Manager + Admin (no Retention staff)
  *   CLIENT        → none (clients are outside the org, no chat access at all)
  *   QA_JUNIOR_CLOSER, QA_CLOSER → none (internal metrics roles, not part of team chat)
+ *   HR, RECEPTIONIST → none
  */
 export function roomsFor(role: Role): ChatRoom[] {
   switch (role) {
@@ -49,6 +50,7 @@ export function roomsFor(role: Role): ChatRoom[] {
       return ["QA_RETENTION_STAFF", "QA_RETENTION_MANAGERS", "QA_RETENTION_ADMINS"];
     case "CLIENT":
     case "HR":
+    case "RECEPTIONIST":
     case "QA_JUNIOR_CLOSER":
     case "QA_CLOSER":
       return [];
@@ -99,6 +101,7 @@ const ALL_ROLES: Role[] = [
   "MANAGER",
   "RETENTION_MANAGER",
   "HR",
+  "RECEPTIONIST",
 ];
 
 /** Roles whose built-in rule includes this channel. */

@@ -36,6 +36,7 @@ const ROLE_TONE: Record<Role, string> = {
   MANAGER: 'tone-gold',
   RETENTION_MANAGER: 'tone-gold',
   HR: 'tone-info',
+  RECEPTIONIST: 'tone-neutral',
 };
 
 const ROLE_DOT: Partial<Record<Role, string>> = {
@@ -49,6 +50,7 @@ const ROLE_DOT: Partial<Record<Role, string>> = {
   QA_RETENTION: 'var(--info-600)',
   MANAGER: 'var(--gold-500)',
   HR: 'var(--info-600)',
+  RECEPTIONIST: 'var(--gray-500)',
   ADMIN: '#c08457',
 };
 
@@ -106,7 +108,7 @@ export class AdminTeam implements OnInit {
 
   /** The internal-staff roles this page manages — CLIENT is deliberately excluded, it lives
    * on the Clients page. */
-  readonly roles: Role[] = ['JUNIOR_CLOSER', 'CLOSER', 'TEAM_LEAD', 'RETENTION', 'QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION', 'MANAGER', 'RETENTION_MANAGER', 'HR', 'ADMIN'];
+  readonly roles: Role[] = ['JUNIOR_CLOSER', 'CLOSER', 'TEAM_LEAD', 'RETENTION', 'QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION', 'MANAGER', 'RETENTION_MANAGER', 'HR', 'RECEPTIONIST', 'ADMIN'];
   readonly roleLabel = ROLE_LABEL;
   readonly roleTone = ROLE_TONE;
   readonly getInitials = getInitials;
@@ -117,6 +119,7 @@ export class AdminTeam implements OnInit {
     { title: 'Retention', roles: ['RETENTION', 'RETENTION_MANAGER'] },
     { title: 'Quality', roles: ['QA_JUNIOR_CLOSER', 'QA_CLOSER', 'QA_RETENTION'] },
     { title: 'Leadership', roles: ['TEAM_LEAD', 'MANAGER', 'HR', 'ADMIN'] },
+    { title: 'Office', roles: ['RECEPTIONIST'] },
   ];
 
   name = '';

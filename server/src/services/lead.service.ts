@@ -2404,13 +2404,14 @@ type Requester = {
     | 'RETENTION'
     | 'MANAGER'
     | 'RETENTION_MANAGER'
-    | 'HR';
+    | 'HR'
+    | 'RECEPTIONIST';
 };
 
 /** Fetches a lead, scoped to what the requesting role/status combination is allowed to see. */
 export async function getLeadById(leadId: string, requester: Requester): Promise<ServiceResult<{ lead: unknown }>> {
-  // HR is payroll-only: no lead or sales record access at all.
-  if (requester.role === 'HR') return { error: 'Forbidden', status: 403 };
+  // HR is payroll-only and the Receptionist runs the Interview Sheet: no lead or sales record access at all.
+  if (requester.role === 'HR' || requester.role === 'RECEPTIONIST') return { error: 'Forbidden', status: 403 };
 
   // Loaded once with the full include: the unmasked branches return it as-is, and only the
   // masked branches go back to the DB for their narrower select.

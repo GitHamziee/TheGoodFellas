@@ -16,6 +16,7 @@ import payrollRoutes from "./routes/payroll.routes";
 import callReviewRoutes from "./routes/call-reviews.routes";
 import ipWhitelistRoutes from "./routes/ip-whitelist.routes";
 import notificationRoutes from "./routes/notifications.routes";
+import interviewRoutes from "./routes/interviews.routes";
 import { emitDataChanged } from "./realtime/chat-gateway";
 import { reportError } from "./lib/rollbar";
 
@@ -57,6 +58,7 @@ app.use("/api/expenses", expenseRoutes);
 app.use("/api/bonuses", bonusRoutes);
 app.use("/api/top-performers", topPerformersRoutes);
 app.use("/api/payroll", payrollRoutes);
+app.use("/api/interviews", interviewRoutes);
 app.use("/api/call-reviews", callReviewRoutes);
 app.use("/api/admin/whitelisted-ips", ipWhitelistRoutes);
 

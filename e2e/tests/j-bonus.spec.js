@@ -237,12 +237,14 @@ test.describe('J. Bonuses', () => {
     await expect(hr.page).not.toHaveURL(/bonus-rules/);
   });
 
-  test('Manager reads payouts but cannot pay; other roles are locked out', async () => {
+  test('Manager can mark payouts paid; other roles are locked out', async () => {
     await visit(roles.manager, '/manager/bonuses');
     await roles.manager.page.getByRole('button', { name: 'Retention' }).click();
     await settle(roles.manager.page);
-    await expect(roles.manager.page.getByRole('button', { name: 'Mark paid' })).toHaveCount(0);
-    expect((await call(roles.manager.api, 'post', '/bonuses/retention/paid', { userId: roles.retention.user.id, payoutDay: PAYOUT })).status).toBe(403);
+    await expect(roles.manager.page.getByRole('button', { name: 'Mark paid' }).first()).toBeVisible();
+    // A closed month with nothing owed is refused on its merits (400), not on role (403).
+    const lastMonth = new Date(Date.UTC(Number(MONTH.slice(0, 4)), Number(MONTH.slice(5)) - 2, 1)).toISOString().slice(0, 7);
+    expect((await call(roles.manager.api, 'post', '/bonuses/retention/paid', { userId: roles.retention.user.id, payoutDay: lastMonth })).status).toBe(400);
     for (const key of ['retention', 'closer', 'junior', 'client', 'retentionManager']) {
       expect((await call(roles[key].api, 'get', '/bonuses/retention/report?month=' + MONTH)).status, `${key} report`).toBe(403);
       expect((await call(roles[key].api, 'post', '/bonuses/retention/paid', { userId: roles.retention.user.id, payoutDay: PAYOUT })).status, `${key} pay`).toBe(403);
@@ -292,7 +294,7 @@ test.describe('J. Bonuses', () => {
     // A closed month with nothing owed is refused, not recorded.
     const lastMonth = new Date(Date.UTC(Number(MONTH.slice(0, 4)), Number(MONTH.slice(5)) - 2, 1)).toISOString().slice(0, 7);
     expect((await call(hrApi, 'post', '/bonuses/retention/paid', { userId: uid, payoutDay: lastMonth })).status).toBe(400);
-    expect((await call(roles.manager.api, 'post', '/bonuses/retention/paid', { userId: uid, payoutDay: lastMonth })).status).toBe(403);
+    expect((await call(roles.manager.api, 'post', '/bonuses/retention/paid', { userId: uid, payoutDay: lastMonth })).status).toBe(400);
   });
 
   test('Monthly bonus on a closed month: paid once, shown as Paid, undone', async () => {

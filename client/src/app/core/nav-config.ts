@@ -23,7 +23,8 @@ export type NavIcon =
   | 'review'
   | 'call'
   | 'shield'
-  | 'toolkit';
+  | 'toolkit'
+  | 'interviews';
 
 export interface NavChild {
   label: string;
@@ -122,6 +123,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     ]),
     group('People', 'users', [
       { label: 'Team', path: '/admin/team' },
+      { label: 'Interview Sheet', path: '/admin/interviews' },
       { label: 'Buyers', path: '/admin/clients' },
       { label: 'External Buyers', path: '/admin/external-clients' },
     ]),
@@ -130,7 +132,6 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
       { label: 'Charge Backs', path: '/admin/charge-backs' },
     ]),
     group('Payroll', 'expenses', [
-      { label: 'Salary Sheet', path: '/admin/salary-sheet' },
       { label: 'Salary Report', path: '/admin/payroll' },
       { label: 'Bonus Payouts', path: '/admin/bonuses' },
       { label: 'Bonus Rules', path: '/admin/bonus-rules' },
@@ -161,11 +162,11 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     ]),
     group('People', 'users', [
       { label: 'Team', path: '/manager/team' },
+      { label: 'Interview Sheet', path: '/manager/interviews' },
       { label: 'Buyers', path: '/manager/clients' },
       { label: 'External Buyers', path: '/manager/external-clients' },
     ]),
     group('Payroll', 'expenses', [
-      { label: 'Salary Sheet', path: '/manager/salary-sheet' },
       { label: 'Salary Report', path: '/manager/payroll' },
       { label: 'Bonus Payouts', path: '/manager/bonuses' },
       { label: 'Attendance', path: '/manager/attendance' },
@@ -236,12 +237,17 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   // Salary reports and attendance-based adjustments — no lead/sales access.
   HR: [
     { label: 'Team', path: '/hr/team', icon: 'users' },
-    { label: 'Salary Sheet', path: '/hr/salary-sheet', icon: 'expenses' },
+    { label: 'Interview Sheet', path: '/hr/interviews', icon: 'interviews' },
     { label: 'Salary Report', path: '/hr/payroll', icon: 'expenses' },
     { label: 'Bonus Payouts', path: '/hr/bonuses', icon: 'expenses' },
     { label: 'Attendance', path: '/hr/attendance', icon: 'briefcase' },
     { label: 'Attendance Policy', path: '/hr/attendance-policy', icon: 'settings' },
     { label: 'Activity Log', path: '/hr/activity-log', icon: 'briefcase' },
+  ],
+  // Enters interview candidates for HR and marks attendance — no pay figures, no leads.
+  RECEPTIONIST: [
+    { label: 'Interview Sheet', path: '/receptionist/interviews', icon: 'interviews' },
+    { label: 'Attendance', path: '/receptionist/attendance', icon: 'briefcase' },
   ],
   RETENTION: [
     { label: 'Dashboard', path: '/retention/dashboard', icon: 'dashboard' },
@@ -270,4 +276,5 @@ export const ROLE_LABEL: Record<Role, string> = {
   MANAGER: 'Manager',
   RETENTION_MANAGER: 'Retention Manager',
   HR: 'HR',
+  RECEPTIONIST: 'Receptionist',
 };

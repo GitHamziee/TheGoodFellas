@@ -116,6 +116,26 @@ export type AttendanceRow = {
   auto: boolean;
 };
 
+/**
+ * Who appears on the Attendance grid for a month, plus the two policy values the grid needs.
+ * No salary or deduction figures, so it is safe for the Receptionist, who marks attendance
+ * but never sees pay. Employees created after the month are left out.
+ */
+export async function attendanceRoster(monthInput: unknown): Promise<ServiceResult<{ month: string; shiftStart: string; weeklyOffDays: string; employees: { userId: string; name: string; role: string }[] }>> {
+  const month = monthOf(monthInput);
+  if (!month) return { error: 'month must be yyyy-mm', status: 400 };
+  const [y, m] = month.split('-').map(Number);
+  const [policy, users] = await Promise.all([
+    getPolicy(),
+    prisma.user.findMany({
+      where: { role: { notIn: [...NOT_EMPLOYEES] }, createdAt: { lt: new Date(Date.UTC(y, m, 1)) } },
+      select: { id: true, name: true, role: true },
+      orderBy: { name: 'asc' },
+    }),
+  ]);
+  return { data: { month, shiftStart: policy.shiftStart, weeklyOffDays: policy.weeklyOffDays, employees: users.map((u) => ({ userId: u.id, name: u.name, role: u.role })) } };
+}
+
 export async function listRecords(monthInput: unknown): Promise<ServiceResult<{ month: string; records: AttendanceRow[] }>> {
   const month = monthOf(monthInput);
   if (!month) return { error: 'month must be yyyy-mm', status: 400 };

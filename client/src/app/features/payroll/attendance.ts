@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AttendancePolicy, AttendanceRow, AttendanceType, PayrollService } from '../../core/services/payroll.service';
+import { AttendanceRow, AttendanceType, PayrollService } from '../../core/services/payroll.service';
+import { AuthService } from '../../core/services/auth.service';
 import { currentMonth, shiftMonth } from '../../core/bonus-utils';
 import { apiErrorMessage } from '../../core/api';
 import { toastNotice } from '../../core/toast-notice';
@@ -62,7 +63,7 @@ const pad = (n: number): string => String(n).padStart(2, '0');
                 <tr>
                   <th class="att-name">Employee</th>
                   @for (d of days(); track d.day) {
-                    <th class="att-day-head" [class.att-off-head]="d.off" [class.att-today]="d.day === today" [class.att-overridden]="d.overridden" [title]="d.overridden ? (d.off ? 'Day off (set by HR)' : 'Working day (set by HR)') : 'Change working / off day'" (click)="openDay(d)"><b>{{ d.num }}</b><span>{{ d.weekday.slice(0, 1) }}</span></th>
+                    <th class="att-day-head" [class.att-off-head]="d.off" [class.att-today]="d.day === today" [class.att-overridden]="d.overridden" [class.att-day-head--static]="!canEditDays()" [title]="d.overridden ? (d.off ? 'Day off (set by HR)' : 'Working day (set by HR)') : canEditDays() ? 'Change working / off day' : ''" (click)="openDay(d)"><b>{{ d.num }}</b><span>{{ d.weekday.slice(0, 1) }}</span></th>
                   }
                   <th class="att-sum">On time</th>
                   <th class="att-sum">Late</th>
@@ -198,6 +199,8 @@ const pad = (n: number): string => String(n).padStart(2, '0');
     .att-delete { color: #b91c1c; margin-right: auto; }
     .att-day-head { cursor: pointer; }
     .att-day-head:hover b { text-decoration: underline; }
+    .att-day-head--static { cursor: default; }
+    .att-day-head--static:hover b { text-decoration: none; }
     .att-grid thead th.att-overridden span::after { content: ' •'; color: var(--gold-500); }
     .att-day-choices { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     @media (max-width: 900px) { .att-tiles { grid-template-columns: repeat(2, 1fr); } }
@@ -206,12 +209,15 @@ const pad = (n: number): string => String(n).padStart(2, '0');
 export class PayrollAttendance {
   private readonly liveReload = reloadOnChange(() => this.refresh());
   private readonly payroll = inject(PayrollService);
+  /** Working/off days drive payroll, so they stay with HR, Manager and Admin — the Receptionist only marks attendance. */
+  private readonly auth = inject(AuthService);
+  readonly canEditDays = computed(() => this.auth.role() !== 'RECEPTIONIST');
 
   readonly thisMonth = currentMonth();
   readonly month = signal(this.thisMonth);
   readonly records = signal<AttendanceRow[]>([]);
   readonly employees = signal<Employee[]>([]);
-  readonly policy = signal<AttendancePolicy | null>(null);
+  readonly policy = signal<{ shiftStart: string; weeklyOffDays: string } | null>(null);
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
@@ -292,11 +298,11 @@ export class PayrollAttendance {
   async refresh(): Promise<void> {
     if (!isSilentReload()) this.loading.set(true);
     try {
-      const [records, report, calendar] = await Promise.all([this.payroll.records(this.month()), this.payroll.report(this.month()), this.payroll.calendar(this.month())]);
+      const [records, roster, calendar] = await Promise.all([this.payroll.records(this.month()), this.payroll.roster(this.month()), this.payroll.calendar(this.month())]);
       this.records.set(records);
       this.overrides.set(new Map(calendar.map((c) => [c.day, c.working])));
-      this.policy.set(report.policy);
-      this.employees.set(report.rows.map((r) => ({ id: r.userId, name: r.name, role: r.role.replaceAll('_', ' ').toLowerCase() })));
+      this.policy.set({ shiftStart: roster.shiftStart, weeklyOffDays: roster.weeklyOffDays });
+      this.employees.set(roster.employees.map((r) => ({ id: r.userId, name: r.name, role: r.role.replaceAll('_', ' ').toLowerCase() })));
     } catch (err) {
       this.error.set(apiErrorMessage(err, 'Could not load attendance.'));
     } finally {
@@ -336,6 +342,7 @@ export class PayrollAttendance {
   }
 
   openDay(d: DayCol): void {
+    if (!this.canEditDays()) return;
     this.modalError.set(null);
     this.dayEditing.set({ day: d.day, off: d.off, overridden: d.overridden });
   }

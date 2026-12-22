@@ -1,0 +1,211 @@
+<div class="page">
+  <app-page-hero
+    [eyebrow]="hrSide() ? 'People' : 'Front Desk'"
+    title="Interview Sheet"
+    tone="steel"
+    [count]="loading() ? '–' : candidates().length"
+    countLabel="candidates"
+  >
+    <svg lucideClipboardCheck></svg>
+    <button type="button" class="btn" (click)="openNew()"><svg lucideUserPlus></svg> New Candidate</button>
+  </app-page-hero>
+
+  @if (error() && !editing()) {
+    <div class="error">{{ error() }}</div>
+  }
+
+  <div class="toolbar">
+    <app-search-box
+      [value]="view.search()"
+      placeholder="Search by SR#, name, phone, CNIC, designation…"
+      (valueChange)="view.setSearch($event)"
+    />
+    <div class="pills">
+      <button type="button" class="pill" [class.active]="view.status() === ''" (click)="view.setStatus('')">
+        All <span class="n">{{ stageCounts()[''] }}</span>
+      </button>
+      @for (s of stages; track s) {
+        <button type="button" class="pill" [class.active]="view.status() === s" (click)="view.setStatus(s)">
+          {{ stageLabel[s] }} <span class="n">{{ stageCounts()[s] }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="card card--flush">
+    @if (loading()) {
+      <app-skeleton-rows [count]="8" />
+    } @else if (view.total() === 0) {
+      <app-empty-state [title]="view.isFiltered() ? 'No candidates match' : 'No candidates yet'">
+        <svg lucideClipboardCheck></svg>
+      </app-empty-state>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" (click)="view.toggleSort('srNo')">SR# <span class="arrow">{{ sortArrow('srNo') }}</span></th>
+              <th class="sortable" (click)="view.toggleSort('name')">Name <span class="arrow">{{ sortArrow('name') }}</span></th>
+              <th class="hide-sm">Phone</th>
+              <th class="hide-md">CNIC</th>
+              <th>Designation</th>
+              <th class="hide-md">Experience</th>
+              <th class="hide-md">Reference</th>
+              <th class="sortable hide-sm" (click)="view.toggleSort('submissionDate')">
+                Submitted <span class="arrow">{{ sortArrow('submissionDate') }}</span>
+              </th>
+              @if (hrSide()) {
+                <th class="sortable hide-sm" (click)="view.toggleSort('interviewDate')">
+                  Interview <span class="arrow">{{ sortArrow('interviewDate') }}</span>
+                </th>
+                <th class="hide-md">HR Feedback</th>
+                <th class="hide-md">Joining</th>
+              }
+              <th>Stage</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of view.rows(); track c.id) {
+              <tr class="clickable" [id]="'hl-' + c.id" [class.row-highlight]="c.id === highlightId()" (click)="open(c)">
+                <td class="sr">{{ c.srNo }}</td>
+                <td class="nowrap"><span class="cell-main">{{ c.name }}</span></td>
+                <td class="hide-sm nowrap">{{ c.phone }}</td>
+                <td class="hide-md nowrap">{{ c.cnic }}</td>
+                <td>{{ c.designation }}</td>
+                <td class="hide-md">{{ c.experience === 'EXPERIENCED' ? 'Experienced' : 'Fresher' }}</td>
+                <td class="hide-md">{{ c.reference || '—' }}</td>
+                <td class="hide-sm">{{ date(c.submissionDate) }}</td>
+                @if (hrSide()) {
+                  <td class="hide-sm">{{ date(c.interviewDate) }}</td>
+                  <td class="hide-md"><div class="feedback" [title]="c.hrFeedback ?? ''">{{ c.hrFeedback || '—' }}</div></td>
+                  <td class="hide-md">{{ date(c.joiningDate) }}</td>
+                }
+                <td><span class="badge" [class]="stageBadge[c.stage]">{{ stageLabel[c.stage] }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination [page]="view.page()" [totalPages]="view.totalPages()" [total]="view.total()" (pageChange)="view.page.set($event)" />
+    }
+  </div>
+</div>
+
+@if (editing() && draft(); as d) {
+  <app-modal
+    [title]="isNew() ? 'New Candidate' : 'SR# ' + d.srNo + ' — ' + d.name"
+    [subtitle]="isNew() ? '' : 'Entered by ' + $any(editing()).submittedBy"
+    [wide]="true"
+    (close)="close()"
+  >
+    @if (error()) {
+      <div class="error">{{ error() }}</div>
+    }
+
+    <div class="section">
+      <h4 class="section-title">Candidate</h4>
+      <fieldset class="form-grid intake" [disabled]="locked()">
+        <label>
+          <span>SR# <span class="req">*</span></span>
+          <input type="number" min="1" [ngModel]="d.srNo" (ngModelChange)="set('srNo', $event)" name="srNo" />
+        </label>
+        <label>
+          <span>Name <span class="req">*</span></span>
+          <input type="text" [ngModel]="d.name" (ngModelChange)="set('name', $event)" name="name" />
+        </label>
+        <label>
+          <span>Phone <span class="req">*</span></span>
+          <input type="tel" [ngModel]="d.phone" (ngModelChange)="set('phone', $event)" name="phone" placeholder="0300-1234567" />
+        </label>
+        <label>
+          <span>CNIC <span class="req">*</span></span>
+          <input type="text" inputmode="numeric" [ngModel]="d.cnic" (ngModelChange)="set('cnic', $event)" name="cnic" placeholder="12345-1234567-1" />
+        </label>
+        <label>
+          <span>Designation <span class="req">*</span></span>
+          <input type="text" [ngModel]="d.designation" (ngModelChange)="set('designation', $event)" name="designation" />
+        </label>
+        <div class="field" role="group" aria-label="Experience">
+          <span>Experience <span class="req">*</span></span>
+          <span class="seg">
+            <button type="button" class="pill" [class.active]="d.experience === 'EXPERIENCED'" (click)="set('experience', 'EXPERIENCED')">Experienced</button>
+            <button type="button" class="pill" [class.active]="d.experience === 'FRESHER'" (click)="set('experience', 'FRESHER')">Fresher</button>
+          </span>
+        </div>
+        <label>
+          <span>Reference <span class="hint">Optional</span></span>
+          <input type="text" [ngModel]="d.reference" (ngModelChange)="set('reference', $event)" name="reference" />
+        </label>
+        <label>
+          <span>Submission Date <span class="req">*</span></span>
+          <input type="date" [ngModel]="d.submissionDate" (ngModelChange)="set('submissionDate', $event)" name="submissionDate" />
+        </label>
+      </fieldset>
+    </div>
+
+    @if (hrSide() && !isNew()) {
+      <div class="section">
+        <h4 class="section-title">Interview</h4>
+        <div class="form-grid">
+          <label>
+            Interview date
+            <input type="date" [ngModel]="d.interviewDate" (ngModelChange)="set('interviewDate', $event)" name="interviewDate" />
+          </label>
+          <div class="field" role="group" aria-label="Selection">
+            <span>Selection</span>
+            <span class="seg">
+              <button type="button" class="pill" [class.active]="d.selection === 'SELECTED'" (click)="set('selection', d.selection === 'SELECTED' ? '' : 'SELECTED')">Selected</button>
+              <button type="button" class="pill" [class.active]="d.selection === 'REJECTED'" (click)="set('selection', d.selection === 'REJECTED' ? '' : 'REJECTED')">Rejected</button>
+            </span>
+          </div>
+          <label class="full">
+            HR Feedback
+            <textarea rows="3" [ngModel]="d.hrFeedback" (ngModelChange)="set('hrFeedback', $event)" name="hrFeedback"></textarea>
+          </label>
+        </div>
+      </div>
+
+      @if (d.selection === 'SELECTED') {
+        <div class="section">
+          <h4 class="section-title">Joining</h4>
+          <div class="form-grid">
+            <label>
+              Joining Date
+              <input type="date" [ngModel]="d.joiningDate" (ngModelChange)="set('joiningDate', $event)" name="joiningDate" />
+            </label>
+            <label>
+              Appointment Date
+              <input type="date" [ngModel]="d.appointmentDate" (ngModelChange)="set('appointmentDate', $event)" name="appointmentDate" />
+            </label>
+            <label>
+              Bank name
+              <input type="text" [ngModel]="d.bankName" (ngModelChange)="set('bankName', $event)" name="bankName" />
+            </label>
+            <label>
+              IBAN / account number
+              <input type="text" [ngModel]="d.bankAccount" (ngModelChange)="set('bankAccount', $event)" name="bankAccount" />
+            </label>
+          </div>
+        </div>
+      }
+    }
+
+    <div footer>
+      @if (canDelete()) {
+        <button type="button" class="btn btn--danger" [disabled]="saving()" (click)="remove()"><svg lucideTrash2></svg> Remove</button>
+      }
+      @if (!locked()) {
+        <button type="button" class="btn" [disabled]="!intakeComplete() || saving()" (click)="save()">
+          @if (saving()) {
+            <span class="spinner"></span> Saving…
+          } @else if (isNew()) {
+            <svg lucideSend></svg> Submit to HR
+          } @else {
+            <svg lucideSave></svg> Save
+          }
+        </button>
+      }
+    </div>
+  </app-modal>
+}

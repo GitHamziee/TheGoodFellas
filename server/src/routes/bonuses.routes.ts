@@ -31,7 +31,7 @@ router.get(
   })
 );
 
-// Team-wide figures (PKR): Admin, HR and Manager read them; only Admin changes rules or reopens a month.
+// Team-wide figures (PKR): Admin, HR and Manager read them and mark payouts paid; only Admin changes rules or reopens a month.
 router.use(requireRole('ADMIN', 'HR', 'MANAGER'));
 
 router.get(
@@ -93,10 +93,10 @@ router.get(
   })
 );
 
-// Handing money over is Admin / HR only; Manager reads the report but does not pay.
+// Marking a payout paid (or undoing it): Admin, HR and Manager.
 router.post(
   '/:slug/paid',
-  requireRole('ADMIN', 'HR'),
+  requireRole('ADMIN', 'HR', 'MANAGER'),
   asyncHandler(async (req, res) => {
     const role = slugRole(req.params.slug);
     if (!role) return apiError(res, 'Unknown role', 404);
@@ -106,7 +106,7 @@ router.post(
 
 router.delete(
   '/:slug/paid',
-  requireRole('ADMIN', 'HR'),
+  requireRole('ADMIN', 'HR', 'MANAGER'),
   asyncHandler(async (req, res) => {
     const role = slugRole(req.params.slug);
     if (!role) return apiError(res, 'Unknown role', 404);
